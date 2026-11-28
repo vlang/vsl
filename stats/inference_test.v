@@ -71,6 +71,20 @@ fn test_chi_square_independence_matches_reference() {
 	assert math.abs(result.p_value - 0.009823274507519242) < 1e-10
 }
 
+fn test_chi_square_independence_handles_huge_uniform_table() {
+	result := chi_square_independence([[f64(1e200), 1e200], [1e200, 1e200]])!
+	assert result.statistic == 0.0
+	assert result.p_value == 1.0
+}
+
+fn test_chi_square_independence_scales_with_total_count() {
+	small := chi_square_independence([[f64(10.0), 20.0], [20.0, 10.0]])!
+	huge := chi_square_independence([[f64(1e200), 2e200], [2e200, 1e200]])!
+	// Totals are 60 and 6e200: the statistic must grow with the total count
+	// instead of overflowing.
+	assert math.abs(huge.statistic / small.statistic - 1e199) / 1e199 < 1e-12
+}
+
 fn test_adjust_p_values_methods() {
 	pvalues := [f64(0.01), 0.02, 0.03, 0.04, 0.05]
 	bonferroni := adjust_p_values(pvalues, .bonferroni)!
@@ -137,43 +151,50 @@ fn test_gamma_series_rejects_unconverged_result() {
 	assert false, 'an unconverged gamma series should be rejected'
 }
 
-fn test_inference_rejects_invalid_samples() {
-	mean_confidence_interval([1.0], 0.95) or {
-		return
+fn test_inference_rejects_single_observation() {
+	if _ := mean_confidence_interval([1.0], 0.95) {
+		assert false, 'expected a single observation to be rejected'
 	}
-	assert false, 'expected a single observation to be rejected'
-	t_test_one_sample([f64(math.nan())], 0.0, .two_sided) or {
-		return
-	}
-	assert false, 'expected non-finite samples to be rejected'
-	t_test_independent(inference_a, [2.0], false, .two_sided) or {
-		return
-	}
-	assert false, 'expected a short independent sample to be rejected'
 }
 
-fn test_inference_rejects_invalid_parameters() {
-	mean_confidence_interval(inference_a, 1.0) or {
-		return
+fn test_inference_rejects_non_finite_sample() {
+	if _ := t_test_one_sample([f64(math.nan())], 0.0, .two_sided) {
+		assert false, 'expected non-finite samples to be rejected'
 	}
-	assert false, 'expected confidence of one to be rejected'
-	t_test_paired([f64(1.0), 2.0], [1.0], .two_sided) or {
-		return
-	}
-	assert false, 'expected mismatched paired lengths to be rejected'
 }
 
-fn test_chi_square_rejects_invalid_inputs() {
-	chi_square_goodness_of_fit([10.0, 20.0], [20.0, 0.0]) or {
-		return
+fn test_inference_rejects_short_independent_sample() {
+	if _ := t_test_independent(inference_a, [2.0], false, .two_sided) {
+		assert false, 'expected a short independent sample to be rejected'
 	}
-	assert false, 'expected a zero expected count to be rejected'
-	chi_square_independence([[1.0, 2.0], [3.0]]) or {
-		return
+}
+
+fn test_inference_rejects_confidence_of_one() {
+	if _ := mean_confidence_interval(inference_a, 1.0) {
+		assert false, 'expected confidence of one to be rejected'
 	}
-	assert false, 'expected a ragged table to be rejected'
-	adjust_p_values([f64(1.5)], .bonferroni) or {
-		return
+}
+
+fn test_inference_rejects_mismatched_paired_lengths() {
+	if _ := t_test_paired([f64(1.0), 2.0], [1.0], .two_sided) {
+		assert false, 'expected mismatched paired lengths to be rejected'
 	}
-	assert false, 'expected out-of-range p-values to be rejected'
+}
+
+fn test_chi_square_rejects_zero_expected_count() {
+	if _ := chi_square_goodness_of_fit([10.0, 20.0], [20.0, 0.0]) {
+		assert false, 'expected a zero expected count to be rejected'
+	}
+}
+
+fn test_chi_square_rejects_ragged_table() {
+	if _ := chi_square_independence([[1.0, 2.0], [3.0]]) {
+		assert false, 'expected a ragged table to be rejected'
+	}
+}
+
+fn test_adjust_p_values_rejects_out_of_range() {
+	if _ := adjust_p_values([f64(1.5)], .bonferroni) {
+		assert false, 'expected out-of-range p-values to be rejected'
+	}
 }

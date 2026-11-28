@@ -377,7 +377,7 @@ pub fn chi_square_goodness_of_fit(observed []f64, expected []f64) !ChiSquareResu
 		observed_total += count
 		expected_total += target
 		delta := count - target
-		statistic += delta * delta / target
+		statistic += chi_square_term(delta, target)
 	}
 	if !finite_value(statistic) {
 		return error('stats.chi_square_goodness_of_fit: statistic overflowed f64')
@@ -395,6 +395,15 @@ pub fn chi_square_goodness_of_fit(observed []f64, expected []f64) !ChiSquareResu
 		p_value:   clamp_probability(chi_square_upper_tail(statistic, df)!)
 		df:        df
 	}
+}
+
+// chi_square_term returns the (delta*delta)/expected contribution arranged so
+// a representable result cannot overflow on the way there: delta/sqrt(expected)
+// is at most sqrt(contribution), so squaring it stays within f64 range whenever
+// the contribution itself does.
+fn chi_square_term(delta f64, expected f64) f64 {
+	scaled := delta / math.sqrt(expected)
+	return scaled * scaled
 }
 
 // chi_square_independence tests rows against columns of a contingency table.
@@ -427,12 +436,22 @@ pub fn chi_square_independence(table [][]f64) !ChiSquareResult {
 	mut statistic := 0.0
 	for i, row in table {
 		for j, count in row {
-			expected := row_sums[i] * col_sums[j] / total
+			// Normalize one margin by the total before multiplying so the
+			// intermediate product cannot overflow for finite inputs; both
+			// margins are non-negative and bounded by total. Multiply the
+			// larger margin by the smaller share to keep the product as
+			// large as possible.
+			mut expected := 0.0
+			if row_sums[i] >= col_sums[j] {
+				expected = row_sums[i] * (col_sums[j] / total)
+			} else {
+				expected = col_sums[j] * (row_sums[i] / total)
+			}
 			if expected <= 0.0 {
 				return error('stats.chi_square_independence: expected counts must be positive')
 			}
 			delta := count - expected
-			statistic += delta * delta / expected
+			statistic += chi_square_term(delta, expected)
 		}
 	}
 	if !finite_value(statistic) {
