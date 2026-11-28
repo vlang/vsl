@@ -68,6 +68,41 @@ fn test_strassen_fallback_non_finite_inputs() {
 	assert c.get(0, 0) != c.get(0, 0) || c.get(0, 0) == math.inf(1) || c.get(0, 0) == math.inf(-1)
 }
 
+// A scaled identity above the 1e150 safe range must keep the conventional
+// path: Strassen's t1 = a11 + a22 addition overflows to infinity while the
+// finite product is exactly the input matrix.
+fn test_strassen_fallback_scaled_identity_overflow() {
+	n := 128
+	mut a := Matrix.new[f64](n, n)
+	mut b := Matrix.new[f64](n, n)
+	for i in 0 .. n {
+		a.set(i, i, 1e308)
+		b.set(i, i, 1.0)
+	}
+	assert !matrix_values_in_safe_range(a)
+
+	mut c := Matrix.new[f64](n, n)
+	matrix_matrix_mul(mut c, 1.0, a, b)
+	for i in 0 .. n {
+		assert c.get(i, i) == 1e308
+	}
+	mut off := 0.0
+	for i in 0 .. n {
+		for j in 0 .. n {
+			if i != j {
+				off += math.abs(c.get(i, j))
+			}
+		}
+	}
+	assert off == 0.0
+
+	// The raw Strassen path overflows on this input, so the dispatch guard
+	// above is load-bearing: without it the product would be infinite.
+	mut raw := Matrix.new[f64](n, n)
+	strassen_matrix_mul(mut raw, a, b)
+	assert !matrix_values_finite(raw)
+}
+
 fn test_strassen_alpha_one_required() {
 	a := Matrix.deep2([[1.0, 2.0], [3.0, 4.0]])
 	b := Matrix.deep2([[5.0, 6.0], [7.0, 8.0]])
