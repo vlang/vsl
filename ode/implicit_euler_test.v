@@ -216,6 +216,139 @@ fn test_implicit_euler_tiny_interval_reports_max_steps() {
 	assert result.t < 1e-12
 }
 
+fn stiff_valid_params() ImplicitEulerParams {
+	return ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+	}
+}
+
+fn implicit_params_rejected(params ImplicitEulerParams) bool {
+	solve_implicit_euler(stiff_decay, params) or { return true }
+	return false
+}
+
+fn test_implicit_euler_rejects_every_invalid_parameter() {
+	// A valid parameter set must succeed so the helper cannot reject everything.
+	valid := solve_implicit_euler(stiff_decay, stiff_valid_params()) or {
+		assert false, 'valid parameters were rejected: ${err}'
+		return
+	}
+	assert valid.status == .converged
+
+	// Each case is asserted independently: a single `or { return }` would
+	// skip every case after the first rejection.
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  -0.1
+		max_step:      1.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      0.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		abs_tol:       -1e-9
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		rel_tol:       -1e-6
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       math.nan()
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         math.inf(1)
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: []f64{}
+		initial_step:  0.1
+		max_step:      1.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		max_steps:     0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		max_evals:     0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:         0.0
+		t_end:           1.0
+		initial_state:   [f64(1.0)]
+		initial_step:    0.1
+		max_step:        1.0
+		newton_max_iter: 0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		newton_tol:    0.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+		newton_tol:    math.nan()
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:       0.0
+		t_end:         1.0
+		initial_state: [f64(1.0)]
+		initial_step:  math.inf(1)
+		max_step:      1.0
+	})
+	assert implicit_params_rejected(ImplicitEulerParams{
+		t_start:         0.0
+		t_end:           1.0
+		initial_state:   [f64(1.0)]
+		initial_step:    0.1
+		max_step:        1.0
+		function_params: [f64(math.nan())]
+	})
+}
+
 fn test_implicit_euler_retries_newton_after_large_step() {
 	result := solve_implicit_euler(stiff_cubic,
 		t_start:       0.0
