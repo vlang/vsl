@@ -218,6 +218,7 @@
 <h2 id="interleaved-complex-transforms">Interleaved complex transforms</h2>
 <p>The complex FFT API supports both <code>f32</code> and <code>f64</code> interleaved buffers in the form <code>[real0, imag0, real1, imag1, ...]</code>. Create a plan with <code>create_complex_plan_f32(length)</code> or <code>create_complex_plan_f64(length)</code>, then call the matching <code>forward_complex_f32</code>/<code>backward_complex_f32</code> or <code>forward_complex_f64</code>/<code>backward_complex_f64</code> functions. They transform in place, return <code>0</code> on success, and return <code>-1</code> when the plan or buffer length does not match. The inverse is unnormalized; divide each component by the original transform length for the normalized result. Destroy each plan exactly once with <code>destroy_plan</code>.</p>
 <p>The helpers require exactly twice the plan length in values of the matching precision and validate that size before calling the native backend.</p>
+<p>On Windows, builds using V's bundled TinyCC link the PocketFFT <code>fma</code> and <code>fmaf</code> imports from the Universal CRT; non-Windows builds retain the system math-library link.</p>
 <pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">fft</span>
 
 <span class="token keyword">mut</span> samples <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">]</span> <span class="token comment">// two complex values</span>
@@ -324,7 +325,7 @@ plan <span class="token operator">:=</span> <span class="token module_">fft</spa
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 27 Nov 2026 09:53:10</div>
+						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 16:41:28</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_fft">README</a></li>
 <li class="open"><a href="#backward_complex_f32">fn backward_complex_f32</a>        <ul>
