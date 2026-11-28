@@ -11,11 +11,15 @@ import vsl.la
 // the median reported, so one path cannot benefit from a warm cache alone.
 // This harness is intentionally manual (see benchmarks/README.md): timings
 // depend on hardware and system load, so it is not part of any test suite.
+// Strassen dispatch is opt-in: without -d vsl_strassen_matmul this compares
+// direct BLAS with itself and the speedup line is a 1.0x control.
 //
 // Run from ~/.vmodules (outside the VSL checkout), e.g.:
 //   v -prod -o /tmp/vsl-strassen ./vsl/benchmarks/strassen_matmul_bench.v
 //   /tmp/vsl-strassen
-// Report the backend line below plus compiler, thread count, and hardware.
+// To benchmark the opt-in Strassen path, add -d vsl_strassen_matmul at compile
+// time. Report the backend and dispatch lines below plus compiler, thread
+// count, and hardware. Measured numbers are in benchmarks/README.md.
 
 fn bench_input(n int, seed int) &la.Matrix[f64] {
 	mut m := la.Matrix.new[f64](n, n)
@@ -41,6 +45,12 @@ fn main() {
 		'pure-V SIMD'
 	}
 	println('backend: ${backend}')
+	dispatch := $if vsl_strassen_matmul ? {
+		'strassen (opt-in enabled)'
+	} $else {
+		'direct BLAS (default)'
+	}
+	println('dispatch: ${dispatch}')
 	for n in [128, 256, 512, 1024] {
 		a := bench_input(n, 1)
 		b := bench_input(n, 2)

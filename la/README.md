@@ -150,6 +150,17 @@ v run your_program.v
 v -cflags -lopenblas run your_program.v
 ```
 
+### Strassen matmul (opt-in)
+
+`la.matrix_matrix_mul` uses direct BLAS by default. Rebuilding with
+`-d vsl_strassen_matmul` enables the recursive Strassen dispatch for square
+f64 inputs of order 128 and above. That path keeps its finite-value,
+safe-range, dynamic-range and cancellation fallbacks to BLAS, and its helper
+functions and tests compile in both modes. It is opt-in because the committed
+benchmark measured it at 0.166–0.780x direct `dgemm` on the test host; see
+[benchmarks/README.md](../benchmarks/README.md#strassen-dense-matmul-opt-in)
+for the commands, host details and full table.
+
 ### With LAPACK Support
 
 ```sh

@@ -408,11 +408,17 @@ pub fn matrix_matrix_mul_f32(mut c []f32, m int, n int, k int, alpha f32, a []f3
 	blas.sgemm(.no_trans, .no_trans, m, n, k, alpha, a, k, b, n, 0, mut c, n)
 }
 
+// matrix_matrix_mul keeps the Strassen path opt-in with -d vsl_strassen_matmul:
+// the committed benchmark measures it slower than direct dgemm at every tested
+// order. Without the flag the conventional BLAS path always runs; see
+// benchmarks/README.md for the numbers.
 pub fn matrix_matrix_mul(mut c Matrix[f64], alpha f64, a &Matrix[f64], b &Matrix[f64]) {
-	if alpha == 1.0 && c.m == c.n && a.m == a.n && b.m == b.n && a.m == c.m && a.n == b.m && b.n == c.n && c.m >= 128 && matrix_values_finite(a) && matrix_values_finite(b) && matrix_values_in_safe_range(a) && matrix_values_in_safe_range(b) && matrix_dynamic_range_safe(a) && matrix_dynamic_range_safe(b) {
-		strassen_matrix_mul(mut c, a, b)
-		if matrix_values_finite(c) && strassen_repair_cancellation(mut c, a, b) {
-			return
+	$if vsl_strassen_matmul ? {
+		if alpha == 1.0 && c.m == c.n && a.m == a.n && b.m == b.n && a.m == c.m && a.n == b.m && b.n == c.n && c.m >= 128 && matrix_values_finite(a) && matrix_values_finite(b) && matrix_values_in_safe_range(a) && matrix_values_in_safe_range(b) && matrix_dynamic_range_safe(a) && matrix_dynamic_range_safe(b) {
+			strassen_matrix_mul(mut c, a, b)
+			if matrix_values_finite(c) && strassen_repair_cancellation(mut c, a, b) {
+				return
+			}
 		}
 	}
 	if c.m < 6 && c.n < 6 && a.n < 30 {

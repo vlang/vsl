@@ -142,6 +142,41 @@ systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- env VJOBS=1 \
 For a paired SciPy BLAS comparison and an f64 accuracy reference for the f32
 dot kernel, see the [benchmark notes](./vs_numpy/README.md).
 
+### Strassen dense matmul (opt-in)
+
+`strassen_matmul_bench.v` compares `la.matrix_matrix_mul` with direct
+`blas.dgemm` on deterministic square f64 inputs. Outputs are preallocated and
+each order gets two warmups plus seven alternating timed samples; the median
+and the maximum absolute difference are reported. The Strassen dispatch is
+opt-in with `-d vsl_strassen_matmul`. Without that flag every order takes the
+conventional BLAS path, so the default run is a ~1.0x control rather than a
+Strassen measurement. The harness prints the active dispatch mode.
+
+```sh
+cd ~/.vmodules
+v -prod -o /tmp/vsl-strassen ./vsl/benchmarks/strassen_matmul_bench.v
+/tmp/vsl-strassen
+v -prod -d vsl_strassen_matmul -o /tmp/vsl-strassen-optin ./vsl/benchmarks/strassen_matmul_bench.v
+/tmp/vsl-strassen-optin
+```
+
+Measured on an AMD Ryzen 7 5800HS (16 logical CPUs), V 0.5.2 `9882064`,
+`-prod`, pure-V SIMD backend, median of seven samples:
+
+| order | default dispatch / direct (ms) | opt-in Strassen / direct (ms) | opt-in speedup |
+| ---: | ---: | ---: | ---: |
+| 128 | 1.044 / 1.046 | 1.350 / 1.052 | 0.780x |
+| 256 | 2.859 / 2.846 | 9.549 / 2.883 | 0.302x |
+| 512 | 13.562 / 13.645 | 67.456 / 11.175 | 0.166x |
+| 1024 | 104.987 / 108.094 | 578.610 / 105.006 | 0.181x |
+
+The default run gave identical outputs (max abs diff 0); the opt-in run stayed
+within 6e-14..5.7e-12 of direct BLAS. Strassen is slower at every tested order,
+which is why it is off by default; an independent review measured the same
+pattern on a different host. The correctness guards and direct helper tests
+still run in both modes. Report backend, compiler and hardware with any new
+numbers.
+
 ### Sparse CSR versus dense matrix-vector multiplication
 
 `sparse_solvers_bench.v` compares CSR matvec with VSL's dense matrix-vector
@@ -323,6 +358,7 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tm
   iteration and timing with Jacobi preconditioning
 - **`sparse_lu_bench.v`**: sparse LU factorization versus repeated solve timing
 - **`compare_backends.v`**: Selected-backend dgemm benchmark; build once per backend for comparison
+- **`strassen_matmul_bench.v`**: Opt-in Strassen dispatch versus direct dgemm, run once per flag setting
 - **`fft_bench.v` and `fft_numpy_baseline.py`**: Real f64 forward FFT timing for VSL and NumPy
 - **`mpi_bench.v`**: Two-rank MPI send/receive, broadcast, and reduction latency
 - **`benchmark_utils.v`**: Shared utilities for benchmark setup and reporting
