@@ -243,6 +243,22 @@ result <span class="token operator">:=</span> <span class="token module_">deriv<
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'Jacobian: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>values<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'Error estimates: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>error_estimate<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
 <p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/deriv_jacobian/README.md">multivariable Jacobian example</a> for a complete program.</p>
+<h3 id="hessian"><code>hessian</code></h3>
+<pre><code class="language-v"><span class="token keyword">pub</span> <span class="token keyword">fn</span> <span class="token function">hessian</span><span class="token punctuation">(</span>f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> h <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">HessianResult</span></code></pre>
+<p>This function estimates the Hessian matrix of second partial derivatives of a scalar-valued function at <code>x</code>. Both <code>HessianResult.values</code> and <code>error_estimate</code> are symmetric matrices shaped <code>[input_length, input_length]</code>.</p>
+<p>Diagonal entries use the central second difference <code>(f(x + s) - 2 f(x) + f(x - s)) / s^2</code>; off-diagonal entries use the four-point mixed-partial stencil. Every entry is computed at <code>s</code> and <code>s/2</code> and refined with Richardson extrapolation, which removes the leading <code>O(s^2)</code> truncation term. The difference between the two estimates supplies the per-entry error estimate. Only the upper triangle is evaluated and mirrored to the lower triangle.</p>
+<p>Each coordinate uses <code>h * max(1, abs(x[i]))</code> as its initial step. A non-positive or non-finite step, non-finite input or output, unrepresentable perturbation, or denominator overflow returns an error. <code>evaluations</code> counts the initial value at <code>x</code> plus all perturbation calls.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">math</span>
+<span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">deriv</span>
+
+<span class="token keyword">fn</span> <span class="token function">potential</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">+</span> <span class="token number">2.0</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">]</span> <span class="token operator">+</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">sin</span><span class="token punctuation">(</span>x<span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">]</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span>
+
+result <span class="token operator">:=</span> <span class="token module_">deriv</span><span class="token punctuation">.</span><span class="token function">hessian</span><span class="token punctuation">(</span>potential<span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">0.5</span><span class="token punctuation">,</span> <span class="token number">0.25</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token number">1e-3</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'Hessian: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>values<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'Error estimates: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>error_estimate<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/deriv_hessian/README.md">Hessian example</a> for a complete program.</p>
 <h2 id="references-and-further-reading">References and Further Reading</h2>
 <p>This work is a spiritual descendent of the Differentiation module in <a href="https://github.com/ampl/gsl">GSL</a>. 📖</p>
 <p>Feel free to explore and utilize these numerical differentiation functions in your projects! 🤖📊🔬</p>
@@ -273,6 +289,15 @@ result <span class="token operator">:=</span> <span class="token module_">deriv<
 
 </section>
 
+		<section id="hessian" class="doc-node">
+			<div class="title"><h2>fn hessian <a href="#hessian">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/deriv/hessian.v#L49"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">hessian</span><span class="token punctuation">(</span>f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> h <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">HessianResult</span></code></pre>
+<p>hessian estimates the Hessian matrix (all second partial derivatives) of a scalar-valued function at x. h must be positive and finite; each coordinate uses h * max(1, abs(x[i])) as its initial step.</p>
+<p>Diagonal entries use the second-order central stencil (f(x+s) - 2 f(x) + f(x-s)) / s^2, evaluated as (f(x+s) - f(x)) + (f(x-s) - f(x)) so a large finite baseline is never doubled. Off-diagonal entries use the mixed four-point stencil. Each entry is computed at s and s/2 and refined with Richardson extrapolation; the difference between the two estimates supplies the per-entry error estimate. The returned matrices are symmetric: only the upper triangle is evaluated and mirrored. A non-positive or non-finite step, non-finite input or output, unrepresentable perturbation, or denominator overflow returns an error.</p>
+
+</section>
+
 		<section id="jacobian" class="doc-node">
 			<div class="title"><h2>fn jacobian <a href="#jacobian">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/deriv/jacobian.v#L37"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -286,6 +311,19 @@ result <span class="token operator">:=</span> <span class="token module_">deriv<
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">partial</span><span class="token punctuation">(</span>f <span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> variable <span class="token builtin">int</span><span class="token punctuation">,</span> h <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
 <p>partial exposes this operation as part of the public API.</p>
+
+</section>
+
+		<section id="HessianResult" class="doc-node">
+			<div class="title"><h2>struct HessianResult <a href="#HessianResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/deriv/hessian.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">HessianResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	values         <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	error_estimate <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	evaluations    <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>HessianResult contains the estimated Hessian and per-entry error estimates. Both matrices are symmetric and shaped [input length, input length].</p>
 
 </section>
 
@@ -303,7 +341,7 @@ result <span class="token operator">:=</span> <span class="token module_">deriv<
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 16:41:28</div>
+						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 18:49:37</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_deriv">README</a></li>
 <li class="open"><a href="#backward">fn backward</a>        <ul>
@@ -315,10 +353,16 @@ result <span class="token operator">:=</span> <span class="token module_">deriv<
 <li class="open"><a href="#forward">fn forward</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#hessian">fn hessian</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#jacobian">fn jacobian</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#partial">fn partial</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#HessianResult">struct HessianResult</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#JacobianResult">struct JacobianResult</a>        <ul>

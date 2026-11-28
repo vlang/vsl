@@ -287,6 +287,7 @@ probability <span class="token operator">:=</span> loaded<span class="token punc
 <h3 id="lasso-sample-weights">Lasso Sample Weights</h3>
 <p><code>Lasso.train_with_sample_weights(sample_weights)</code> fits the model using finite, non-negative weights, one per sample. Zero-weight samples are ignored; the weights must have a positive sum. Passing an empty slice assigns unit weight to every sample. The data terms use the weights, and the L1 threshold scales with their sum so integer weights match fitting duplicated observations. The unweighted <code>train()</code> method uses the same solver with unit weights. Both methods center features using the corresponding sample-weighted means and recover the intercept from the weighted feature and target means.</p>
 <p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_weighted_lasso/README.md">weighted Lasso example</a> for a complete program.</p>
+<p><code>Kmeans</code>, <code>KNN</code>, <code>LinReg</code>, and <code>LogReg</code> implement <code>vsl.plot.Plottable</code> through their <code>to_plot()</code> methods, which return the same chart as <code>get_plotter()</code> without rendering it. Use <code>vsl.plot.render(model)</code> to work with any of them through one generic interface; see the <a href="https://github.com/vlang/vsl/blob/master/examples/plot_plottable/README.md">Plottable example</a>.</p>
 
 </section>
 
@@ -1317,6 +1318,14 @@ to [10.0, 10.0] (which is class 1.0).</p>
 
 </section>
 
+		<section id="KNN.to_plot" class="doc-node">
+			<div class="title"><h2>fn (KNN) to_plot <a href="#KNN.to_plot">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/plottable.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token type_name">KNN</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
+<p>to_plot returns the plot of the fitted KNN model.</p>
+
+</section>
+
 		<section id="KNNRegressor" class="doc-node">
 			<div class="title"><h2>struct KNNRegressor <a href="#KNNRegressor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/knn_regressor.v#L22"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1471,6 +1480,14 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">get_plotter</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>get_plotter returns a plot.Plot struct for plotting</p>
+
+</section>
+
+		<section id="Kmeans.to_plot" class="doc-node">
+			<div class="title"><h2>fn (Kmeans) to_plot <a href="#Kmeans.to_plot">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/plottable.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
+<p>to_plot returns the scatter plot of the fitted K-means model.</p>
 
 </section>
 
@@ -1636,6 +1653,14 @@ to [10.0, 10.0] (which is class 1.0).</p>
 
 </section>
 
+		<section id="LinReg.to_plot" class="doc-node">
+			<div class="title"><h2>fn (LinReg) to_plot <a href="#LinReg.to_plot">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/plottable.v#L22"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
+<p>to_plot returns the data and fitted line for the regression model.</p>
+
+</section>
+
 		<section id="LogReg" class="doc-node">
 			<div class="title"><h2>struct LogReg <a href="#LogReg">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
@@ -1777,6 +1802,14 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">save_json</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>save_json writes the fitted parameters and schema metadata as JSON.</p>
+
+</section>
+
+		<section id="LogReg.to_plot" class="doc-node">
+			<div class="title"><h2>fn (LogReg) to_plot <a href="#LogReg.to_plot">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/plottable.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
+<p>to_plot returns the data and decision boundary for the classifier.</p>
 
 </section>
 
@@ -2307,7 +2340,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 16:41:28</div>
+						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 18:49:37</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_ml">README</a></li>
 <li class="open"><a href="#load_logreg_artifact">fn load_logreg_artifact</a>        <ul>
@@ -2523,6 +2556,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#KNN.predict">fn predict</a></li>
 <li><a href="#KNN.str">fn str</a></li>
 <li><a href="#KNN.get_plotter">fn get_plotter</a></li>
+<li><a href="#KNN.to_plot">fn to_plot</a></li>
 </ul>
 </li>
 <li class="open"><a href="#KNNRegressor">struct KNNRegressor</a>        <ul>
@@ -2546,6 +2580,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#Kmeans.inertia">fn inertia</a></li>
 <li><a href="#Kmeans.str">fn str</a></li>
 <li><a href="#Kmeans.get_plotter">fn get_plotter</a></li>
+<li><a href="#Kmeans.to_plot">fn to_plot</a></li>
 </ul>
 </li>
 <li class="open"><a href="#Lasso">struct Lasso</a>        <ul>
@@ -2567,6 +2602,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#LinReg.calce">fn calce</a></li>
 <li><a href="#LinReg.str">fn str</a></li>
 <li><a href="#LinReg.get_plotter">fn get_plotter</a></li>
+<li><a href="#LinReg.to_plot">fn to_plot</a></li>
 </ul>
 </li>
 <li class="open"><a href="#LogReg">struct LogReg</a>        <ul>
@@ -2585,6 +2621,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#LogReg.str">fn str</a></li>
 <li><a href="#LogReg.get_plotter">fn get_plotter</a></li>
 <li><a href="#LogReg.save_json">fn save_json</a></li>
+<li><a href="#LogReg.to_plot">fn to_plot</a></li>
 </ul>
 </li>
 <li class="open"><a href="#LogRegArtifact">struct LogRegArtifact</a>        <ul>

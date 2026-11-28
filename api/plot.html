@@ -675,6 +675,47 @@ plt<span class="token punctuation">.</span><span class="token function">show</sp
 </tr>
 </tbody>
 </table>
+<h3 id="plottable-adapters">Plottable adapters</h3>
+<p><code>plot.Plottable</code> is a public interface for VSL values that can describe themselves as a chart:</p>
+<pre><code class="language-v"><span class="token keyword">pub</span> <span class="token keyword">interface</span> <span class="token type_name">Plottable</span> <span class="token punctuation">{</span>
+    <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">Plot</span>
+<span class="token punctuation">}</span>
+
+<span class="token keyword">pub</span> <span class="token keyword">fn</span> <span class="token function">render</span><span class="token punctuation">(</span>value <span class="token type_name">Plottable</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">Plot</span></code></pre>
+<p><code>to_plot</code> extracts data and returns a <code>Plot</code>; it never calls <code>show</code>, writes a file, or opens a browser, so adapters are safe to use on headless hosts. <code>plot.render</code> is the generic entry point for any <code>Plottable</code> value. Implementations live in the module that owns the type, which keeps rendering optional and avoids an import cycle with the ML module. Built-in adapters:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>View</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vsl.ml.Kmeans</code></td>
+<td>Clustered samples and centroids</td>
+</tr>
+<tr>
+<td><code>vsl.ml.KNN</code></td>
+<td>Samples grouped by class</td>
+</tr>
+<tr>
+<td><code>vsl.ml.LinReg</code></td>
+<td>Observations and fitted regression line</td>
+</tr>
+<tr>
+<td><code>vsl.ml.LogReg</code></td>
+<td>Observations and decision boundary</td>
+</tr>
+<tr>
+<td><code>vsl.graph.Graph</code></td>
+<td>Vertex markers joined by edge lines</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-v">plt <span class="token operator">:=</span> <span class="token module_">plot</span><span class="token punctuation">.</span><span class="token function">render</span><span class="token punctuation">(</span>model<span class="token punctuation">)</span>
+plt<span class="token punctuation">.</span><span class="token function">show</span><span class="token punctuation">(</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">PlotConfig</span><span class="token punctuation">{</span><span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token operator">!</span></code></pre>
+<p>Third-party types can opt in by adding a <code>pub fn (o &amp;MyType) to_plot() &amp;plot.Plot</code> method. See the <a href="https://github.com/vlang/vsl/blob/master/examples/plot_plottable/README.md">Plottable example</a>.</p>
 <hr>
 <p>Create beautiful, interactive visualizations with VSL Plot! 🚀</p>
 <p>Based on <a href="https://plotly.com/python/graph-objects/">Plotly's graph_objects</a> API design.</p>
@@ -745,6 +786,14 @@ plt<span class="token punctuation">.</span><span class="token function">show</sp
 
 </section>
 
+		<section id="render" class="doc-node">
+			<div class="title"><h2>fn render <a href="#render">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/plot/plottable.v#L12"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">render</span><span class="token punctuation">(</span>value <span class="token type_name">Plottable</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">Plot</span></code></pre>
+<p>render returns the plot described by a Plottable value. It is the generic entry point for callers that accept any Plottable VSL type.</p>
+
+</section>
+
 		<section id="Plot.new" class="doc-node">
 			<div class="title"><h2>fn Plot.new <a href="#Plot.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/plot/plot.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -758,6 +807,16 @@ plt<span class="token punctuation">.</span><span class="token function">show</sp
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">TraceType</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">TraceType</span></code></pre>
 <p>from returns the <code>TraceType</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="Plottable" class="doc-node">
+			<div class="title"><h2>interface Plottable <a href="#Plottable">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/plot/plottable.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">interface</span> <span class="token type_name">Plottable</span> <span class="token punctuation">{</span>
+	<span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">Plot</span>
+<span class="token punctuation">}</span></code></pre>
+<p>Plottable is implemented by VSL values that can describe themselves as a plot. It keeps data extraction separate from rendering: calling to_plot never opens a browser or writes a file, so adapters work on headless hosts.</p>
 
 </section>
 
@@ -2406,7 +2465,7 @@ plt<span class="token punctuation">.</span><span class="token function">show</sp
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 16:41:28</div>
+						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 18:49:37</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_plot">README</a></li>
 <li class="open"><a href="#plot_actual_vs_predicted">fn plot_actual_vs_predicted</a>        <ul>
@@ -2433,10 +2492,16 @@ plt<span class="token punctuation">.</span><span class="token function">show</sp
 <li class="open"><a href="#plot_roc_curve">fn plot_roc_curve</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#render">fn render</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#Plot.new">fn Plot.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#TraceType.from">fn TraceType.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#Plottable">interface Plottable</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Trace">type Trace</a>        <ul>

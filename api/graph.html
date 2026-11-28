@@ -291,6 +291,7 @@ g<span class="token punctuation">.</span><span class="token function">shortest_p
 <pre><code class="language-sh">v run ./vsl/examples/graph_shortest_paths_methods/main.v
 </code></pre>
 <p>It compares <code>.fw</code>, <code>.dijkstra</code>, and <code>.bfs</code> in practical scenarios and highlights when each method should be preferred.</p>
+<p><code>Graph</code> implements <code>vsl.plot.Plottable</code>: <code>to_plot()</code> returns vertex markers joined by edge lines using the first two coordinates of each vertex. The method only extracts data, so it works without a display; use <code>vsl.plot.render(g)</code> for generic access.</p>
 
 </section>
 
@@ -400,8 +401,16 @@ g<span class="token punctuation">.</span><span class="token function">shortest_p
 
 </section>
 
+		<section id="Graph.to_plot" class="doc-node">
+			<div class="title"><h2>fn (Graph) to_plot <a href="#Graph.to_plot">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/graph/plottable.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>g <span class="token type_name">Graph</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
+<p>to_plot renders the graph as vertex markers connected by edge lines. Only the first two vertex coordinates are used. Vertices with fewer than two coordinates and edges that reference missing vertices are skipped. Calling this method never opens a browser or writes a file.</p>
 
-						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 16:41:28</div>
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 18:49:37</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_graph">README</a></li>
 <li class="open"><a href="#Graph.new">fn Graph.new</a>        <ul>
@@ -421,6 +430,7 @@ g<span class="token punctuation">.</span><span class="token function">shortest_p
 <li><a href="#Graph.calc_dist">fn calc_dist</a></li>
 <li><a href="#Graph.str_dist_matrix">fn str_dist_matrix</a></li>
 <li><a href="#Graph.get_adj">fn get_adj</a></li>
+<li><a href="#Graph.to_plot">fn to_plot</a></li>
 </ul>
 </li>
 </ul></div>
