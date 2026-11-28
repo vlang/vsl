@@ -157,12 +157,6 @@ fn test_inference_rejects_single_observation() {
 	}
 }
 
-fn test_inference_rejects_non_finite_sample() {
-	if _ := t_test_one_sample([f64(math.nan())], 0.0, .two_sided) {
-		assert false, 'expected non-finite samples to be rejected'
-	}
-}
-
 fn test_inference_rejects_short_independent_sample() {
 	if _ := t_test_independent(inference_a, [2.0], false, .two_sided) {
 		assert false, 'expected a short independent sample to be rejected'
@@ -197,4 +191,153 @@ fn test_adjust_p_values_rejects_out_of_range() {
 	if _ := adjust_p_values([f64(1.5)], .bonferroni) {
 		assert false, 'expected out-of-range p-values to be rejected'
 	}
+}
+
+fn test_mean_confidence_interval_tiny_confidence() {
+	// confidence = 1e-20 must not round away: 0.5 * (1.0 - confidence) is
+	// exactly 0.5 in f64, which would collapse the interval to a point.
+	interval := mean_confidence_interval([f64(-1.0), 1.0], 1e-20)!
+	half := (interval.upper - interval.lower) * 0.5
+	assert math.abs(half - 1.5707963267948966e-20) < 1e-21
+}
+
+fn test_t_test_one_sample_overflow_statistic_has_representable_p() {
+	// The difference overflows the t statistic, but the two-sided p-value
+	// is about 3.18e-309 and fits comfortably in f64.
+	result := t_test_one_sample([f64(0.0), 0.5], 1e308, .two_sided)!
+	assert result.p_value > 0.0
+	assert result.p_value < 1e-300
+}
+
+fn test_t_test_near_zero_statistic_keeps_central_probability() {
+	// df = 1 and |t| = 1e-9: df / (df + t*t) rounds to 1.0, which would
+	// report p_value = 1 instead of approximately 0.99999999936338.
+	result := t_test_one_sample([f64(-1.0), 1.0], 1e-9, .two_sided)!
+	assert math.abs(result.p_value - 0.99999999936338) < 1e-10
+}
+
+fn test_chi_square_goodness_of_fit_rejects_relative_total_mismatch() {
+	chi_square_goodness_of_fit([f64(1e-20), 0.0], [f64(1e-30), 1e-30]) or {
+		assert err.msg().contains('totals must agree')
+		return
+	}
+	assert false, 'a relative total mismatch should be rejected'
+}
+
+fn test_chi_square_goodness_of_fit_accepts_equal_tiny_totals() {
+	result := chi_square_goodness_of_fit([f64(1e-20), 1e-20], [f64(1e-20), 1e-20])!
+	assert result.statistic == 0.0
+	assert result.p_value == 1.0
+}
+
+fn test_chi_square_independence_preserves_tiny_expected_count() {
+	// The bottom-right expected count is about 1e-230: dividing the smaller
+	// margin by the total first rounds it to zero and wrongly rejects the
+	// table.
+	result := chi_square_independence([[f64(1e300), 1e100], [1e-30, 0.0]])!
+	assert math.abs(result.statistic / 1e-230 - 1.0) < 1e-9
+	assert result.p_value == 1.0
+}
+
+fn test_chi_square_large_shape_near_mean_returns_p_value() {
+	// statistic == df == 20000: the gamma series cannot converge here, but
+	// the continued fraction can, so a valid input must produce a p-value
+	// near one half instead of an error.
+	mut observed := []f64{len: 20001}
+	mut expected := []f64{len: 20001}
+	for i in 0 .. 10000 {
+		observed[2 * i] = 90.0
+		observed[2 * i + 1] = 110.0
+		expected[2 * i] = 100.0
+		expected[2 * i + 1] = 100.0
+	}
+	observed[20000] = 100.0
+	expected[20000] = 100.0
+	result := chi_square_goodness_of_fit(observed, expected)!
+	assert result.statistic == 20000.0
+	assert result.df == 20000.0
+	assert result.p_value > 0.49
+	assert result.p_value < 0.51
+}
+
+fn test_gamma_upper_tail_large_shape_near_boundary() {
+	// a = 5e6, x = a + 1: the continued fraction needs about 1538
+	// iterations, so a 500-iteration cap would return an unconverged value.
+	q := gamma_upper_regularized(5000000.0, 5000001.0)!
+	assert q > 0.499
+	assert q < 0.5
+}
+
+fn test_summarize_is_order_independent_for_large_magnitudes() {
+	forward := summarize([f64(10000000000000002.0), 10000000000000000.0], 1)!
+	backward := summarize([f64(10000000000000000.0), 10000000000000002.0], 1)!
+	assert forward.variance == 2.0
+	assert backward.variance == 2.0
+	assert math.abs(forward.mean - 10000000000000000.0) <= 2.0
+	constant := summarize([f64(5.0), 5.0], 1)!
+	assert constant.variance == 0.0
+}
+
+fn test_inference_rejects_non_finite_sample() {
+	if _ := t_test_one_sample([f64(1.0), math.nan(), 3.0], 0.0, .two_sided) {
+		assert false, 'expected non-finite samples to be rejected'
+	}
+}
+
+fn inference_is_rejected(f fn () !bool) bool {
+	f() or { return true }
+	return false
+}
+
+fn test_inference_rejects_every_invalid_parameter() {
+	// Each case is asserted independently: a single `or { return }` would
+	// skip every case after the first rejection.
+	assert inference_is_rejected(fn () !bool {
+		return mean_confidence_interval([f64(2.0), 4.0], 0.0)!.estimate == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return mean_confidence_interval([f64(2.0), 4.0], 1.5)!.estimate == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return mean_confidence_interval([f64(2.0), 4.0], math.nan())!.estimate == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return t_test_one_sample([f64(1.0), 2.0], math.inf(1), .two_sided)!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return t_test_paired([f64(1.0), math.nan()], [f64(2.0), 3.0], .two_sided)!.p_value == 0.0
+	})
+	// A valid parameter set must succeed so the helper cannot reject everything.
+	valid := t_test_one_sample([f64(1.0), 2.0], 0.0, .two_sided) or {
+		assert false, 'valid parameters were rejected: ${err}'
+		return
+	}
+	assert valid.df == 1.0
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_goodness_of_fit([f64(1.0), 2.0], [f64(1.0)])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_goodness_of_fit([f64(5.0)], [f64(5.0)])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_goodness_of_fit([f64(-1.0), 2.0], [f64(1.0), 1.0])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_goodness_of_fit([f64(0.0), 0.0], [f64(1.0), 1.0])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_independence([[f64(1.0), 2.0]])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_independence([[f64(-1.0), 2.0], [3.0, 4.0]])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return chi_square_independence([[f64(0.0), 0.0], [0.0, 0.0]])!.p_value == 0.0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return adjust_p_values([]f64{}, .bonferroni)!.len == 0
+	})
+	assert inference_is_rejected(fn () !bool {
+		return adjust_p_values([f64(math.nan())], .bonferroni)!.len == 0
+	})
 }

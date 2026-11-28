@@ -49,6 +49,7 @@ pub:
 const beta_fpmin = 1e-300
 const beta_eps = 3e-14
 const beta_max_iter = 300
+const gamma_cf_max_iter = 10000
 
 fn beta_continued_fraction(a f64, b f64, x f64) f64 {
 	mut qab := a + b
@@ -110,6 +111,19 @@ fn beta_regularized(a f64, b f64, x f64) f64 {
 	return 1.0 - front * beta_continued_fraction(b, a, 1.0 - x) / b
 }
 
+// t_upper_tail_log evaluates P(T > t) from log_abs_t = log|t| using the
+// leading small-x term of I_x(a, 1/2) in the log domain. It covers huge |t|
+// whose square overflows, where the tail is vanishing but representable.
+fn t_upper_tail_log(log_abs_t f64, df f64) f64 {
+	if df <= 0.0 {
+		return math.nan()
+	}
+	a := df * 0.5
+	log_x := math.log(df) - 2.0 * log_abs_t
+	log_front := fun.log_gamma(a + 0.5) - fun.log_gamma(a) - fun.log_gamma(0.5) + a * log_x
+	return 0.5 * math.exp(log_front - math.log(a))
+}
+
 // t_upper_tail returns P(T > t) for a Student t with df degrees of freedom.
 fn t_upper_tail(t f64, df f64) f64 {
 	if df <= 0.0 {
@@ -119,14 +133,19 @@ fn t_upper_tail(t f64, df f64) f64 {
 	if !finite_value(abs_t) {
 		return 0.0
 	}
+	if abs_t <= math.sqrt(df) {
+		// For small |t| the ratio df / (df + t*t) rounds to one, which would
+		// report a tail of exactly one half. Evaluate the complement
+		// 0.5 - 0.5 * P(B <= t*t / (df + t*t)) instead; the complementary
+		// argument stays representable near zero.
+		y := abs_t * abs_t / (df + abs_t * abs_t)
+		return 0.5 - 0.5 * beta_regularized(0.5, df * 0.5, y)
+	}
 	x := df / (df + abs_t * abs_t)
 	if x == 0.0 {
-		// t*t overflowed: use the leading small-x term of I_x(a, b) in the log
-		// domain, where the continued fraction approaches one.
-		a := df * 0.5
-		log_x := math.log(df) - 2.0 * math.log(abs_t)
-		log_front := fun.log_gamma(a + 0.5) - fun.log_gamma(a) - fun.log_gamma(0.5) + a * log_x
-		return 0.5 * math.exp(log_front - math.log(a))
+		// t*t overflowed: the continued fraction approaches one, so the
+		// leading log-domain term above is the whole tail.
+		return t_upper_tail_log(math.log(abs_t), df)
 	}
 	return 0.5 * beta_regularized(df * 0.5, 0.5, x)
 }
@@ -151,6 +170,44 @@ fn t_critical(alpha f64, df f64) !f64 {
 	return 0.5 * (low + high)
 }
 
+// t_central_probability returns P(|T| <= t) for a Student t with df degrees
+// of freedom. It evaluates the complementary beta argument directly so tiny
+// probabilities do not round away in the 1.0 - confidence subtraction.
+fn t_central_probability(t f64, df f64) f64 {
+	if df <= 0.0 {
+		return math.nan()
+	}
+	abs_t := math.abs(t)
+	if !finite_value(abs_t) {
+		return 1.0
+	}
+	y := abs_t * abs_t / (df + abs_t * abs_t)
+	if !finite_value(y) {
+		return 1.0
+	}
+	return beta_regularized(0.5, df * 0.5, y)
+}
+
+fn t_critical_central(confidence f64, df f64) !f64 {
+	mut low := 0.0
+	mut high := 1.0
+	for t_central_probability(high, df) < confidence {
+		if high >= 1e300 {
+			return error('stats.mean_confidence_interval: cannot bracket the critical value')
+		}
+		high *= 2.0
+	}
+	for _ in 0 .. 200 {
+		mid := 0.5 * (low + high)
+		if t_central_probability(mid, df) < confidence {
+			low = mid
+		} else {
+			high = mid
+		}
+	}
+	return 0.5 * (low + high)
+}
+
 fn gamma_series(a f64, x f64) !f64 {
 	mut sum := 1.0 / a
 	mut term := sum
@@ -164,12 +221,12 @@ fn gamma_series(a f64, x f64) !f64 {
 	return error('stats: gamma series did not converge')
 }
 
-fn gamma_continued_fraction(a f64, x f64) f64 {
+fn gamma_continued_fraction(a f64, x f64) !f64 {
 	mut b := x + 1.0 - a
 	mut c := 1.0 / beta_fpmin
 	mut d := 1.0 / b
 	mut h := d
-	for i := 1; i <= 500; i++ {
+	for i := 1; i <= gamma_cf_max_iter; i++ {
 		an := -f64(i) * (f64(i) - a)
 		b += 2.0
 		d = an * d + b
@@ -184,10 +241,15 @@ fn gamma_continued_fraction(a f64, x f64) f64 {
 		del := d * c
 		h *= del
 		if math.abs(del - 1.0) < 1e-15 {
-			break
+			return h
 		}
 	}
-	return h
+	return error('stats: gamma continued fraction did not converge')
+}
+
+// gamma_upper_continued returns Q(a, x) through the continued fraction.
+fn gamma_upper_continued(a f64, x f64) !f64 {
+	return math.exp(-x + a * math.log(x) - fun.log_gamma(a)) * gamma_continued_fraction(a, x)!
 }
 
 // gamma_upper_regularized returns Q(a, x), the upper regularized gamma.
@@ -196,9 +258,15 @@ fn gamma_upper_regularized(a f64, x f64) !f64 {
 		return 1.0
 	}
 	if x < a + 1.0 {
-		return 1.0 - gamma_series(a, x)!
+		lower := gamma_series(a, x) or {
+			series_err := err
+			// The series needs far more than its iteration cap for large
+			// shapes with x near a; the continued fraction converges there.
+			return gamma_upper_continued(a, x) or { return series_err }
+		}
+		return 1.0 - lower
 	}
-	return math.exp(-x + a * math.log(x) - fun.log_gamma(a)) * gamma_continued_fraction(a, x)
+	return gamma_upper_continued(a, x)
 }
 
 fn chi_square_upper_tail(x f64, df f64) !f64 {
@@ -239,7 +307,20 @@ fn inference_sample(values []f64, name string) !Summary {
 }
 
 fn t_p_value(statistic f64, df f64, alternative Alternative) f64 {
-	tail := clamp_probability(t_upper_tail(math.abs(statistic), df))
+	return t_p_value_tail(statistic, clamp_probability(t_upper_tail(math.abs(statistic),
+		df)), alternative)
+}
+
+// t_p_value_from_log_tail combines a precomputed upper tail with the
+// sidedness. It covers statistics whose magnitude overflowed f64: the tail
+// itself is evaluated from log|t| = log|difference| - log(standard_error)
+// before the overflowing division.
+fn t_p_value_from_log_tail(statistic f64, log_ratio f64, df f64, alternative Alternative) f64 {
+	return t_p_value_tail(statistic, clamp_probability(t_upper_tail_log(log_ratio,
+		df)), alternative)
+}
+
+fn t_p_value_tail(statistic f64, tail f64, alternative Alternative) f64 {
 	result := match alternative {
 		.two_sided { 2.0 * tail }
 		.greater {
@@ -268,7 +349,14 @@ pub fn mean_confidence_interval(sample []f64, confidence f64) !ConfidenceInterva
 	}
 	summary := inference_sample(sample, 'stats.mean_confidence_interval')!
 	df := f64(summary.count - 1)
-	critical := t_critical(0.5 * (1.0 - confidence), df)!
+	// Small confidence values round away in 0.5 * (1.0 - confidence), so
+	// solve for the probability between -t and t directly; near one the
+	// upper-tail target keeps full precision instead.
+	critical := if confidence <= 0.5 {
+		t_critical_central(confidence, df)!
+	} else {
+		t_critical(0.5 * (1.0 - confidence), df)!
+	}
 	standard_error := summary.stddev / math.sqrt(f64(summary.count))
 	return ConfidenceInterval{
 		estimate:   summary.mean
@@ -289,9 +377,18 @@ pub fn t_test_one_sample(sample []f64, mu f64, alternative Alternative) !TTestRe
 	difference := summary.mean - mu
 	statistic := difference / standard_error
 	df := f64(summary.count - 1)
+	p_value := if finite_value(statistic) {
+		t_p_value(statistic, df, alternative)
+	} else {
+		// difference / standard_error overflowed: the tail is vanishing but
+		// representable, so evaluate it from the log-ratio. Both parts are
+		// finite here because the sample moments and mu are finite.
+		log_ratio := math.log(math.abs(difference)) - math.log(standard_error)
+		t_p_value_from_log_tail(statistic, log_ratio, df, alternative)
+	}
 	return TTestResult{
 		statistic:      statistic
-		p_value:        t_p_value(statistic, df, alternative)
+		p_value:        p_value
 		df:             df
 		standard_error: standard_error
 		difference:     difference
@@ -351,9 +448,17 @@ pub fn t_test_independent(a []f64, b []f64, equal_var bool, alternative Alternat
 	}
 	difference := left.mean - right.mean
 	statistic := difference / standard_error
+	p_value := if finite_value(statistic) {
+		t_p_value(statistic, df, alternative)
+	} else {
+		// See t_test_one_sample: evaluate the vanishing tail from the
+		// log-ratio before the overflowing division.
+		log_ratio := math.log(math.abs(difference)) - math.log(standard_error)
+		t_p_value_from_log_tail(statistic, log_ratio, df, alternative)
+	}
 	return TTestResult{
 		statistic:      statistic
-		p_value:        t_p_value(statistic, df, alternative)
+		p_value:        p_value
 		df:             df
 		standard_error: standard_error
 		difference:     difference
@@ -385,7 +490,9 @@ pub fn chi_square_goodness_of_fit(observed []f64, expected []f64) !ChiSquareResu
 	if observed_total <= 0.0 || !finite_value(observed_total) || !finite_value(expected_total) {
 		return error('stats.chi_square_goodness_of_fit: observed total must be positive and finite')
 	}
-	tolerance := 1e-12 * math.max(1.0, math.abs(observed_total))
+	// Compare the totals relatively: an absolute floor accepts expected counts
+	// with a wildly wrong total whenever both totals are tiny.
+	tolerance := 1e-12 * math.max(math.abs(observed_total), math.abs(expected_total))
 	if math.abs(observed_total - expected_total) > tolerance {
 		return error('stats.chi_square_goodness_of_fit: observed and expected totals must agree')
 	}
@@ -436,16 +543,14 @@ pub fn chi_square_independence(table [][]f64) !ChiSquareResult {
 	mut statistic := 0.0
 	for i, row in table {
 		for j, count in row {
-			// Normalize one margin by the total before multiplying so the
-			// intermediate product cannot overflow for finite inputs; both
-			// margins are non-negative and bounded by total. Multiply the
-			// larger margin by the smaller share to keep the product as
-			// large as possible.
+			// Divide the larger margin by the total before multiplying by the
+			// smaller margin: the intermediate ratio stays at or below one, so
+			// a representable expected count cannot round to zero on the way.
 			mut expected := 0.0
 			if row_sums[i] >= col_sums[j] {
-				expected = row_sums[i] * (col_sums[j] / total)
+				expected = (row_sums[i] / total) * col_sums[j]
 			} else {
-				expected = col_sums[j] * (row_sums[i] / total)
+				expected = (col_sums[j] / total) * row_sums[i]
 			}
 			if expected <= 0.0 {
 				return error('stats.chi_square_independence: expected counts must be positive')
