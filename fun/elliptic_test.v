@@ -118,3 +118,40 @@ fn test_elliptic_rejects_out_of_range_jacobi_parameter() {
 		assert false, 'expected an out-of-range parameter to be rejected'
 	}
 }
+
+fn test_incomplete_integrals_cover_multiple_periods() {
+	k := ellipk(0.5)!
+	e := ellipe(0.5)!
+	assert math.abs(ellipf(4.0 * math.pi, 0.5)! - 8.0 * k) < 1e-10
+	assert math.abs(ellipe_inc(4.0 * math.pi, 0.5)! - 8.0 * e) < 1e-10
+	assert math.abs(ellipf(-4.0 * math.pi, 0.5)! + 8.0 * k) < 1e-10
+	// A non-multiple amplitude is whole periods plus the reduced remainder.
+	assert math.abs(ellipf(2.0 * math.pi + 0.5, 0.3)! -
+		(4.0 * ellipk(0.3)! + ellipf(0.5, 0.3)!)) < 1e-10
+	assert math.abs(ellippi_inc(0.3, 4.0 * math.pi, 0.5)! - 8.0 * ellippi(0.3, 0.5)!) < 1e-9
+}
+
+fn test_ellippi_inc_rejects_crossed_pole() {
+	if _ := ellippi_inc(1.0, 4.0 * math.pi, 0.0) {
+		assert false, 'expected a crossed pole to be rejected'
+	}
+	if _ := ellippi_inc(2.0, 1.0, 0.0) {
+		assert false, 'expected a crossed pole to be rejected'
+	}
+	// Shorter paths ending before the first pole remain valid.
+	short := ellippi_inc(1.0, 0.5, 0.0)!
+	assert short > 0.0
+}
+
+fn test_jacobi_large_argument() {
+	// At m = 0 the functions are exactly sin and cos, even for huge |u|.
+	giant := ellipj(1e20, 0.0)!
+	assert math.abs(giant.sn - math.sin(1e20)) < 1e-9
+	assert math.abs(giant.cn - math.cos(1e20)) < 1e-9
+	assert giant.dn == 1.0
+	// Otherwise double precision cannot keep the phase: report an error
+	// instead of a silently wrong value.
+	if _ := ellipj(1e20, 0.5) {
+		assert false, 'expected an oversized argument to be rejected'
+	}
+}

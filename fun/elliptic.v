@@ -28,6 +28,12 @@ fn elliptic_check_n(n f64, phi f64) ! {
 	if n > 0.0 && n * sin_phi * sin_phi >= 1.0 {
 		return error('elliptic Pi is singular on the integration path')
 	}
+	// The endpoint check above misses poles crossed inside the path: for
+	// n >= 1 the first pole is at asin(1/sqrt(n)). A path reaching or
+	// crossing it is singular even when sin(phi) itself is small.
+	if n >= 1.0 && math.abs(phi) >= math.asin(1.0 / math.sqrt(n)) {
+		return error('elliptic Pi is singular on the integration path')
+	}
 }
 
 // elliptic_agm returns K(m) and E(m) from the arithmetic-geometric mean.
@@ -89,23 +95,34 @@ fn elliptic_adapt(f fn (f64) f64, a f64, b f64, fa f64, fm f64, fb f64, whole f6
 	return left_result + right_result
 }
 
-fn elliptic_integrate(f fn (f64) f64, phi f64) !f64 {
+fn elliptic_integrate(f fn (f64) f64, phi f64, period f64) !f64 {
 	if !elliptic_finite(phi) {
 		return error('elliptic amplitude must be finite')
-	}
-	start := f(0.0)
-	end := f(phi)
-	if !elliptic_finite(start) || !elliptic_finite(end) {
-		return error('elliptic integrand produced a non-finite value')
 	}
 	if phi == 0.0 {
 		return 0.0
 	}
 	if phi < 0.0 {
-		value := elliptic_integrate(f, -phi) or {
+		value := elliptic_integrate(f, -phi, period) or {
 			return err
 		}
 		return -value
+	}
+	// Reduce amplitudes beyond one half-period: the incomplete integrals
+	// advance by a fixed complete-integral contribution per pi, while the
+	// initial quadrature samples cannot see the oscillation in between.
+	if phi > math.pi {
+		periods := math.floor(phi / math.pi)
+		remainder := phi - periods * math.pi
+		base := elliptic_integrate(f, remainder, period) or {
+			return err
+		}
+		return base + periods * period
+	}
+	start := f(0.0)
+	end := f(phi)
+	if !elliptic_finite(start) || !elliptic_finite(end) {
+		return error('elliptic integrand produced a non-finite value')
 	}
 	mid := 0.5 * phi
 	mid_value := f(mid)
@@ -146,26 +163,34 @@ pub fn ellippi(n f64, m f64) !f64 {
 	return elliptic_integrate(fn [n, m] (t f64) f64 {
 		s := math.sin(t)
 		return 1.0 / ((1.0 - n * s * s) * math.sqrt(1.0 - m * s * s))
-	}, math.pi / 2.0)
+	}, math.pi / 2.0, 0.0)
 }
 
 // ellipf returns the incomplete elliptic integral of the first kind F(phi, m).
 pub fn ellipf(phi f64, m f64) !f64 {
 	elliptic_check_m(m)!
+	mut period := 0.0
+	if math.abs(phi) > math.pi {
+		period = 2.0 * ellipk(m)!
+	}
 	return elliptic_integrate(fn [m] (t f64) f64 {
 		s := math.sin(t)
 		return 1.0 / math.sqrt(1.0 - m * s * s)
-	}, phi)
+	}, phi, period)
 }
 
 // ellipe_inc returns the incomplete elliptic integral of the second kind
 // E(phi, m).
 pub fn ellipe_inc(phi f64, m f64) !f64 {
 	elliptic_check_m(m)!
+	mut period := 0.0
+	if math.abs(phi) > math.pi {
+		period = 2.0 * ellipe(m)!
+	}
 	return elliptic_integrate(fn [m] (t f64) f64 {
 		s := math.sin(t)
 		return math.sqrt(1.0 - m * s * s)
-	}, phi)
+	}, phi, period)
 }
 
 // ellippi_inc returns the incomplete elliptic integral of the third kind
@@ -173,10 +198,16 @@ pub fn ellipe_inc(phi f64, m f64) !f64 {
 pub fn ellippi_inc(n f64, phi f64, m f64) !f64 {
 	elliptic_check_m(m)!
 	elliptic_check_n(n, phi)!
+	// The complete integral is singular exactly when the path check above
+	// already rejected the call, so resolving it lazily cannot fail here.
+	mut period := 0.0
+	if math.abs(phi) > math.pi {
+		period = 2.0 * ellippi(n, m)!
+	}
 	return elliptic_integrate(fn [n, m] (t f64) f64 {
 		s := math.sin(t)
 		return 1.0 / ((1.0 - n * s * s) * math.sqrt(1.0 - m * s * s))
-	}, phi)
+	}, phi, period)
 }
 
 // ellipj returns the Jacobi elliptic functions sn(u), cn(u), and dn(u) for
@@ -188,6 +219,16 @@ pub fn ellipj(u f64, m f64) !JacobiValues {
 	}
 	if !elliptic_finite(m) || m < 0.0 || m > 1.0 {
 		return error('ellipj requires 0 <= m <= 1')
+	}
+	// At m = 0 the functions are exactly sin and cos: delegate to the
+	// system routines, which reduce huge arguments accurately, instead of
+	// losing the phase in the period reduction below.
+	if m == 0.0 {
+		return JacobiValues{
+			sn: math.sin(u)
+			cn: math.cos(u)
+			dn: 1.0
+		}
 	}
 	if m == 1.0 {
 		abs_u := math.abs(u)
@@ -202,6 +243,12 @@ pub fn ellipj(u f64, m f64) !JacobiValues {
 		return err
 	}
 	four_k := 4.0 * k
+	// The quotient-product reduction below keeps the phase only while the
+	// quotient stays exactly representable: beyond that it silently returns
+	// a wrong value, so reject the argument instead.
+	if math.abs(u) / four_k > 1e7 {
+		return error('ellipj argument is too large for accurate period reduction')
+	}
 	mut reduced := math.abs(u) - math.floor(math.abs(u) / four_k) * four_k
 	if reduced < 0.0 {
 		reduced += four_k

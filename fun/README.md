@@ -211,8 +211,11 @@ all APIs return errors for invalid or singular inputs):
   transformations and the `m = 0, 1` limits.
 
 Complete K and E use the arithmetic-geometric mean; incomplete integrals use
-adaptive Simpson with a `1e-14` target. Values near `m = 1` converge slowly for
-the incomplete integrals. See the
+adaptive Simpson with a `1e-14` target. Amplitudes beyond `pi` are reduced by
+whole periods with the matching complete-integral contribution. Values near
+`m = 1` converge slowly for the incomplete integrals. `ellipj` is exact at
+`m = 0` via `sin`/`cos` and reports an error when `|u|` is too large for an
+accurate period reduction instead of returning a silently wrong value. See the
 [pendulum example](../examples/elliptic_pendulum/README.md).
 
 ## 🔗 References
