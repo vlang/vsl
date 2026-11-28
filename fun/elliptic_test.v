@@ -89,25 +89,32 @@ fn test_jacobi_limit_cases() {
 	assert math.abs(one.dn - 1.0 / math.cosh(0.6)) < 1e-12
 }
 
-fn test_elliptic_rejects_invalid_parameters() {
-	ellipk(1.0) or {
-		return
+fn test_elliptic_rejects_unit_complete_parameter() {
+	if _ := ellipk(1.0) {
+		assert false, 'expected m >= 1 to be rejected'
 	}
-	assert false, 'expected m >= 1 to be rejected'
-	ellipf(0.5, -0.1) or {
-		return
+}
+
+fn test_elliptic_rejects_negative_incomplete_parameter() {
+	if _ := ellipf(0.5, -0.1) {
+		assert false, 'expected a negative parameter to be rejected'
 	}
-	assert false, 'expected a negative parameter to be rejected'
-	ellippi(1.0, 0.5) or {
-		return
+}
+
+fn test_elliptic_rejects_singular_characteristic() {
+	if _ := ellippi(1.0, 0.5) {
+		assert false, 'expected a singular characteristic to be rejected'
 	}
-	assert false, 'expected a singular characteristic to be rejected'
-	ellipj(math.nan(), 0.5) or {
-		return
+}
+
+fn test_elliptic_rejects_non_finite_argument() {
+	if _ := ellipj(math.nan(), 0.5) {
+		assert false, 'expected a non-finite argument to be rejected'
 	}
-	assert false, 'expected a non-finite argument to be rejected'
-	ellipj(0.5, 1.5) or {
-		return
+}
+
+fn test_elliptic_rejects_out_of_range_jacobi_parameter() {
+	if _ := ellipj(0.5, 1.5) {
+		assert false, 'expected an out-of-range parameter to be rejected'
 	}
-	assert false, 'expected an out-of-range parameter to be rejected'
 }
