@@ -50,9 +50,10 @@ pub:
 
 struct StiffEvaluation {
 mut:
-	calls  int
-	status ImplicitEulerStatus
-	limit  int
+	calls        int
+	newton_iters int
+	status       ImplicitEulerStatus
+	limit        int
 }
 
 fn stiff_evaluate(f ODEFunction, t f64, state []f64, params []f64, mut eval StiffEvaluation) []f64 {
@@ -164,7 +165,7 @@ fn implicit_step(f ODEFunction, t f64, initial []f64, step f64, params ImplicitE
 			scale := math.max(1.0, math.abs(candidate[i]))
 			largest = math.max(largest, math.abs(delta[i]) / scale)
 		}
-		eval.calls++
+		eval.newton_iters++
 		if largest <= params.newton_tol {
 			return candidate
 		}
@@ -183,9 +184,11 @@ fn implicit_error_norm(coarse []f64, fine []f64, params ImplicitEulerParams) f64
 }
 
 fn implicit_next_step(step f64, error_norm f64, max_step f64, remaining f64) f64 {
-	mut factor := 0.9
+	// A zero error estimate means the step was exact: grow instead of
+	// shrinking so exact solutions converge instead of stalling.
+	mut factor := 5.0
 	if error_norm > 0.0 {
-		factor *= math.pow(error_norm, -0.5)
+		factor = 0.9 * math.pow(error_norm, -0.5)
 	}
 	if factor < 0.2 {
 		factor = 0.2
@@ -196,12 +199,25 @@ fn implicit_next_step(step f64, error_norm f64, max_step f64, remaining f64) f64
 	return math.min(math.min(max_step, remaining), step * factor)
 }
 
+// newton_retry reports whether a failed implicit step may be retried with a
+// smaller step. Callback failures and evaluation-budget exhaustion are
+// terminal; Newton non-convergence (including a singular linear system or a
+// non-finite iterate) rejects the attempt so the solver can retry smaller.
+fn newton_retry(mut eval StiffEvaluation) bool {
+	if eval.status == .converged || eval.status == .newton_failed {
+		eval.status = .converged
+		return true
+	}
+	return false
+}
+
 fn implicit_result(t f64, state []f64, error_norm f64, eval StiffEvaluation, n_steps int, n_accepted int, n_rejected int, status ImplicitEulerStatus) ImplicitEulerResult {
 	return ImplicitEulerResult{
 		t:          t
 		state:      state
 		error_norm: error_norm
 		n_calls:    eval.calls
+		n_newton:   eval.newton_iters
 		n_steps:    n_steps
 		n_accepted: n_accepted
 		n_rejected: n_rejected
@@ -261,20 +277,32 @@ pub fn solve_implicit_euler(f ODEFunction, params ImplicitEulerParams) !Implicit
 		n_steps++
 
 		coarse := implicit_step(f, t, state, signed_step, params, mut eval) or {
-			status := if eval.status == .converged { .newton_failed } else { eval.status }
+			if newton_retry(mut eval) {
+				n_rejected++
+				step = math.min(step * 0.5, math.abs(params.t_end - t))
+				continue
+			}
 			return implicit_result(t, state, error_norm, eval, n_steps, n_accepted,
-				n_rejected, status)
+				n_rejected, eval.status)
 		}
 		half_step := signed_step * 0.5
 		mid := implicit_step(f, t, state, half_step, params, mut eval) or {
-			status := if eval.status == .converged { .newton_failed } else { eval.status }
+			if newton_retry(mut eval) {
+				n_rejected++
+				step = math.min(step * 0.5, math.abs(params.t_end - t))
+				continue
+			}
 			return implicit_result(t, state, error_norm, eval, n_steps, n_accepted,
-				n_rejected, status)
+				n_rejected, eval.status)
 		}
 		fine := implicit_step(f, t + half_step, mid, half_step, params, mut eval) or {
-			status := if eval.status == .converged { .newton_failed } else { eval.status }
+			if newton_retry(mut eval) {
+				n_rejected++
+				step = math.min(step * 0.5, math.abs(params.t_end - t))
+				continue
+			}
 			return implicit_result(t, state, error_norm, eval, n_steps, n_accepted,
-				n_rejected, status)
+				n_rejected, eval.status)
 		}
 		error_norm = implicit_error_norm(coarse, fine, params)
 		if !finite_value(error_norm) {
@@ -296,7 +324,10 @@ pub fn solve_implicit_euler(f ODEFunction, params ImplicitEulerParams) !Implicit
 			math.abs(params.t_end - t))
 	}
 	mut status := ImplicitEulerStatus.max_steps
-	if math.abs(params.t_end - t) <= 1e-13 {
+	// A leftover is only negligible relative to the integration span: a fixed
+	// absolute check would report success while a meaningful fraction of a
+	// tiny interval remains.
+	if math.abs(params.t_end - t) <= 1e-13 * span {
 		status = .converged
 	}
 	return implicit_result(t, state, error_norm, eval, n_steps, n_accepted, n_rejected, status)

@@ -1,7 +1,7 @@
 # Stiff ODE solve
 
 Integrate a classic stiff test problem with `vsl.ode.solve_implicit_euler` at
-three tolerances. The exact solution is `cos(t)`, so the example reports the
+two tolerances. The exact solution is `cos(t)`, so the example reports the
 actual error alongside accepted steps and callback counts.
 
 Run it from the V modules directory:

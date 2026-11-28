@@ -106,7 +106,7 @@ fn test_implicit_euler_reports_max_steps() {
 	assert result.t < 1.0
 }
 
-fn test_implicit_euler_rejects_invalid_parameters() {
+fn test_implicit_euler_rejects_non_positive_initial_step() {
 	solve_implicit_euler(stiff_decay,
 		t_start:       0.0
 		t_end:         1.0
@@ -114,9 +114,13 @@ fn test_implicit_euler_rejects_invalid_parameters() {
 		initial_step:  0.0
 		max_step:      1.0
 	) or {
+		assert err.msg().contains('invalid implicit Euler parameters')
 		return
 	}
 	assert false, 'expected a non-positive initial step to be rejected'
+}
+
+fn test_implicit_euler_rejects_zero_tolerances() {
 	solve_implicit_euler(stiff_decay,
 		t_start:       0.0
 		t_end:         1.0
@@ -126,9 +130,13 @@ fn test_implicit_euler_rejects_invalid_parameters() {
 		abs_tol:       0.0
 		rel_tol:       0.0
 	) or {
+		assert err.msg().contains('invalid implicit Euler parameters')
 		return
 	}
 	assert false, 'expected zero tolerances to be rejected'
+}
+
+fn test_implicit_euler_rejects_non_finite_initial_state() {
 	solve_implicit_euler(stiff_decay,
 		t_start:       0.0
 		t_end:         1.0
@@ -136,6 +144,7 @@ fn test_implicit_euler_rejects_invalid_parameters() {
 		initial_step:  0.1
 		max_step:      1.0
 	) or {
+		assert err.msg().contains('finite')
 		return
 	}
 	assert false, 'expected a non-finite initial state to be rejected'
@@ -159,4 +168,66 @@ fn test_implicit_euler_reports_bad_callbacks() {
 		max_step:      0.1
 	)!
 	assert non_finite.status == .non_finite_function_value
+}
+
+fn zero_derivative(_ f64, _ []f64, _ []f64) []f64 {
+	return [0.0]
+}
+
+fn stiff_cubic(_ f64, y []f64, _ []f64) []f64 {
+	d := y[0] - 1.0
+	return [-100.0 * (d * d * (y[0] + 2.0))]
+}
+
+fn test_implicit_euler_zero_derivative_converges_and_counts() {
+	result := solve_implicit_euler(zero_derivative,
+		t_start:       0.0
+		t_end:         2.0
+		initial_state: [f64(1.0)]
+		initial_step:  0.1
+		max_step:      1.0
+	)!
+	assert result.status == .converged
+	assert result.t == 2.0
+	assert result.state[0] == 1.0
+	// The exact solution has zero estimated error, so the step must grow
+	// instead of shrinking until t + step stops advancing.
+	assert result.n_rejected == 0
+	// Accounting contract: every Newton iteration performs exactly 1 + n
+	// derivative evaluations (the derivative plus one finite-difference
+	// Jacobian column per state), and the zero residual converges in one
+	// iteration per implicit step, three steps per attempt, all accepted.
+	assert result.n_newton > 0
+	assert result.n_newton == 3 * result.n_steps
+	assert result.n_calls == 2 * result.n_newton
+	assert result.n_calls == 6 * result.n_steps
+}
+
+fn test_implicit_euler_tiny_interval_reports_max_steps() {
+	result := solve_implicit_euler(stiff_decay,
+		t_start:       0.0
+		t_end:         1e-12
+		initial_state: [f64(1.0)]
+		initial_step:  9e-13
+		max_step:      9e-13
+		max_steps:     1
+	)!
+	assert result.status == .max_steps
+	assert result.t < 1e-12
+}
+
+fn test_implicit_euler_retries_newton_after_large_step() {
+	result := solve_implicit_euler(stiff_cubic,
+		t_start:       0.0
+		t_end:         0.5
+		initial_state: [f64(0.0)]
+		initial_step:  1.0
+		max_step:      1.0
+		abs_tol:       1e-6
+		rel_tol:       1e-4
+		max_steps:     10000
+	)!
+	assert result.status == .converged
+	assert result.n_rejected > 0
+	assert math.abs(result.state[0] + 2.0) < 1e-6
 }
