@@ -21,6 +21,7 @@ own intercept.
 Run from the V modules directory:
 
 ```sh
+python3 -m pip install numpy==2.5.4
 cd ~/.vmodules
 v run ./vsl/benchmarks/vs_numpy/linear_fit_bench.v
 python3 ./vsl/benchmarks/vs_numpy/linear_fit_baseline.py
@@ -63,9 +64,8 @@ counts, or backends is implied.
 - scikit-learn and SciPy are not installed on the recording host; their
   comparisons are **skipped explicitly** rather than estimated.
 - Only one estimator kernel and one shape are covered. Model-level workflows
-  (preprocessing, cross-validation, metrics, serialization) are described in
-  the [migration guide](../../docs/migrations/scikit-learn.md), but are not
-  timed here.
+  (preprocessing, cross-validation, metrics, serialization) are not timed
+  here.
 - The NumPy timing includes the LAPACK call through NumPy's native library;
   hardware and BLAS implementation are not pinned by this script. Report them
   manually when publishing results.

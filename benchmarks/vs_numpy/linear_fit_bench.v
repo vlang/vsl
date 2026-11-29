@@ -55,7 +55,7 @@ fn main() {
 	// Verify comparable outputs before timing, as required by the benchmark methodology.
 	verified := fit_once(x, y) or {
 		eprintln('fit failed: ${err}')
-		return
+		exit(1)
 	}
 	mut predictions := []f64{len: samples}
 	for i, row in x {
@@ -63,24 +63,31 @@ fn main() {
 	}
 	mse := metrics.mean_squared_error(y, predictions) or {
 		eprintln('metric failed: ${err}')
-		return
+		exit(1)
 	}
 	if mse > 1e-18 {
 		eprintln('fixture verification failed: mse=${mse}')
-		return
+		exit(1)
 	}
 
 	start := time.sys_mono_now()
 	for _ in 0 .. repetitions {
 		_ = fit_once(x, y) or {
 			eprintln('timed fit failed: ${err}')
-			return
+			exit(1)
 		}
 	}
 	elapsed_ms := f64(time.sys_mono_now() - start) / 1e6
 
+	backend := $if vsl_blas_cblas {
+		'openblas-cblas'
+	} $else $if vsl_blas_generic_cblas {
+		'generic-cblas'
+	} $else {
+		'pure-v'
+	}
 	println('implementation=vsl.ml.LinReg')
-	println('backend=pure-v')
+	println('backend=${backend}')
 	println('fixture_seed=${fixture_seed}')
 	println('shape=${samples}x${features}')
 	println('repetitions=${repetitions}')
