@@ -4,6 +4,7 @@ import json2
 import math
 import os
 import vsl.errors
+import vsl.la
 
 const linear_artifact_schema = 'vsl.ml.model'
 const linear_artifact_model = 'linear_regression'
@@ -19,7 +20,7 @@ pub:
 	degree        int
 	lambda        f64
 	weights       []f64
-	bias          f64
+	bias          f64 @[required]
 }
 
 // LinearArtifact stores validated inference state for a fitted LinReg without
@@ -46,10 +47,9 @@ pub fn (artifact &LinearArtifact) predict(x []f64) !f64 {
 		return errors.error('LinearArtifact expected ${artifact.feature_count} features, got ${x.len}',
 			.einval)
 	}
-	mut score := artifact.bias
-	for i, value in x {
-		score += value * artifact.weights[i]
-	}
+	// Match LinReg.predict: accumulate xᵀweights first, then add the bias.
+	// Adding the bias first drops it when a large first product rounds away.
+	score := artifact.bias + la.vector_dot(x, artifact.weights)
 	if !finite_artifact_value(score) {
 		return errors.error('LinearArtifact prediction is not finite', .efailed)
 	}
@@ -71,7 +71,9 @@ fn validate_linear_artifact(artifact LinearJSONArtifact) !LinearArtifact {
 	if artifact.model != linear_artifact_model {
 		return errors.error('artifact does not describe a linear regression model', .einval)
 	}
-	if artifact.feature_count <= 0 || artifact.weights.len != artifact.feature_count {
+	// Zero features is valid: an intercept-only LinReg stores its target mean
+	// as the bias with an empty weight vector.
+	if artifact.feature_count < 0 || artifact.weights.len != artifact.feature_count {
 		return errors.error('artifact feature count does not match its weights', .einval)
 	}
 	if artifact.degree < 0 || artifact.lambda < 0.0 {
@@ -145,6 +147,11 @@ pub fn load_linear_artifact(path string) !LinearArtifact {
 	}
 	text := os.read_file(path) or {
 		return errors.error('could not read model artifact: ${err}', .efailed)
+	}
+	// The stat check happens before the read; enforce the cap on what was
+	// actually loaded too, in case the file grew in between.
+	if text.len > linear_artifact_max_size {
+		return errors.error('model artifact exceeds the size limit', .erange)
 	}
 	return LinearArtifact.from_json(text)
 }
