@@ -393,6 +393,29 @@ scaled_new := scaler.transform(new_data)!
 prediction := model.predict(scaled_new[0])
 ```
 
+## Scaler artifacts
+
+Fitted `StandardScaler` and `MinMaxScaler` instances can be saved with
+`save_json(path)` and reloaded with `load_scaler_artifact(path)`. An artifact
+carries a schema name, version, scaler kind, feature count, and the fitted
+statistics. Loading rejects unknown schemas or versions, unknown scaler kinds,
+malformed state, zero scales/ranges, and files over 16 MiB.
+
+```v
+import vsl.preprocessing
+
+data := [[f64(1.0), 2.0], [3.0, 4.0], [5.0, 8.0]]
+mut scaler := preprocessing.StandardScaler.new()
+scaler.fit(data)!
+scaler.save_json('scaler.json')!
+artifact := preprocessing.load_scaler_artifact('scaler.json')!
+transformed := artifact.transform(data)!
+```
+
+`ScalerArtifact.transform` applies the same formula as the original estimator,
+including the configured min-max output range, and validates row widths and
+finite inputs. Artifacts contain no code or training samples.
+
 ## See Also
 
 - [CSV Module](../inout/csv/README.md)
