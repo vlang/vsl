@@ -1,7 +1,7 @@
 # AdaBoost classification
 
 Fit a discrete AdaBoost ensemble of decision stumps on a one-dimensional
-two-class problem and inspect class labels, decision scores, and calibrated
+two-class problem and inspect class labels, decision scores, and class
 probabilities.
 
 Run it from the V modules directory:

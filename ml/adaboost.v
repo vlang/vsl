@@ -62,7 +62,7 @@ fn fit_stump(data [][]f64, encoded []f64, weights []f64) DecisionStump {
 		}
 		values.sort()
 		for i in 1 .. values.len {
-			threshold := (values[i - 1] + values[i]) * 0.5
+			threshold := values[i - 1] * 0.5 + values[i] * 0.5
 			for polarity in [1, -1] {
 				mut weighted_error := 0.0
 				for row_index, row in data {
@@ -182,9 +182,6 @@ pub fn (mut model AdaBoostClassifier) fit_weighted(data [][]f64, target []f64, w
 	prepared := prepare_labels(data, target, weights) or {
 		return err
 	}
-	model.classes_ = prepared.classes
-	model.n_features_in_ = prepared.features
-	model.majority = prepared.majority
 	encoded := prepared.encoded
 	mut current := normalized_weights(weights) or {
 		return err
@@ -207,6 +204,9 @@ pub fn (mut model AdaBoostClassifier) fit_weighted(data [][]f64, target []f64, w
 		clamped_error := math.max(weighted_error, 1e-12)
 		alpha := model.learning_rate * 0.5 * math.log((1.0 - clamped_error) / clamped_error)
 		learners << WeakLearner{stump, alpha}
+		if weighted_error == 0.0 {
+			break
+		}
 		mut next := []f64{len: current.len}
 		for i, row in data {
 			next[i] = current[i] * math.exp(-alpha * encoded[i] * stump_predict(stump, row))
@@ -214,17 +214,23 @@ pub fn (mut model AdaBoostClassifier) fit_weighted(data [][]f64, target []f64, w
 		current = normalized_weights(next) or {
 			return err
 		}
-		if weighted_error == 0.0 {
-			break
-		}
 	}
+	model.classes_ = prepared.classes
+	model.n_features_in_ = prepared.features
+	model.majority = prepared.majority
 	model.learners = learners
 	model.fitted = true
 }
 
-fn check_fitted(model &AdaBoostClassifier, features int) ! {
+fn ensure_fitted(model &AdaBoostClassifier) ! {
 	if !model.fitted || model.classes_.len != 2 {
 		return errors.error('AdaBoostClassifier must be fitted before use', .efailed)
+	}
+}
+
+fn check_fitted(model &AdaBoostClassifier, features int) ! {
+	ensure_fitted(model) or {
+		return err
 	}
 	if features != model.n_features_in_ {
 		return errors.error('AdaBoost expected ${model.n_features_in_} features, got ${features}',
@@ -258,6 +264,11 @@ pub fn (model &AdaBoostClassifier) predict(x []f64) !f64 {
 		return err
 	}
 	if model.learners.len == 0 {
+		// decision_function validates the features even when no stump was
+		// strong enough to be recorded.
+		model.decision_function(x) or {
+			return err
+		}
 		return model.majority
 	}
 	score := model.decision_function(x) or {
@@ -276,6 +287,9 @@ pub fn (model &AdaBoostClassifier) predict_proba(x []f64) ![]f64 {
 }
 
 pub fn (model &AdaBoostClassifier) predict_many(data [][]f64) ![]f64 {
+	ensure_fitted(model) or {
+		return err
+	}
 	mut predictions := []f64{len: data.len}
 	for i, row in data {
 		predictions[i] = model.predict(row) or {
