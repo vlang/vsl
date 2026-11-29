@@ -34,7 +34,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
-| Signal processing and wavelets | Missing | [fft][vsl-fft] only | #560 |
+| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 FIR/IIR design and further wavelets |
 | Multidimensional image processing and morphology | Missing | — | #585 |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
@@ -132,11 +132,17 @@ The existing VSL integration guide is not evidence of an implementation.
 
 ### FFT and signal processing
 
-VSL wraps PocketFFT for common real and complex f32/f64 transforms. No
-comparable public filtering, windowing, resampling, or wavelet API was found.
+VSL wraps PocketFFT for common real and complex f32/f64 transforms. The
+`vsl.signal` module adds symmetric/periodic windows (Hann, Hamming, Blackman,
+Bartlett, boxcar, Kaiser), direct convolution and correlation with
+`full`/`same`/`valid` output conventions, transposed direct-form-II FIR/IIR
+filtering with reusable streaming state, and one-level orthonormal Haar
+forward/inverse transforms. FIR/IIR design routines, resampling, filter-design
+fixtures beyond hand-checked coefficients, and wavelet families other than
+Haar are intentionally omitted; see [#560](https://github.com/vlang/vsl/issues/560).
 See SciPy [`fft`][scipy-fft] and [`signal`][scipy-signal], and GSL [`FFT`][gsl-fft]
-and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang/vsl/issues/527),
-[#528](https://github.com/vlang/vsl/issues/528), and [#560](https://github.com/vlang/vsl/issues/560).
+and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang/vsl/issues/527)
+and [#528](https://github.com/vlang/vsl/issues/528).
 
 ### Multidimensional image processing
 
@@ -207,6 +213,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-ode]: ../ode/README.md
 [vsl-integrate]: ../integrate/README.md
 [vsl-fft]: ../fft/README.md
+[vsl-signal]: ../signal/README.md
 [vsl-ml]: ../ml/README.md
 [vsl-preprocessing]: ../preprocessing/README.md
 [vsl-model-selection]: ../model_selection/README.md
