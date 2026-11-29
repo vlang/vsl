@@ -69,18 +69,32 @@ pub fn bartlett_window(n int, sym bool) ![]f64 {
 	return values
 }
 
-fn bessel_i0(x f64) f64 {
-	mut term := 1.0
-	mut total := 1.0
-	quarter := x * x / 4.0
-	for k := 1; k <= 100; k++ {
-		term *= quarter / f64(k * k)
-		total += term
-		if term < total * 1e-17 {
-			break
-		}
+// log_bessel_i0 returns log(I0(x)) without overflowing for large x. The power
+// series is used with an explicit convergence test while it is representable;
+// beyond that a fixed-order asymptotic expansion in 1/x keeps the log finite
+// for any finite x.
+fn log_bessel_i0(x f64) f64 {
+	if x == 0.0 {
+		return 0.0
 	}
-	return total
+	if x <= 700.0 {
+		mut term := 1.0
+		mut total := 1.0
+		quarter := x * x / 4.0
+		for k := 1; k <= 2000; k++ {
+			term *= quarter / f64(k * k)
+			total += term
+			if term < total * 1e-18 {
+				break
+			}
+		}
+		return math.log(total)
+	}
+	t := 1.0 / x
+	poly := 1.0 + t * (1.0 / 8.0 + t * (9.0 / 128.0 + t * (225.0 / 3072.0 +
+		t * (11025.0 / 98304.0 + t * (893025.0 / 3932160.0 +
+			t * (108056025.0 / 188743680.0))))))
+	return x - 0.5 * math.log(2.0 * math.pi * x) + math.log(poly)
 }
 
 // kaiser_window returns the Kaiser window for shape parameter beta. The
@@ -97,9 +111,11 @@ pub fn kaiser_window(n int, beta f64) ![]f64 {
 	}
 	mut values := []f64{len: length}
 	denominator := f64(length - 1)
+	denominator_log := log_bessel_i0(beta)
 	for i in 0 .. length {
 		position := 2.0 * f64(i) / denominator - 1.0
-		values[i] = bessel_i0(beta * math.sqrt(1.0 - position * position)) / bessel_i0(beta)
+		argument := beta * math.sqrt(1.0 - position * position)
+		values[i] = math.exp(log_bessel_i0(argument) - denominator_log)
 	}
 	return values
 }

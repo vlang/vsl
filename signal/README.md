@@ -1,7 +1,9 @@
 # `vsl.signal`
 
-Portable signal-processing primitives that complement `vsl.fft`. All APIs take
-`[]f64` in sample order and reject empty or non-finite inputs.
+Portable signal-processing primitives that complement `vsl.fft`. APIs that take
+sample arrays use `[]f64` in sample order and reject empty or non-finite inputs.
+Window generators take an integer length instead and reject non-positive
+lengths; `kaiser_window` also rejects negative or non-finite `beta`.
 
 ## Windows
 
@@ -9,7 +11,8 @@ Portable signal-processing primitives that complement `vsl.fft`. All APIs take
 `bartlett_window(n, sym)`, `boxcar_window(n)`, and `kaiser_window(n, beta)`.
 `sym = true` uses the SciPy symmetric convention (endpoints included);
 `sym = false` is periodic, for spectral analysis. Length one returns `[1.0]`.
-The Kaiser window uses a truncated Bessel `I0` series and `beta >= 0`.
+The Kaiser window uses a convergent, overflow-safe exponentially scaled Bessel
+`I0` ratio (so large `beta` keeps a finite centre value of 1) and `beta >= 0`.
 
 ## Convolution and correlation
 
@@ -47,7 +50,8 @@ println(filtered)
 `haar_forward(values)` returns `(approximation, detail)` from one orthonormal
 level. `haar_inverse(approximation, detail)` reconstructs `2 * len(approximation)`
 samples. Odd input lengths are extended by repeating the last sample, which is
-documented because the inverse cannot recover the original parity. Parseval's
-identity holds across the transform.
+documented because the inverse cannot recover the original parity. Both
+entrypoints reject non-finite inputs. Parseval's identity holds across the
+transform.
 
 See the [spectral analysis and filtering example](../examples/signal_filtering/README.md).

@@ -133,29 +133,180 @@ fn test_haar_odd_length_extends_last_sample() {
 	assert_close(reconstructed[3], 3.0, 1e-12)
 }
 
-fn test_signal_rejects_invalid_inputs() {
+fn test_rejects_non_positive_window_length() {
 	hann_window(0, true) or {
 		return
 	}
 	assert false, 'expected a non-positive window length to be rejected'
+}
+
+fn test_rejects_negative_beta() {
 	kaiser_window(4, -1.0) or {
 		return
 	}
 	assert false, 'expected a negative beta to be rejected'
+}
+
+fn test_rejects_empty_kernel() {
 	convolve([f64(1.0)], [], .full) or {
 		return
 	}
 	assert false, 'expected an empty kernel to be rejected'
+}
+
+fn test_rejects_zero_lead() {
 	lfilter([f64(1.0)], [f64(0.0)], [f64(1.0)]) or {
 		return
 	}
 	assert false, 'expected a zero a[0] to be rejected'
+}
+
+fn test_rejects_empty_haar_input() {
 	haar_forward([]) or {
 		return
 	}
 	assert false, 'expected an empty wavelet input to be rejected'
+}
+
+fn test_rejects_mismatched_haar_inputs() {
 	haar_inverse([f64(1.0)], []) or {
 		return
 	}
 	assert false, 'expected mismatched Haar inputs to be rejected'
+}
+
+// Regression: finding 1 -- a tiny non-zero denominator lead is a valid filter.
+fn test_filter_accepts_small_nonzero_lead() {
+	mut state := FilterState.new([f64(1e-301)], [f64(1e-301)]) or {
+		assert false, 'a small non-zero a[0] must be accepted: ${err}'
+		return
+	}
+	assert_close(state.step(1.0)!, 1.0, 1e-12)
+}
+
+// Regression: finding 2 -- normalization overflow must be rejected, not returned as Inf.
+fn test_filter_rejects_non_finite_normalized_coefficients() {
+	FilterState.new([f64(1e200)], [f64(1e-200)]) or {
+		return
+	}
+	assert false, 'numerator normalization overflow must be rejected'
+}
+
+fn test_filter_rejects_non_finite_normalized_denominator() {
+	FilterState.new([f64(1.0)], [f64(1e-200), 1e200]) or {
+		return
+	}
+	assert false, 'denominator normalization overflow must be rejected'
+}
+
+fn test_lfilter_rejects_non_finite_normalized_coefficients() {
+	lfilter([f64(1e200)], [f64(1e-200)], [f64(0.0)]) or {
+		return
+	}
+	assert false, 'lfilter must reject normalization overflow'
+}
+
+// Regressions: findings 3 and 5 -- Haar entrypoints reject non-finite samples.
+fn test_haar_forward_rejects_nan() {
+	haar_forward([math.nan()]) or {
+		return
+	}
+	assert false, 'haar_forward must reject NaN input'
+}
+
+fn test_haar_forward_rejects_infinity() {
+	haar_forward([math.inf(1)]) or {
+		return
+	}
+	assert false, 'haar_forward must reject infinite input'
+}
+
+fn test_haar_inverse_rejects_nan_approximation() {
+	haar_inverse([math.nan()], [f64(0.0)]) or {
+		return
+	}
+	assert false, 'haar_inverse must reject NaN approximation'
+}
+
+fn test_haar_inverse_rejects_infinite_detail() {
+	haar_inverse([f64(1.0)], [math.inf(1)]) or {
+		return
+	}
+	assert false, 'haar_inverse must reject infinite detail'
+}
+
+// Regression: finding 6 -- scale operands before adding/subtracting.
+fn test_haar_forward_avoids_intermediate_overflow() {
+	approximation, detail := haar_forward([f64(1e308), 1e308]) or {
+		assert false, 'unexpected error: ${err}'
+		return
+	}
+	assert_close(approximation[0], math.sqrt(2.0) * 1e308, 1e294)
+	assert_close(detail[0], 0.0, 1e292)
+	opposite, opposite_detail := haar_forward([f64(1e308), -1e308])!
+	assert_close(opposite[0], 0.0, 1e292)
+	assert_close(opposite_detail[0], math.sqrt(2.0) * 1e308, 1e294)
+}
+
+fn test_haar_inverse_avoids_intermediate_overflow() {
+	reconstructed := haar_inverse([f64(1e308)], [f64(1e308)]) or {
+		assert false, 'unexpected error: ${err}'
+		return
+	}
+	assert_close(reconstructed[0], math.sqrt(2.0) * 1e308, 1e294)
+	assert_close(reconstructed[1], 0.0, 1e292)
+	difference := haar_inverse([f64(1e308)], [f64(-1e308)])!
+	assert_close(difference[0], 0.0, 1e292)
+	assert_close(difference[1], math.sqrt(2.0) * 1e308, 1e294)
+}
+
+fn reference_bessel_i0(x f64) f64 {
+	mut term := 1.0
+	mut total := 1.0
+	quarter := x * x / 4.0
+	for k := 1; k <= 1000; k++ {
+		term *= quarter / f64(k * k)
+		total += term
+		if term < total * 1e-18 {
+			break
+		}
+	}
+	return total
+}
+
+// Regressions: findings 7 and 8 -- Kaiser uses a convergent, overflow-safe ratio.
+fn test_kaiser_large_beta_keeps_finite_center() {
+	values := kaiser_window(3, 1e200) or {
+		assert false, 'unexpected error: ${err}'
+		return
+	}
+	assert values.len == 3
+	assert_close(values[1], 1.0, 1e-12)
+	for value in values {
+		assert !math.is_nan(value) && !math.is_inf(value, 0)
+	}
+}
+
+fn test_kaiser_large_beta_converges() {
+	values := kaiser_window(101, 1000.0) or {
+		assert false, 'unexpected error: ${err}'
+		return
+	}
+	assert_close(values[50], 1.0, 1e-12)
+	for value in values {
+		assert !math.is_nan(value) && !math.is_inf(value, 0)
+	}
+	for i in 1 .. 50 {
+		assert values[i - 1] <= values[i] + 1e-12
+	}
+}
+
+fn test_kaiser_matches_bessel_ratio_at_large_beta() {
+	beta := 100.0
+	values := kaiser_window(9, beta)!
+	for i, value in values {
+		position := 2.0 * f64(i) / 8.0 - 1.0
+		expected := reference_bessel_i0(beta * math.sqrt(1.0 - position * position)) / reference_bessel_i0(beta)
+		assert_close(value, expected, 1e-9)
+	}
 }

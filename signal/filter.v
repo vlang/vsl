@@ -36,16 +36,22 @@ pub fn FilterState.new(b []f64, a []f64) !FilterState {
 		return err
 	}
 	lead := checked_a[0]
-	if math.abs(lead) < 1e-300 {
+	if lead == 0.0 {
 		return error('signal: a[0] must be non-zero')
 	}
 	mut normalized_b := []f64{len: checked_b.len}
 	mut normalized_a := []f64{len: checked_a.len}
 	for i, value in checked_b {
 		normalized_b[i] = value / lead
+		if math.is_nan(normalized_b[i]) || math.is_inf(normalized_b[i], 0) {
+			return error('signal: normalized coefficients must be finite')
+		}
 	}
 	for i, value in checked_a {
 		normalized_a[i] = value / lead
+		if math.is_nan(normalized_a[i]) || math.is_inf(normalized_a[i], 0) {
+			return error('signal: normalized coefficients must be finite')
+		}
 	}
 	order := if checked_b.len > checked_a.len { checked_b.len } else { checked_a.len } - 1
 	return FilterState{
