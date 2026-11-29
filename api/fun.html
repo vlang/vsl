@@ -230,7 +230,9 @@
 <li><strong>Gamma Function</strong>: Γ(x) and related functions</li>
 <li><strong>Log Gamma</strong>: Numerically stable logarithmic form</li>
 <li><strong>Complex Gamma</strong>: Support for complex arguments</li>
-<li><strong>Digamma Function</strong>: Ψ(x) - logarithmic derivative of gamma</li></ul>
+<li><strong>Digamma Function</strong>: Ψ(x) - logarithmic derivative of gamma</li>
+<li><strong>Regularized Incomplete Gamma</strong>: <code>gammainc(a, x)</code> = P(a, x) and <code>gammaincc(a, x)</code> = Q(a, x) for <code>a &gt; 0</code>, <code>x &gt;= 0</code>; series for <code>x &lt; a+1</code> and a continued fraction beyond.</li>
+<li><strong>Regularized Incomplete Beta</strong>: <code>betainc(a, b, x)</code> = I_x(a, b) for <code>a, b &gt; 0</code>, <code>x</code> in <code>[0, 1]</code>; uses the symmetry I_x(a,b) = 1 - I_{1-x}(b,a) for convergence.</li></ul>
 <h3 id="error-functions">Error Functions</h3>
 <ul>
 <li><strong>Error Function</strong>: erf(x) and complementary erfc(x)</li>
@@ -565,6 +567,14 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 
 </section>
 
+		<section id="betainc" class="doc-node">
+			<div class="title"><h2>fn betainc <a href="#betainc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/incomplete.v#L152"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">betainc</span><span class="token punctuation">(</span>a <span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>betainc returns the regularized incomplete beta I_x(a, b) for a, b &gt; 0 and x in [0, 1]. The symmetric form I_x(a,b) = 1 - I_{1-x}(b,a) is used for x &gt; (a+1)/(a+b+2) to keep the continued fraction convergent.</p>
+
+</section>
+
 		<section id="binomial" class="doc-node">
 			<div class="title"><h2>fn binomial <a href="#binomial">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/fun.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -707,6 +717,22 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 <code><span class="token keyword">fn</span> <span class="token function">gamma</span><span class="token punctuation">(</span>x_ <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>gamma returns the gamma function of x.</p>
 <p>special ifs are: gamma(+inf) = +inf gamma(+0) = +inf gamma(-0) = -inf gamma(x) = nan for integer x &lt; 0 gamma(-inf) = nan gamma(nan) = nan</p>
+
+</section>
+
+		<section id="gammainc" class="doc-node">
+			<div class="title"><h2>fn gammainc <a href="#gammainc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/incomplete.v#L71"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">gammainc</span><span class="token punctuation">(</span>a <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>gammainc returns the regularized lower incomplete gamma P(a, x).</p>
+
+</section>
+
+		<section id="gammaincc" class="doc-node">
+			<div class="title"><h2>fn gammaincc <a href="#gammaincc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/incomplete.v#L87"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">gammaincc</span><span class="token punctuation">(</span>a <span class="token builtin">f64</span><span class="token punctuation">,</span> x <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>gammaincc returns the regularized upper incomplete gamma Q(a, x).</p>
 
 </section>
 
@@ -1373,7 +1399,7 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 28 Nov 2026 18:49:37</div>
+						<div class="footer">Powered by vdoc. Generated on: 29 Nov 2026 23:58:46</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_fun">README</a></li>
 <li class="open"><a href="#airy">fn airy</a>        <ul>
@@ -1445,6 +1471,9 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 <li class="open"><a href="#beta">fn beta</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#betainc">fn betainc</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#binomial">fn binomial</a>        <ul>
 </ul>
 </li>
@@ -1494,6 +1523,12 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 </ul>
 </li>
 <li class="open"><a href="#gamma">fn gamma</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#gammainc">fn gammainc</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#gammaincc">fn gammaincc</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#hat">fn hat</a>        <ul>
