@@ -43,7 +43,10 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
+open in [#558](https://github.com/vlang/vsl/issues/558). `vsl.compute` now has
+shared deterministic stress fixtures with shape/seed/tolerance diagnostics for
+GEMM, GEMV, elementwise, reductions, and convolution; hosted cross-backend
+coverage remains in [#527](https://github.com/vlang/vsl/issues/527). Details and
 authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
