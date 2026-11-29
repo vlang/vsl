@@ -55,6 +55,24 @@ fn solve_dense(matrix [][]f64, rhs []f64) ![]f64 {
 	n := rhs.len
 	mut a := matrix.clone()
 	mut b := rhs.clone()
+	// Normalise each row by its largest entry so the singularity threshold is
+	// relative to the system's own scale. A valid spline over very small knot
+	// spacings otherwise has pivots below any fixed absolute threshold.
+	for row in 0 .. n {
+		mut scale := 0.0
+		for entry in a[row] {
+			magnitude := math.abs(entry)
+			if magnitude > scale {
+				scale = magnitude
+			}
+		}
+		if scale > 0.0 {
+			for column in 0 .. n {
+				a[row][column] /= scale
+			}
+			b[row] /= scale
+		}
+	}
 	for column in 0 .. n {
 		mut pivot := column
 		for row in column + 1 .. n {
@@ -62,7 +80,7 @@ fn solve_dense(matrix [][]f64, rhs []f64) ![]f64 {
 				pivot = row
 			}
 		}
-		if math.abs(a[pivot][column]) < 1e-280 {
+		if math.abs(a[pivot][column]) < 1e-12 {
 			return error('interpolate: spline system is singular')
 		}
 		if pivot != column {
@@ -115,13 +133,9 @@ pub fn LinearInterpolator.new(x []f64, y []f64) !LinearInterpolator {
 	return LinearInterpolator{ x: x.clone(), y: y.clone(), cumulative: cumulative }
 }
 
-fn (model &LinearInterpolator) antiderivative(value f64) f64 {
-	i := find_interval(model.x, value) or {
-		return math.nan()
-	}
-	h := model.x[i + 1] - model.x[i]
-	t := (value - model.x[i]) / h
-	return model.cumulative[i] + h * (model.y[i] * t + 0.5 * (model.y[i + 1] - model.y[i]) * t * t)
+fn linear_partial_integral(model &LinearInterpolator, index int, t f64) f64 {
+	h := model.x[index + 1] - model.x[index]
+	return h * (model.y[index] * t + 0.5 * (model.y[index + 1] - model.y[index]) * t * t)
 }
 
 pub fn (model &LinearInterpolator) eval(x f64) !f64 {
@@ -149,12 +163,25 @@ pub fn (model &LinearInterpolator) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
-	left := model.antiderivative(a)
-	right := model.antiderivative(b)
-	if math.is_nan(left) || math.is_nan(right) {
+	left_index := find_interval(model.x, a) or {
 		return error('interpolate: integration bounds are outside the sample range')
 	}
-	return right - left
+	right_index := find_interval(model.x, b) or {
+		return error('interpolate: integration bounds are outside the sample range')
+	}
+	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
+	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])
+	if left_index == right_index {
+		return linear_partial_integral(model, left_index, right_t) -
+			linear_partial_integral(model, left_index, left_t)
+	}
+	mut total := linear_partial_integral(model, left_index, 1.0) -
+		linear_partial_integral(model, left_index, left_t)
+	for index in left_index + 1 .. right_index {
+		total += linear_partial_integral(model, index, 1.0)
+	}
+	total += linear_partial_integral(model, right_index, right_t)
+	return total
 }
 
 fn spline_interval_value(model &CubicSpline, value f64, order int) f64 {
@@ -276,14 +303,6 @@ fn cubic_interval_integral(model &CubicSpline, index int, t f64) f64 {
 			(t * t * t * t / 4.0 - t * t / 2.0) * model.second[index + 1]))
 }
 
-fn cubic_antiderivative(model &CubicSpline, value f64) f64 {
-	i := find_interval(model.x, value) or {
-		return math.nan()
-	}
-	t := (value - model.x[i]) / (model.x[i + 1] - model.x[i])
-	return model.cumulative[i] + cubic_interval_integral(model, i, t)
-}
-
 pub fn (model &CubicSpline) eval(x f64) !f64 {
 	value := spline_interval_value(model, x, 0)
 	if math.is_nan(value) {
@@ -304,12 +323,25 @@ pub fn (model &CubicSpline) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
-	left := cubic_antiderivative(model, a)
-	right := cubic_antiderivative(model, b)
-	if math.is_nan(left) || math.is_nan(right) {
+	left_index := find_interval(model.x, a) or {
 		return error('interpolate: integration bounds are outside the sample range')
 	}
-	return right - left
+	right_index := find_interval(model.x, b) or {
+		return error('interpolate: integration bounds are outside the sample range')
+	}
+	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
+	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])
+	if left_index == right_index {
+		return cubic_interval_integral(model, left_index, right_t) -
+			cubic_interval_integral(model, left_index, left_t)
+	}
+	mut total := cubic_interval_integral(model, left_index, 1.0) -
+		cubic_interval_integral(model, left_index, left_t)
+	for index in left_index + 1 .. right_index {
+		total += cubic_interval_integral(model, index, 1.0)
+	}
+	total += cubic_interval_integral(model, right_index, right_t)
+	return total
 }
 
 // PchipInterpolator uses Fritsch-Carlson slopes to preserve monotonicity and
@@ -325,10 +357,10 @@ mut:
 
 fn pchip_endpoint(h0 f64, h1 f64, d0 f64, d1 f64) f64 {
 	value := ((2.0 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
-	if value * d0 <= 0.0 {
+	if value == 0.0 || d0 == 0.0 || (value < 0.0) != (d0 < 0.0) {
 		return 0.0
 	}
-	if d0 * d1 < 0.0 && math.abs(value) > 3.0 * math.abs(d0) {
+	if d1 != 0.0 && (d0 < 0.0) != (d1 < 0.0) && math.abs(value) > 3.0 * math.abs(d0) {
 		return 3.0 * d0
 	}
 	return value
@@ -355,7 +387,7 @@ pub fn PchipInterpolator.new(x []f64, y []f64) !PchipInterpolator {
 		slopes[n - 1] = pchip_endpoint(h[n - 2], h[n - 3], secant[n - 2], secant[n - 3])
 	}
 	for i in 1 .. n - 1 {
-		if secant[i - 1] * secant[i] <= 0.0 {
+		if secant[i - 1] == 0.0 || secant[i] == 0.0 || (secant[i - 1] < 0.0) != (secant[i] < 0.0) {
 			slopes[i] = 0.0
 		} else {
 			w1 := 2.0 * h[i] + h[i - 1]
@@ -382,14 +414,6 @@ fn pchip_interval_integral(model &PchipInterpolator, index int, t f64) f64 {
 		h * (t4 / 4.0 - 2.0 * t3 / 3.0 + t2 / 2.0) * model.slopes[index] +
 		(-t4 / 2.0 + t3) * model.y[index + 1] +
 		h * (t4 / 4.0 - t3 / 3.0) * model.slopes[index + 1])
-}
-
-fn pchip_antiderivative(model &PchipInterpolator, value f64) f64 {
-	i := find_interval(model.x, value) or {
-		return math.nan()
-	}
-	t := (value - model.x[i]) / (model.x[i + 1] - model.x[i])
-	return model.cumulative[i] + pchip_interval_integral(model, i, t)
 }
 
 pub fn (model &PchipInterpolator) eval(x f64) !f64 {
@@ -425,10 +449,23 @@ pub fn (model &PchipInterpolator) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
-	left := pchip_antiderivative(model, a)
-	right := pchip_antiderivative(model, b)
-	if math.is_nan(left) || math.is_nan(right) {
+	left_index := find_interval(model.x, a) or {
 		return error('interpolate: integration bounds are outside the sample range')
 	}
-	return right - left
+	right_index := find_interval(model.x, b) or {
+		return error('interpolate: integration bounds are outside the sample range')
+	}
+	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
+	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])
+	if left_index == right_index {
+		return pchip_interval_integral(model, left_index, right_t) -
+			pchip_interval_integral(model, left_index, left_t)
+	}
+	mut total := pchip_interval_integral(model, left_index, 1.0) -
+		pchip_interval_integral(model, left_index, left_t)
+	for index in left_index + 1 .. right_index {
+		total += pchip_interval_integral(model, index, 1.0)
+	}
+	total += pchip_interval_integral(model, right_index, right_t)
+	return total
 }
