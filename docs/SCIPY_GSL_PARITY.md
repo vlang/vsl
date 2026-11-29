@@ -43,8 +43,11 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
-authoritative API references for each domain follow:
+open in [#558](https://github.com/vlang/vsl/issues/558). A matched VSL/NumPy
+linear-fit benchmark with identical seeded fixtures and pre-timing verification
+is available; broader scikit-learn and GSL comparisons remain in
+[#529](https://github.com/vlang/vsl/issues/529). Details and authoritative API
+references for each domain follow:
 
 ### Dense and sparse linear algebra
 

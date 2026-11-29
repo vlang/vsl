@@ -13,6 +13,14 @@ noise; their reported times include the loop and checksum accumulation, and the
 checksums keep computed results observable. Mutating operations retain individual
 timing samples with setup outside the timed region.
 
+## Matched library comparisons
+
+[`vs_numpy/linear_fit_bench.v`](vs_numpy/linear_fit_bench.v) and its
+[Python baseline](vs_numpy/linear_fit_baseline.py) share a seeded fixture and
+verify fitted coefficients before timing. See the
+[comparison guide](vs_numpy/linear_fit.md) for methodology, local numbers, and
+explicitly skipped competitors.
+
 ## Running Benchmarks
 
 Run V commands from `~/.vmodules`, outside the VSL checkout. Every command uses
