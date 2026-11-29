@@ -43,7 +43,9 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
+open in [#558](https://github.com/vlang/vsl/issues/558). `vsl.la.CCMatrix` now
+supports validated matvec and transpose matvec; broader sparse formats and
+solvers remain in [#524](https://github.com/vlang/vsl/issues/524). Details and
 authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
