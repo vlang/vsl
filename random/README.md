@@ -54,7 +54,8 @@ println('draw=${draw}, P(Z<=1.96)=${probability:.6f}')
   Poisson approximation.
 - `poisson_sample` uses the product method below `lambda = 30` and a rounded
   normal approximation above it; the large-rate branch is explicitly an
-  approximation.
+  approximation. It rejects `lambda` above half of `max_int` (about 4.6e18 on
+  64-bit `int` builds), because the returned count must fit in an `int`.
 - All samplers reject non-finite or out-of-domain parameters.
 
 See the [simulation example](../examples/random_simulation/README.md).

@@ -95,8 +95,11 @@ pub fn binomial_sample(mut rng &RNG, n int, p f64) !int {
 // lambda >= 30 uses a rounded normal approximation, documented as an
 // approximation rather than an exact draw.
 pub fn poisson_sample(mut rng &RNG, lambda f64) !int {
-	if !finite_positive(lambda) {
-		return error('random.poisson_sample: lambda must be positive and finite')
+	// The draw is returned as an int, so the rounded normal approximation has
+	// to stay representable. Half of max_int leaves room for the sqrt(lambda)
+	// term on both 32-bit and 64-bit int builds.
+	if !finite_positive(lambda) || lambda > f64(max_int) / 2.0 {
+		return error('random.poisson_sample: lambda must be positive, finite, and within the supported int range')
 	}
 	if lambda < 30.0 {
 		limit := math.exp(-lambda)

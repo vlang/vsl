@@ -52,7 +52,10 @@ pub fn (mut rng RNG) next_u64() u64 {
 pub fn (mut rng RNG) uniform() f64 {
 	high := u64(rng.next_u32() >> 6)
 	low := u64(rng.next_u32() >> 5)
-	return (f64((high << 27) | low) + 0.5) / 9007199254740992.0
+	value := (f64((high << 27) | low) + 0.5) / 9007199254740992.0
+	// At x = 2^53 - 1 the .5 ties to even and rounds up to 2^53, giving 1.0.
+	// Return the largest representable draw below 1 for that one state.
+	return if value >= 1.0 { 9007199254740991.0 / 9007199254740992.0 } else { value }
 }
 
 // normal returns a standard normal draw using Box-Muller with a cached spare.
@@ -83,12 +86,17 @@ pub fn (mut rng RNG) integer(low int, high int) !int {
 	if low > high {
 		return error('random.integer: low must not exceed high')
 	}
-	span := u64(high - low) + 1
+	// u64 wraps the inclusive width of the full int range to 0; that case maps
+	// every 64-bit candidate to an int bit pattern and needs no rejection.
+	span := u64(high) - u64(low) + 1
 	for {
 		candidate := rng.next_u64()
+		if span == 0 {
+			return int(candidate)
+		}
 		limit := u64(0xffffffffffffffff) - u64(0xffffffffffffffff) % span
 		if candidate < limit {
-			return low + int(candidate % span)
+			return int(u64(low) + candidate % span)
 		}
 	}
 }

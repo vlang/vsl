@@ -145,26 +145,47 @@ fn test_pdf_and_cdf_references() {
 	assert math.abs(uniform_cdf(1.0, 0.0, 2.0)! - 0.5) < 1e-12
 }
 
-fn test_distributions_reject_invalid_parameters() {
+fn test_uniform_sample_rejects_empty_interval() {
 	mut rng := RNG.new(1)
+	mut rejected := false
 	uniform_sample(mut rng, 2.0, 1.0) or {
-		return
+		rejected = true
 	}
-	assert false, 'expected an empty interval to be rejected'
+	assert rejected, 'expected an empty interval to be rejected'
+}
+
+fn test_normal_sample_rejects_zero_sigma() {
+	mut rng := RNG.new(1)
+	mut rejected := false
 	normal_sample(mut rng, 0.0, 0.0) or {
-		return
+		rejected = true
 	}
-	assert false, 'expected zero sigma to be rejected'
+	assert rejected, 'expected zero sigma to be rejected'
+}
+
+fn test_exponential_sample_rejects_negative_rate() {
+	mut rng := RNG.new(1)
+	mut rejected := false
 	exponential_sample(mut rng, -1.0) or {
-		return
+		rejected = true
 	}
-	assert false, 'expected a negative rate to be rejected'
+	assert rejected, 'expected a negative rate to be rejected'
+}
+
+fn test_gamma_sample_rejects_zero_shape() {
+	mut rng := RNG.new(1)
+	mut rejected := false
 	gamma_sample(mut rng, 0.0, 1.0) or {
-		return
+		rejected = true
 	}
-	assert false, 'expected zero shape to be rejected'
+	assert rejected, 'expected zero shape to be rejected'
+}
+
+fn test_poisson_sample_rejects_zero_lambda() {
+	mut rng := RNG.new(1)
+	mut rejected := false
 	poisson_sample(mut rng, 0.0) or {
-		return
+		rejected = true
 	}
-	assert false, 'expected zero lambda to be rejected'
+	assert rejected, 'expected zero lambda to be rejected'
 }
