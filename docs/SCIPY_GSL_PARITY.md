@@ -29,7 +29,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Dense linear algebra and BLAS/LAPACK | Partial | [blas][vsl-blas], [la][vsl-la], [lapack][vsl-lapack] | #65, #529 |
 | Sparse formats and solvers | Partial | [sparse APIs][vsl-sparse] | #524 more formats/preconditioners; #567 dtypes and backend coverage |
 | Special functions | Partial | [fun][vsl-fun] | #540–#543, #556–#558 |
-| Statistics and probability | Partial | [statistics][vsl-statistics], [dist][vsl-dist] | #523, #559, #572 |
+| Statistics and probability | Partial | [statistics][vsl-statistics], [dist][vsl-dist], [random][vsl-random] | #523 broader distribution families, #559, #572 |
 | Interpolation and splines | Partial | [fun][vsl-fun], [poly][vsl-poly] | #522 |
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
@@ -202,6 +202,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-fun]: ../fun/README.md
 [vsl-statistics]: ../la/statistics.v
 [vsl-dist]: ../dist/README.md
+[vsl-random]: ../random/README.md
 [vsl-poly]: ../poly/README.md
 [vsl-roots]: ../roots/README.md
 [vsl-ode]: ../ode/README.md
