@@ -30,7 +30,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Sparse formats and solvers | Partial | [sparse APIs][vsl-sparse] | #524 more formats/preconditioners; #567 dtypes and backend coverage |
 | Special functions | Partial | [fun][vsl-fun] | #540–#543, #556–#558 |
 | Statistics and probability | Partial | [statistics][vsl-statistics], [dist][vsl-dist] | #523, #559, #572 |
-| Interpolation and splines | Partial | [fun][vsl-fun], [poly][vsl-poly] | #522 |
+| Interpolation and splines | Partial | [fun][vsl-fun], [poly][vsl-poly], [interpolate][vsl-interpolate] | #522 higher dimensions |
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
@@ -107,7 +107,10 @@ and [#572](https://github.com/vlang/vsl/issues/572).
 
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
-VSL has selected interpolation helpers, B-spline curves, Newton, bisection, a
+VSL has selected interpolation helpers, B-spline curves, a reusable
+`vsl.interpolate` module with linear, natural/clamped/periodic cubic-spline,
+and shape-preserving PCHIP interpolators (each with value, derivative, and exact
+integral APIs), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
@@ -203,6 +206,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-statistics]: ../la/statistics.v
 [vsl-dist]: ../dist/README.md
 [vsl-poly]: ../poly/README.md
+[vsl-interpolate]: ../interpolate/README.md
 [vsl-roots]: ../roots/README.md
 [vsl-ode]: ../ode/README.md
 [vsl-integrate]: ../integrate/README.md
