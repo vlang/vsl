@@ -43,7 +43,10 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
+open in [#558](https://github.com/vlang/vsl/issues/558). `vsl.la` now has a
+reusable pure-V sparse Cholesky factorization for symmetric positive-definite
+CSR matrices with multiple right-hand sides; backend-dispatched sparse direct
+solvers remain in [#567](https://github.com/vlang/vsl/issues/567). Details and
 authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
