@@ -43,8 +43,11 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
-authoritative API references for each domain follow:
+open in [#558](https://github.com/vlang/vsl/issues/558). In ML, `vsl.ml.PCA`
+now provides a portable fit/transform/inverse-transform implementation using
+the symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
+mixtures remain open in [#518](https://github.com/vlang/vsl/issues/518).
+Authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
 

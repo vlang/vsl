@@ -206,3 +206,32 @@ complete program.
 their `to_plot()` methods, which return the same chart as `get_plotter()` without
 rendering it. Use `vsl.plot.render(model)` to work with any of them through one
 generic interface; see the [Plottable example](../examples/plot_plottable/README.md).
+
+## Principal component analysis
+
+`vsl.ml.PCA` reduces dimensionality with a symmetric Jacobi eigensolver on the
+sample covariance matrix. It does not depend on a LAPACK backend.
+
+```v
+import vsl.ml
+
+mut model := ml.PCA.new(1)!
+scores := model.fit_transform([
+	[1.0, 1.0],
+	[2.0, 2.0],
+	[3.0, 3.0],
+	[4.0, 4.0],
+])!
+reconstructed := model.inverse_transform(scores)!
+println('components: ${model.components}')
+println('explained variance ratio: ${model.explained_variance_ratio}')
+println('first reconstruction: ${reconstructed[0]}')
+```
+
+Components are sorted by descending explained variance and their signs are
+fixed so the largest-magnitude coefficient is positive, which makes repeated
+fits identical. `fit` requires at least two finite, equal-width samples and
+`1 <= n_components <= n_features`. Rank-deficient data yields zero variances
+rather than NaN. `transform` and `inverse_transform` validate shapes against
+the fitted model; retaining all components reconstructs the training data to
+round-off. See the [PCA example](../examples/ml_pca/README.md).
