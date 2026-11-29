@@ -145,3 +145,45 @@ fn test_calibration_rejects_invalid_labels() {
 	}
 	assert false, 'expected non-finite scores to be rejected'
 }
+
+fn test_isotonic_aggregates_tied_scores() {
+	mut forward := IsotonicCalibrator{}
+	forward.fit([f64(0.0), 1.0], [f64(0.5), 0.5])!
+	forward_predictions := forward.predict([f64(0.5)])!
+	assert math.abs(forward_predictions[0] - 0.5) < 1e-12
+
+	mut reversed := IsotonicCalibrator{}
+	reversed.fit([f64(1.0), 0.0], [f64(0.5), 0.5])!
+	reversed_predictions := reversed.predict([f64(0.5)])!
+	assert math.abs(reversed_predictions[0] - 0.5) < 1e-12
+
+	mut uneven := IsotonicCalibrator{}
+	uneven.fit([f64(0.0), 0.0, 1.0], [f64(0.5), 0.5, 0.5])!
+	uneven_predictions := uneven.predict([f64(0.5)])!
+	assert math.abs(uneven_predictions[0] - 1.0 / 3.0) < 1e-12
+}
+
+fn test_isotonic_preserves_pooled_interval_endpoints() {
+	// The four-point example from the review: score 1 sits inside a pooled interval.
+	mut four := IsotonicCalibrator{}
+	four.fit([f64(0.0), 1.0, 0.0, 1.0], [f64(0.0), 1.0, 2.0, 3.0])!
+	assert math.abs(four.predict([f64(1.0)])![0] - 0.5) < 1e-12
+
+	// A non-leading pooled interval exposes the missing lower endpoint.
+	mut calibrator := IsotonicCalibrator{}
+	calibrator.fit([f64(0.0), 1.0, 0.0, 1.0, 0.0], [f64(0.0), 1.0, 2.0, 3.0, 4.0])!
+	predicted := calibrator.predict([f64(1.0), 2.0, 3.0, 4.0])!
+	assert math.abs(predicted[0] - 0.5) < 1e-12
+	assert math.abs(predicted[1] - 0.5) < 1e-12
+	assert math.abs(predicted[2] - 0.5) < 1e-12
+	assert math.abs(predicted[3] - 0.5) < 1e-12
+}
+
+fn test_isotonic_predict_extreme_scores_without_overflow() {
+	mut calibrator := IsotonicCalibrator{}
+	calibrator.fit([f64(0.0), 1.0], [f64(-1e308), 1e308])!
+	predicted := calibrator.predict([f64(0.0), 9e307])!
+	assert math.abs(predicted[0] - 0.5) < 1e-12
+	assert !math.is_nan(predicted[1])
+	assert math.abs(predicted[1] - 0.95) < 1e-12
+}

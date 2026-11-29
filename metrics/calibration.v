@@ -70,13 +70,24 @@ pub fn (mut calibrator IsotonicCalibrator) fit(y_true []f64, y_score []f64) ! {
 	observations.sort_with_compare(compare_scored_labels)
 
 	mut blocks := []IsotonicBlock{}
-	for observation in observations {
-		blocks << IsotonicBlock{
-			sum:    observation.label
-			weight: 1
-			lo:     observation.score
-			hi:     observation.score
+	mut start := 0
+	for start < observations.len {
+		score := observations[start].score
+		mut sum := 0.0
+		mut weight := 0
+		mut end := start
+		for end < observations.len && observations[end].score == score {
+			sum += observations[end].label
+			weight++
+			end++
 		}
+		blocks << IsotonicBlock{
+			sum:    sum
+			weight: weight
+			lo:     score
+			hi:     score
+		}
+		start = end
 		for blocks.len > 1 {
 			last := blocks.len - 1
 			previous := last - 1
@@ -95,15 +106,33 @@ pub fn (mut calibrator IsotonicCalibrator) fit(y_true []f64, y_score []f64) ! {
 		}
 	}
 
-	mut knots := []f64{len: blocks.len}
-	mut values := []f64{len: blocks.len}
-	for i, block in blocks {
-		knots[i] = block.hi
-		values[i] = block.sum / f64(block.weight)
+	mut knots := []f64{}
+	mut values := []f64{}
+	for block in blocks {
+		level := block.sum / f64(block.weight)
+		knots << block.lo
+		values << level
+		if block.hi != block.lo {
+			knots << block.hi
+			values << level
+		}
 	}
 	calibrator.knots = knots
 	calibrator.values = values
 	calibrator.fitted = true
+}
+
+fn interpolation_fraction(score f64, lower f64, upper f64) f64 {
+	span := upper - lower
+	if span == 0.0 {
+		return 0.0
+	}
+	if math.is_inf(span, 0) {
+		// Halve before subtracting so extreme finite endpoints cannot overflow.
+		lower_half := lower * 0.5
+		return (score * 0.5 - lower_half) / (upper * 0.5 - lower_half)
+	}
+	return (score - lower) / span
 }
 
 // predict returns calibrated probabilities for decision scores.
@@ -129,8 +158,7 @@ pub fn (calibrator &IsotonicCalibrator) predict(y_score []f64) ![]f64 {
 			upper++
 		}
 		lower := upper - 1
-		span := calibrator.knots[upper] - calibrator.knots[lower]
-		fraction := if span == 0.0 { 0.0 } else { (score - calibrator.knots[lower]) / span }
+		fraction := interpolation_fraction(score, calibrator.knots[lower], calibrator.knots[upper])
 		probabilities[i] = calibrator.values[lower] + fraction *
 			(calibrator.values[upper] - calibrator.values[lower])
 	}
