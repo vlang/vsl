@@ -206,3 +206,26 @@ complete program.
 their `to_plot()` methods, which return the same chart as `get_plotter()` without
 rendering it. Use `vsl.plot.render(model)` to work with any of them through one
 generic interface; see the [Plottable example](../examples/plot_plottable/README.md).
+
+## Regression trees
+
+`DecisionTreeRegressor` adds a CART-style regression tree to the linear, Ridge,
+Lasso, ElasticNet, and neighbor regressors. Splits minimize squared error;
+candidates are feature midpoints scanned in ascending order, so ties are
+resolved deterministically. `max_depth` limits tree growth and
+`min_samples_leaf` prevents tiny leaves; `min_split_gain` can suppress splits
+with negligible improvement.
+
+```v
+import vsl.ml
+
+mut model := ml.DecisionTreeRegressor.new(4, 1, 0.0)!
+model.fit([[f64(1.0)], [2.0], [3.0], [4.0]], [f64(0.0), 0.0, 10.0, 10.0])!
+println(model.predict([f64(3.5)])!)
+```
+
+`fit` requires finite rectangular data and a matching finite target. `predict`
+and `predict_many` validate feature counts and reject non-finite inputs.
+SVR and boosting regressors remain open in #517.
+
+See the [regression tree example](../examples/ml_regression_tree/README.md).
