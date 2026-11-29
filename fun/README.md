@@ -33,6 +33,12 @@ analysis.
 - **Log Gamma**: Numerically stable logarithmic form
 - **Complex Gamma**: Support for complex arguments
 - **Digamma Function**: Ψ(x) - logarithmic derivative of gamma
+- **Regularized Incomplete Gamma**: `gammainc(a, x)` = P(a, x) and
+  `gammaincc(a, x)` = Q(a, x) for `a > 0`, `x >= 0`; series for `x < a+1`
+  and a continued fraction beyond.
+- **Regularized Incomplete Beta**: `betainc(a, b, x)` = I_x(a, b) for
+  `a, b > 0`, `x` in `[0, 1]`; uses the symmetry
+  I_x(a,b) = 1 - I_{1-x}(b,a) for convergence.
 
 ### Error Functions
 - **Error Function**: erf(x) and complementary erfc(x)
