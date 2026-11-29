@@ -43,7 +43,10 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
+open in [#558](https://github.com/vlang/vsl/issues/558). `vsl.preprocessing`
+offers variance, univariate, sequential-forward, and recursive
+feature-elimination selectors; caller-supplied subset scoring keeps
+cross-validation inside the scorer for leakage-safe use. Details and
 authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
