@@ -215,6 +215,12 @@ initial state, absolute/relative/step tolerances, an iteration cap, and an
 evaluation cap. The result reports the solution, residual norm, iteration and
 evaluation counts, and a status such as `.converged`, `.max_iterations`,
 `.singular_jacobian`, `.non_finite_value`, or `.precision_limit`.
+`.converged` always means the residual met the absolute/relative tolerance
+criterion. Termination because the step became smaller than `step_tol` while
+the residual is still large reports `.precision_limit`, so callers should
+inspect `residual_norm` on non-converged results. The residual norm is scaled
+by the largest residual component before summing squares, which keeps very
+large and very small finite residuals from overflowing or underflowing.
 
 ```v
 import vsl.roots

@@ -38,11 +38,19 @@ pub:
 }
 
 fn system_norm(values []f64) f64 {
+	mut scale := 0.0
+	for value in values {
+		scale = math.max(scale, math.abs(value))
+	}
+	if scale == 0.0 {
+		return 0.0
+	}
 	mut total := 0.0
 	for value in values {
-		total += value * value
+		ratio := value / scale
+		total += ratio * ratio
 	}
-	return math.sqrt(total)
+	return scale * math.sqrt(total)
 }
 
 struct SystemEvaluation {
@@ -208,8 +216,11 @@ pub fn solve_multivariate_newton(f MultivariateSystemFn, params NewtonSystemPara
 			return newton_result(x, residual, iteration - 1, eval, .precision_limit)
 		}
 		step_norm := system_norm(step) * factor
-		if norm <= params.abs_tol + params.rel_tol * initial_norm || step_norm <= params.step_tol {
+		if norm <= params.abs_tol + params.rel_tol * initial_norm {
 			return newton_result(x, residual, iteration, eval, .converged)
+		}
+		if step_norm <= params.step_tol {
+			return newton_result(x, residual, iteration, eval, .precision_limit)
 		}
 	}
 	return newton_result(x, residual, params.max_iter, eval, .max_iterations)

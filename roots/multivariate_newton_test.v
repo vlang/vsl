@@ -22,6 +22,46 @@ fn wrong_shape_system(_ []f64) []f64 {
 	return [1.0]
 }
 
+fn huge_offset_system(x []f64) []f64 {
+	return [x[0] - 1e200]
+}
+
+fn tiny_offset_system(x []f64) []f64 {
+	return [x[0] - 1e-200]
+}
+
+fn steep_scaled_system(x []f64) []f64 {
+	return [1e20 * x[0] * x[0] - 2.0]
+}
+
+fn test_newton_system_scaled_norm_rejects_overflowed_residual() {
+	result := solve_multivariate_newton(huge_offset_system,
+		initial_state: [f64(0.0)]
+	)!
+	assert result.status != .converged, 'an overflowed residual norm must not report convergence'
+	assert !math.is_inf(result.residual_norm, 0), 'residual norm must stay finite'
+	assert result.residual_norm > 1e199, 'residual norm must preserve the 1e200 magnitude'
+}
+
+fn test_newton_system_scaled_norm_rejects_underflowed_residual() {
+	result := solve_multivariate_newton(tiny_offset_system,
+		initial_state: [f64(0.0)]
+		abs_tol:       1e-250
+		rel_tol:       0.0
+	)!
+	assert result.iterations > 0, 'an underflowed residual norm must not converge at the initial point'
+	assert result.status == .converged
+	assert math.abs(result.x[0] / 1e-200 - 1.0) < 1e-6
+}
+
+fn test_newton_system_step_size_stop_reports_large_residual() {
+	result := solve_multivariate_newton(steep_scaled_system,
+		initial_state: [f64(1e-10)]
+	)!
+	assert result.status == .precision_limit, 'step-size termination with a large residual must not report convergence'
+	assert result.residual_norm > 1e-2, 'expected the documented large residual at step-size termination'
+}
+
 fn test_newton_system_solves_nonlinear_equations() {
 	result := solve_multivariate_newton(circle_hyperbola,
 		initial_state: [f64(1.2), 1.8]
