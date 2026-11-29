@@ -41,8 +41,10 @@ API. Recheck upstream documentation when updating this tracker.
 | Device selection and accelerator backends | Partial | [compute][vsl-compute], [CUDA][vsl-cuda], [VCL][vsl-vcl], [Vulkan][vsl-vulkan] | #525–#528 |
 | Numerical differentiation | Implemented, limited scope | [deriv][vsl-deriv] | #564 |
 
-The rows are intentionally coarse. Details and authoritative API references
-for each domain follow:
+The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
+gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
+open in [#558](https://github.com/vlang/vsl/issues/558). Details and
+authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
 
