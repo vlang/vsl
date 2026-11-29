@@ -35,7 +35,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
 | Signal processing and wavelets | Missing | [fft][vsl-fft] only | #560 |
-| Multidimensional image processing and morphology | Missing | — | #585 |
+| Multidimensional image processing and morphology | Partial | [ndimage][vsl-ndimage] | #585 additional filters and connectivity options |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
 | Device selection and accelerator backends | Partial | [compute][vsl-compute], [CUDA][vsl-cuda], [VCL][vsl-vcl], [Vulkan][vsl-vulkan] | #525–#528 |
@@ -43,8 +43,12 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
-authoritative API references for each domain follow:
+open in [#558](https://github.com/vlang/vsl/issues/558). `vsl.ndimage` now
+provides N-dimensional arrays with five boundary modes, Gaussian and median
+filters, Sobel gradients, binary morphology, and face-connected component
+labeling; additional filter families and connectivity options remain in
+[#585](https://github.com/vlang/vsl/issues/585). Details and authoritative API
+references for each domain follow:
 
 ### Dense and sparse linear algebra
 
@@ -203,6 +207,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-statistics]: ../la/statistics.v
 [vsl-dist]: ../dist/README.md
 [vsl-poly]: ../poly/README.md
+[vsl-ndimage]: ../ndimage/README.md
 [vsl-roots]: ../roots/README.md
 [vsl-ode]: ../ode/README.md
 [vsl-integrate]: ../integrate/README.md

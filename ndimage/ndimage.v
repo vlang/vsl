@@ -1,0 +1,330 @@
+module ndimage
+
+import math
+
+// BoundaryMode selects how out-of-range neighbors are sampled.
+pub enum BoundaryMode {
+	constant
+	nearest
+	reflect
+	mirror
+	wrap
+}
+
+// NDArray is a row-major N-dimensional f64 array. Only the active array size
+// is allocated; shape describes how flat indices map to coordinates.
+pub struct NDArray {
+pub:
+	data  []f64
+	shape []int
+}
+
+// NDArray.new validates the shape and value count.
+pub fn NDArray.new(shape []int, values []f64) !NDArray {
+	if shape.len == 0 {
+		return error('ndimage: shape must have at least one axis')
+	}
+	mut count := 1
+	for extent in shape {
+		if extent <= 0 {
+			return error('ndimage: shape extents must be positive')
+		}
+		count *= extent
+	}
+	if values.len != count {
+		return error('ndimage: value count does not match shape')
+	}
+	return NDArray{ data: values.clone(), shape: shape.clone() }
+}
+
+fn array_offset(shape []int, coords []int) int {
+	mut offset := 0
+	mut stride := 1
+	for i := shape.len - 1; i >= 0; i-- {
+		offset += coords[i] * stride
+		stride *= shape[i]
+	}
+	return offset
+}
+
+fn coords_from_index(shape []int, index int) []int {
+	mut coords := []int{len: shape.len}
+	mut remaining := index
+	for i := shape.len - 1; i >= 0; i-- {
+		coords[i] = remaining % shape[i]
+		remaining /= shape[i]
+	}
+	return coords
+}
+
+fn map_coordinate(index int, extent int, mode BoundaryMode) int {
+	if extent == 1 {
+		return 0
+	}
+	if index >= 0 && index < extent {
+		return index
+	}
+	match mode {
+		.nearest {
+			if index < 0 {
+				return 0
+			}
+			return extent - 1
+		}
+		.reflect {
+			mut value := index
+			for value < 0 || value >= extent {
+				if value < 0 {
+					value = -value
+				} else {
+					value = 2 * (extent - 1) - value
+				}
+			}
+			return value
+		}
+		.mirror {
+			mut value := index
+			for value < 0 || value >= extent {
+				if value < 0 {
+					value = -value - 1
+				} else {
+					value = 2 * extent - 1 - value
+				}
+			}
+			return value
+		}
+		.wrap {
+			value := index % extent
+			return if value < 0 { value + extent } else { value }
+		}
+		.constant {
+			return -1
+		}
+	}
+	return -1
+}
+
+// sample returns the value at coordinates, applying the boundary mode. Under
+// .constant, out-of-range coordinates return zero.
+pub fn (array &NDArray) sample(coords []int, mode BoundaryMode) f64 {
+	if coords.len != array.shape.len {
+		return 0.0
+	}
+	mut mapped := []int{len: coords.len}
+	for axis, coordinate in coords {
+		value := map_coordinate(coordinate, array.shape[axis], mode)
+		if value < 0 {
+			return 0.0
+		}
+		mapped[axis] = value
+	}
+	return array.data[array_offset(array.shape, mapped)]
+}
+
+// value returns the value at in-range coordinates.
+pub fn (array &NDArray) value(coords []int) !f64 {
+	for axis, coordinate in coords {
+		if axis >= array.shape.len || coordinate < 0 || coordinate >= array.shape[axis] {
+			return error('ndimage: coordinates are outside the array')
+		}
+	}
+	return array.data[array_offset(array.shape, coords)]
+}
+
+fn convolve_axis(input NDArray, axis int, weights []f64, mode BoundaryMode) NDArray {
+	mut output := []f64{len: input.data.len}
+	radius := weights.len / 2
+	for index in 0 .. input.data.len {
+		coords := coords_from_index(input.shape, index)
+		mut total := 0.0
+		for k in -radius .. radius + 1 {
+			mut probe := coords.clone()
+			probe[axis] += k
+			total += weights[k + radius] * input.sample(probe, mode)
+		}
+		output[index] = total
+	}
+	return NDArray{output, input.shape.clone()}
+}
+
+// gaussian_filter applies a separable normalized Gaussian. sigma must be
+// positive; the per-axis radius is ceil(3 * sigma).
+pub fn gaussian_filter(input NDArray, sigma f64, mode BoundaryMode) !NDArray {
+	if math.is_nan(sigma) || math.is_inf(sigma, 0) || sigma <= 0.0 {
+		return error('ndimage.gaussian_filter: sigma must be positive and finite')
+	}
+	mut radius := int(math.ceil(3.0 * sigma))
+	if radius < 1 {
+		radius = 1
+	}
+	mut weights := []f64{len: 2 * radius + 1}
+	mut total_weight := 0.0
+	for k in -radius .. radius {
+		value := math.exp(-0.5 * f64(k * k) / (sigma * sigma))
+		weights[k + radius] = value
+		total_weight += value
+	}
+	for i in 0 .. weights.len {
+		weights[i] /= total_weight
+	}
+	mut current := input
+	for axis in 0 .. input.shape.len {
+		current = convolve_axis(current, axis, weights, mode)
+	}
+	return current
+}
+
+fn gather_neighborhood(input NDArray, coords []int, axis int, window int, mode BoundaryMode, mut values []f64) {
+	if axis == input.shape.len {
+		values << input.sample(coords, mode)
+		return
+	}
+	start := -(window / 2)
+	end := window - 1 - window / 2
+	for delta in start .. end + 1 {
+		mut probe := coords.clone()
+		probe[axis] += delta
+		gather_neighborhood(input, probe, axis + 1, window, mode, mut values)
+	}
+}
+
+// median_filter replaces each sample with the median of a hypercube window.
+// window must be positive and odd.
+pub fn median_filter(input NDArray, window int, mode BoundaryMode) !NDArray {
+	if window <= 0 || window % 2 == 0 {
+		return error('ndimage.median_filter: window must be positive and odd')
+	}
+	mut output := []f64{len: input.data.len}
+	for index in 0 .. input.data.len {
+		coords := coords_from_index(input.shape, index)
+		mut values := []f64{}
+		gather_neighborhood(input, coords, 0, window, mode, mut values)
+		values.sort()
+		output[index] = values[values.len / 2]
+	}
+	return NDArray{output, input.shape.clone()}
+}
+
+// sobel_filter computes the first derivative along axis with a [-1,0,1]/2
+// kernel and [1,2,1]/4 smoothing on the remaining axes.
+pub fn sobel_filter(input NDArray, axis int, mode BoundaryMode) !NDArray {
+	if axis < 0 || axis >= input.shape.len {
+		return error('ndimage.sobel_filter: axis is outside the array rank')
+	}
+	for a in 0 .. input.shape.len {
+		if input.shape[a] < 3 {
+			return error('ndimage.sobel_filter: every axis must have at least three samples')
+		}
+	}
+	mut current := input
+	derivative := [f64(-0.5), 0.0, 0.5]
+	smoothing := [f64(0.25), 0.5, 0.25]
+	for a in 0 .. input.shape.len {
+		if a == axis {
+			current = convolve_axis(current, a, derivative, mode)
+		} else {
+			current = convolve_axis(current, a, smoothing, mode)
+		}
+	}
+	return current
+}
+
+fn binary_gather(input NDArray, coords []int, axis int, window int, mode BoundaryMode, require_all bool) bool {
+	if axis == input.shape.len {
+		return input.sample(coords, mode) > 0.0
+	}
+	start := -(window / 2)
+	end := window - 1 - window / 2
+	for delta in start .. end + 1 {
+		mut probe := coords.clone()
+		probe[axis] += delta
+		value := binary_gather(input, probe, axis + 1, window, mode, require_all)
+		if require_all && !value {
+			return false
+		}
+		if !require_all && value {
+			return true
+		}
+	}
+	return require_all
+}
+
+fn binary_morphology(input NDArray, window int, mode BoundaryMode, erosion bool) NDArray {
+	mut output := []f64{len: input.data.len}
+	for index in 0 .. input.data.len {
+		coords := coords_from_index(input.shape, index)
+		foreground := binary_gather(input, coords, 0, window, mode, erosion)
+		output[index] = if foreground { 1.0 } else { 0.0 }
+	}
+	return NDArray{output, input.shape.clone()}
+}
+
+pub fn binary_erosion(input NDArray, window int, mode BoundaryMode) !NDArray {
+	if window <= 0 || window % 2 == 0 {
+		return error('ndimage.binary_erosion: window must be positive and odd')
+	}
+	return binary_morphology(input, window, mode, true)
+}
+
+pub fn binary_dilation(input NDArray, window int, mode BoundaryMode) !NDArray {
+	if window <= 0 || window % 2 == 0 {
+		return error('ndimage.binary_dilation: window must be positive and odd')
+	}
+	return binary_morphology(input, window, mode, false)
+}
+
+pub fn binary_opening(input NDArray, window int, mode BoundaryMode) !NDArray {
+	eroded := binary_erosion(input, window, mode) or {
+		return err
+	}
+	return binary_dilation(eroded, window, mode)
+}
+
+pub fn binary_closing(input NDArray, window int, mode BoundaryMode) !NDArray {
+	dilated := binary_dilation(input, window, mode) or {
+		return err
+	}
+	return binary_erosion(dilated, window, mode)
+}
+
+// label assigns connected components using face-adjacent (4-neighbor in 2-D)
+// connectivity. It returns the label array and the number of components.
+pub fn label(input NDArray) !(NDArray, int) {
+	mut visited := []bool{len: input.data.len}
+	mut labels := []int{len: input.data.len}
+	mut next_label := 0
+	for start in 0 .. input.data.len {
+		if visited[start] || input.data[start] <= 0.0 {
+			continue
+		}
+		next_label++
+		mut queue := [start]
+		visited[start] = true
+		labels[start] = next_label
+		for queue.len > 0 {
+			current := queue.pop()
+			coords := coords_from_index(input.shape, current)
+			for axis in 0 .. input.shape.len {
+				for direction in [-1, 1] {
+					mut probe := coords.clone()
+					probe[axis] += direction
+					if probe[axis] < 0 || probe[axis] >= input.shape[axis] {
+						continue
+					}
+					neighbor := array_offset(input.shape, probe)
+					if visited[neighbor] || input.data[neighbor] <= 0.0 {
+						continue
+					}
+					visited[neighbor] = true
+					labels[neighbor] = next_label
+					queue << neighbor
+				}
+			}
+		}
+	}
+	mut converted := []f64{len: labels.len}
+	for i, value in labels {
+		converted[i] = f64(value)
+	}
+	return NDArray{converted, input.shape.clone()}, next_label
+}
