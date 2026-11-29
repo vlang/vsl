@@ -126,28 +126,115 @@ fn test_pca_is_reproducible() {
 }
 
 fn test_pca_rejects_invalid_inputs() {
-	new_pca(0) or {
-		return
+	if _ := new_pca(0) {
+		assert false, 'expected zero components to be rejected'
 	}
-	assert false, 'expected zero components to be rejected'
 	mut model := new_pca(3) or {
 		assert false, 'model creation failed'
 		return
 	}
-	model.fit(pca_line_data()) or {
-		return
+	if _ := model.fit(pca_line_data()) {
+		assert false, 'expected more components than features to be rejected'
 	}
-	assert false, 'expected more components than features to be rejected'
 	mut other := new_pca(1) or {
 		assert false, 'model creation failed'
 		return
 	}
-	other.fit([[f64(1.0), 2.0]]) or {
+	if _ := other.fit([[f64(1.0), 2.0]]) {
+		assert false, 'expected a single sample to be rejected'
+	}
+	if _ := other.fit([[f64(1.0), 2.0], [3.0]]) {
+		assert false, 'expected ragged samples to be rejected'
+	}
+}
+
+fn test_pca_overflow_safe_mean_on_constant_large_data() {
+	mut model := new_pca(1) or {
+		assert false, 'model creation failed'
 		return
 	}
-	assert false, 'expected a single sample to be rejected'
-	other.fit([[f64(1.0), 2.0], [3.0]]) or {
+	model.fit([[f64(1e308)], [1e308]]) or {
+		assert false, 'fit failed: ${err}'
 		return
 	}
-	assert false, 'expected ragged samples to be rejected'
+	assert !math.is_nan(model.mean[0]) && !math.is_inf(model.mean[0], 0)
+	assert math.abs(model.mean[0] / 1e308 - 1.0) < 1e-12
+	assert model.explained_variance[0] == 0.0
+	assert model.explained_variance_ratio[0] == 0.0
+}
+
+fn test_pca_rejects_overflowing_covariance() {
+	mut model := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	model.fit([[f64(1e308)], [-1e308]]) or {
+		assert err.msg().contains('finite'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'expected non-finite covariance to be rejected'
+}
+
+fn test_pca_scale_invariance_for_tiny_covariance() {
+	data := [[f64(1e-8), 1e-8], [2e-8, 2e-8], [3e-8, 3e-8], [4e-8, 4e-8]]
+	mut model := new_pca(2) or {
+		assert false, 'model creation failed'
+		return
+	}
+	model.fit(data) or {
+		assert false, 'fit failed: ${err}'
+		return
+	}
+	assert math.abs(model.explained_variance_ratio[0] - 1.0) < 1e-9
+	assert math.abs(model.explained_variance_ratio[1]) < 1e-9
+	assert math.abs(model.explained_variance[0] / 1e-16 - 10.0 / 3.0) < 1e-6
+}
+
+fn test_pca_transform_single_sample() {
+	mut model := new_pca(2) or {
+		assert false, 'model creation failed'
+		return
+	}
+	model.fit(pca_line_data()) or {
+		assert false, 'fit failed: ${err}'
+		return
+	}
+	projected := model.transform([[f64(3.0), 3.0]]) or {
+		assert false, 'single-sample transform failed: ${err}'
+		return
+	}
+	assert projected.len == 1
+	assert math.abs(projected[0][0] - 1.0 / math.sqrt(2.0)) < 1e-9
+}
+
+fn test_pca_inverse_transform_rejects_nan_score() {
+	mut model := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	model.fit(pca_line_data()) or {
+		assert false, 'fit failed: ${err}'
+		return
+	}
+	model.inverse_transform([[math.nan()]]) or {
+		assert err.msg().contains('finite'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'expected NaN score to be rejected'
+}
+
+fn test_pca_inverse_transform_rejects_inf_score() {
+	mut model := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	model.fit(pca_line_data()) or {
+		assert false, 'fit failed: ${err}'
+		return
+	}
+	model.inverse_transform([[math.inf(1)]]) or {
+		assert err.msg().contains('finite'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'expected infinite score to be rejected'
 }

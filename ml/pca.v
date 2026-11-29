@@ -33,9 +33,16 @@ fn compare_eigen_pairs(a &EigenPair, b &EigenPair) int {
 	return 0
 }
 
-fn pca_check_data(data [][]f64) !int {
+fn pca_check_fit_data(data [][]f64) !int {
 	if data.len < 2 {
 		return error('ml.PCA: at least two samples are required')
+	}
+	return pca_check_projection_data(data)
+}
+
+fn pca_check_projection_data(data [][]f64) !int {
+	if data.len == 0 {
+		return error('ml.PCA: samples must not be empty')
 	}
 	features := data[0].len
 	if features == 0 {
@@ -64,21 +71,34 @@ pub fn new_pca(n_components int) !&PCA {
 
 // fit computes the mean, principal axes, and explained variances of data.
 pub fn (mut model PCA) fit(data [][]f64) ! {
-	features := pca_check_data(data) or {
+	features := pca_check_fit_data(data) or {
 		return err
 	}
 	if model.n_components > features {
 		return error('ml.PCA: n_components exceeds the number of features')
 	}
 
+	// Accumulate the mean in a scaled domain so finite inputs cannot overflow.
 	mut mean := []f64{len: features}
-	for row in data {
-		for j, value in row {
-			mean[j] += value
-		}
-	}
 	for j in 0 .. features {
-		mean[j] /= f64(data.len)
+		mut scale := 0.0
+		for row in data {
+			magnitude := math.abs(row[j])
+			if magnitude > scale {
+				scale = magnitude
+			}
+		}
+		if scale == 0.0 {
+			continue
+		}
+		mut scaled_sum := 0.0
+		for row in data {
+			scaled_sum += row[j] / scale
+		}
+		mean[j] = (scaled_sum / f64(data.len)) * scale
+		if math.is_nan(mean[j]) || math.is_inf(mean[j], 0) {
+			return error('ml.PCA: mean overflowed; samples must produce finite statistics')
+		}
 	}
 
 	mut covariance := la.Matrix.new[f64](features, features)
@@ -88,8 +108,32 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 			for row in data {
 				total += (row[i] - mean[i]) * (row[j] - mean[j])
 			}
-			covariance.set(i, j, total / f64(data.len - 1))
-			covariance.set(j, i, total / f64(data.len - 1))
+			value := total / f64(data.len - 1)
+			if math.is_nan(value) || math.is_inf(value, 0) {
+				return error('ml.PCA: covariance is not finite')
+			}
+			covariance.set(i, j, value)
+			covariance.set(j, i, value)
+		}
+	}
+
+	// Jacobi has an absolute tolerance floor, so normalize the covariance
+	// before solving and rescale the eigenvalues afterwards. This keeps the
+	// decomposition independent of the measurement scale.
+	mut covariance_scale := 0.0
+	for i in 0 .. features {
+		for j in 0 .. features {
+			magnitude := math.abs(covariance.get(i, j))
+			if magnitude > covariance_scale {
+				covariance_scale = magnitude
+			}
+		}
+	}
+	if covariance_scale > 0.0 {
+		for i in 0 .. features {
+			for j in 0 .. features {
+				covariance.set(i, j, covariance.get(i, j) / covariance_scale)
+			}
 		}
 	}
 
@@ -97,6 +141,12 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 	mut eigenvalues := []f64{len: features}
 	la.jacobi(mut eigenvectors, mut eigenvalues, mut covariance) or {
 		return err
+	}
+	for i in 0 .. features {
+		eigenvalues[i] *= covariance_scale
+		if math.is_nan(eigenvalues[i]) || math.is_inf(eigenvalues[i], 0) {
+			return error('ml.PCA: eigenvalue is not finite')
+		}
 	}
 
 	mut pairs := []EigenPair{len: features}
@@ -153,7 +203,7 @@ pub fn (model &PCA) transform(data [][]f64) ![][]f64 {
 	pca_check_fitted(model) or {
 		return err
 	}
-	features := pca_check_data(data) or {
+	features := pca_check_projection_data(data) or {
 		return err
 	}
 	if features != model.n_features {
@@ -185,6 +235,11 @@ pub fn (model &PCA) inverse_transform(projected [][]f64) ![][]f64 {
 	for i, scores in projected {
 		if scores.len != model.n_components {
 			return error('ml.PCA: projected score count does not match the fitted model')
+		}
+		for score in scores {
+			if math.is_nan(score) || math.is_inf(score, 0) {
+				return error('ml.PCA: component scores must be finite')
+			}
 		}
 		for j in 0 .. model.n_features {
 			mut total := model.mean[j]
