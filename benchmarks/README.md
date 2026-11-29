@@ -358,7 +358,8 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tm
   iteration and timing with Jacobi preconditioning
 - **`sparse_lu_bench.v`**: sparse LU factorization versus repeated solve timing
 - **`compare_backends.v`**: Selected-backend dgemm benchmark; build once per backend for comparison
-- **`strassen_matmul_bench.v`**: Opt-in Strassen dispatch versus direct dgemm, run once per flag setting
+- **`strassen_matmul_bench.v`**: Opt-in Strassen dispatch versus direct dgemm,
+  run once per flag setting
 - **`fft_bench.v` and `fft_numpy_baseline.py`**: Real f64 forward FFT timing for VSL and NumPy
 - **`mpi_bench.v`**: Two-rank MPI send/receive, broadcast, and reduction latency
 - **`benchmark_utils.v`**: Shared utilities for benchmark setup and reporting
