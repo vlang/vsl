@@ -9,8 +9,12 @@ analysis.
 ### Bessel Functions
 - Cylindrical J, Y, I, and K functions support integer orders, including
   common order-zero and order-one variants.
+- `bessel_jv(v, x)` and `bessel_iv(v, x)` support real non-negative orders and
+  non-negative arguments for the J and I families. J uses the power series for
+  `x < 25` and a large-argument asymptotic expansion beyond; I uses the
+  all-positive series. Fractional Y and K orders remain tracked in
+  [issue #541](https://github.com/vlang/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
-- Fractional-order cylindrical functions remain tracked in [issue #541](https://github.com/vlang/vsl/issues/541).
 
 ### Airy Functions
 - `airy(x)` returns `AiryValues{ai, bi, aip, bip, err}`: Ai, Bi and their first
@@ -174,9 +178,11 @@ See these examples for practical applications:
 
 ## 🐛 Current Limitations
 
-- Cylindrical Bessel functions currently support integer orders. Spherical
-  `j_n` and `y_n` are available for non-negative integer orders; fractional-order
-  cylindrical families are tracked in [issue #541](https://github.com/vlang/vsl/issues/541).
+- Cylindrical J, Y, I, and K support integer orders; J and I additionally
+  support real non-negative orders through `bessel_jv` / `bessel_iv`. Spherical
+  `j_n` and `y_n` are available for non-negative integer orders. Fractional
+  Y and K orders remain tracked in
+  [issue #541](https://github.com/vlang/vsl/issues/541).
 - Bessel functions do not expose error estimates; see
   [issue #543](https://github.com/vlang/vsl/issues/543).
 - Extended-precision variants are not available.
