@@ -3,6 +3,7 @@
 module compute
 
 import vsl.vulkan
+import math
 
 fn run_unary_f32(dev &vulkan.Device, x_data []f32, op fn (&vulkan.Device, &vulkan.GpuBuffer, &vulkan.GpuBuffer) !) ![]f32 {
 	size := vulkan.DeviceSize(x_data.len * 4)
@@ -22,36 +23,6 @@ fn run_unary_f32(dev &vulkan.Device, x_data []f32, op fn (&vulkan.Device, &vulka
 	src.load(bytes)!
 
 	op(dev, dst, src)!
-
-	mut out_bytes := []u8{len: x_data.len * 4}
-	out_bytes = dst.store(mut out_bytes)!
-	mut out := []f32{len: x_data.len}
-	unsafe {
-		C.memcpy(out.data, out_bytes.data, x_data.len * 4)
-	}
-	return out
-}
-
-// tanh_vulkan_f32 applies tanh element-wise using the GELU shader (which contains tanh internally).
-// Note: this also applies GELU coefficient — not pure tanh. For pure tanh, use CPU fallback.
-fn tanh_vulkan_f32_raw(dev &vulkan.Device, x_data []f32) ![]f32 {
-	size := vulkan.DeviceSize(x_data.len * 4)
-	mut src := dev.buffer(size)!
-	defer {
-		src.release()
-	}
-	mut dst := dev.buffer(size)!
-	defer {
-		dst.release()
-	}
-
-	mut bytes := []u8{len: x_data.len * 4}
-	unsafe {
-		C.memcpy(bytes.data, x_data.data, x_data.len * 4)
-	}
-	src.load(bytes)!
-
-	vulkan.gelu(dev, dst, src, u32(x_data.len))!
 
 	mut out_bytes := []u8{len: x_data.len * 4}
 	out_bytes = dst.store(mut out_bytes)!
@@ -115,22 +86,20 @@ pub fn sigmoid_vulkan(dev &vulkan.Device, x_data []f64) ![]f64 {
 	return out
 }
 
-// tanh_vulkan applies tanh using GELU shader (contains tanh).
-// WARNING: applies GELU activation, not pure tanh. For accurate tanh, use CPU fallback.
+// tanh_vulkan applies tanh element-wise using the CPU fallback until a forward
+// Vulkan tanh kernel is available.
 pub fn tanh_vulkan(dev &vulkan.Device, x_data []f64) ![]f64 {
-	mut x_f32 := []f32{len: x_data.len}
+	mut out := []f64{len: x_data.len}
 	for i, v in x_data {
-		x_f32[i] = f32(v)
-	}
-	y_f32 := tanh_vulkan_f32_raw(dev, x_f32)!
-	mut out := []f64{len: y_f32.len}
-	for i, v in y_f32 {
-		out[i] = f64(v)
+		out[i] = math.tanh(v)
 	}
 	return out
 }
 
 fn run_binary_f32(dev &vulkan.Device, a_data []f32, b_data []f32, op fn (&vulkan.Device, &vulkan.GpuBuffer, &vulkan.GpuBuffer, &vulkan.GpuBuffer) !) ![]f32 {
+	if a_data.len != b_data.len {
+		return error('vulkan: vector length mismatch: ${a_data.len} != ${b_data.len}')
+	}
 	size := vulkan.DeviceSize(a_data.len * 4)
 	mut a_buf := dev.buffer(size)!
 	defer {
@@ -234,7 +203,7 @@ pub fn mul_scalar_vulkan(dev &vulkan.Device, x_data []f64, s f64) ![]f64 {
 	}
 	mut bytes := []u8{len: x_f32.len * 4}
 	unsafe {
-		C.memcpy(bytes.data, x_data.data, x_data.len * 4)
+		C.memcpy(bytes.data, x_f32.data, x_f32.len * 4)
 	}
 	src.load(bytes)!
 
@@ -268,7 +237,7 @@ pub fn softmax_vulkan(dev &vulkan.Device, x_data []f64) ![]f64 {
 	}
 	mut bytes := []u8{len: x_f32.len * 4}
 	unsafe {
-		C.memcpy(bytes.data, x_data.data, x_data.len * 4)
+		C.memcpy(bytes.data, x_f32.data, x_f32.len * 4)
 	}
 	src.load(bytes)!
 
@@ -303,7 +272,7 @@ pub fn layernorm_vulkan(dev &vulkan.Device, x_data []f64, gamma []f64, beta []f6
 	}
 	mut bytes := []u8{len: x_f32.len * 4}
 	unsafe {
-		C.memcpy(bytes.data, x_data.data, x_data.len * 4)
+		C.memcpy(bytes.data, x_f32.data, x_f32.len * 4)
 	}
 	src.load(bytes)!
 
