@@ -41,4 +41,5 @@ fn main() {
 	}
 	println('Sobel horizontal sum: ${gradient_sum}')
 	println('Connected components: ${count}')
+	println('Label at first foreground pixel: ${labels.data[6]}')
 }

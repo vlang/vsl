@@ -42,7 +42,9 @@ fn test_gaussian_preserves_constant_and_sums_to_one() {
 		total += value
 	}
 	assert math.abs(total - 1.0) < 1e-12
-	assert math.abs(response.data[3] - response.data[5]) < 1e-12
+	for k in 0 .. 4 {
+		assert math.abs(response.data[4 - k] - response.data[4 + k]) < 1e-12
+	}
 	assert response.data[4] > response.data[2]
 }
 
@@ -95,26 +97,119 @@ fn test_connected_components() {
 	assert labels.data[4] == 0.0
 }
 
-fn test_ndimage_rejects_invalid_input() {
-	NDArray.new([], []) or {
+fn test_ndimage_rejects_empty_shape() {
+	NDArray.new([], []f64{}) or {
 		return
 	}
 	assert false, 'expected an empty shape to be rejected'
+}
+
+fn test_ndimage_rejects_non_positive_extent() {
+	NDArray.new([3, 0], []f64{}) or {
+		return
+	}
+	assert false, 'expected a non-positive extent to be rejected'
+}
+
+fn test_ndimage_rejects_value_count_mismatch() {
 	NDArray.new([2], [f64(1.0)]) or {
 		return
 	}
 	assert false, 'expected a value-count mismatch to be rejected'
+}
+
+fn test_ndimage_rejects_overflowing_shape() {
+	// The product wraps to zero in 32-bit int arithmetic without the guard.
+	NDArray.new([1073741824, 2, 2], []f64{}) or {
+		return
+	}
+	assert false, 'expected an overflowing shape to be rejected'
+}
+
+fn test_ndimage_rejects_non_finite_values() {
+	NDArray.new([3], [f64(1.0), math.nan(), 3.0]) or {
+		return
+	}
+	assert false, 'expected NaN values to be rejected'
+	NDArray.new([3], [f64(1.0), math.inf(1), 3.0]) or {
+		return
+	}
+	assert false, 'expected infinite values to be rejected'
+}
+
+fn test_ndimage_rejects_zero_sigma() {
 	array := NDArray.new([3], [f64(1.0), 2.0, 3.0])!
 	gaussian_filter(array, 0.0, .nearest) or {
 		return
 	}
 	assert false, 'expected zero sigma to be rejected'
+}
+
+fn test_ndimage_rejects_non_finite_sigma() {
+	array := NDArray.new([3], [f64(1.0), 2.0, 3.0])!
+	gaussian_filter(array, math.inf(1), .nearest) or {
+		return
+	}
+	assert false, 'expected infinite sigma to be rejected'
+}
+
+fn test_ndimage_rejects_even_window() {
+	array := NDArray.new([3], [f64(1.0), 2.0, 3.0])!
 	median_filter(array, 2, .nearest) or {
 		return
 	}
 	assert false, 'expected an even window to be rejected'
+}
+
+fn test_ndimage_rejects_invalid_axis() {
+	array := NDArray.new([3], [f64(1.0), 2.0, 3.0])!
 	sobel_filter(array, 1, .nearest) or {
 		return
 	}
 	assert false, 'expected an invalid axis to be rejected'
+}
+
+fn test_ndarray_value_rejects_wrong_coordinate_rank() {
+	array := NDArray.new([2, 3], [f64(1.0), 2.0, 3.0, 4.0, 5.0, 6.0])!
+	array.value([1]) or {
+		return
+	}
+	assert false, 'expected a short coordinate list to be rejected'
+	array.value([1, 1, 1]) or {
+		return
+	}
+	assert false, 'expected a long coordinate list to be rejected'
+}
+
+fn test_median_filter_rejects_non_finite_input() {
+	// Direct literals bypass NDArray.new, so each filter validates its input.
+	array := NDArray{ data: [f64(1.0), math.nan(), 3.0], shape: [3] }
+	median_filter(array, 3, .nearest) or {
+		return
+	}
+	assert false, 'expected a non-finite input to be rejected before sorting'
+}
+
+fn test_binary_erosion_rejects_non_finite_input() {
+	array := NDArray{ data: [f64(1.0), math.inf(1), 3.0], shape: [3] }
+	binary_erosion(array, 3, .nearest) or {
+		return
+	}
+	assert false, 'expected a non-finite input to be rejected before thresholding'
+}
+
+fn test_gaussian_filter_rejects_non_finite_input() {
+	array := NDArray{ data: [f64(1.0), math.nan(), 3.0], shape: [3] }
+	gaussian_filter(array, 1.0, .nearest) or {
+		return
+	}
+	assert false, 'expected a non-finite input to be rejected'
+}
+
+fn test_label_rejects_non_finite_input() {
+	array := NDArray{ data: [f64(1.0), math.nan(), 3.0], shape: [3] }
+	label(array) or {
+		return
+	}
+	assert false, 'expected a non-finite input to be rejected'
 }
