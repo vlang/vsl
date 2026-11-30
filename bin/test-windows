@@ -46,6 +46,7 @@ portable_packages=(
 )
 
 excluded_test_dirs=(
+	'vsl/cuda|requires CUDA and an NVIDIA device'
 	'vsl/cuda/compute|requires CUDA and an NVIDIA device'
 	'vsl/cuda/examples|requires CUDA and an NVIDIA device'
 	'vsl/inout/h5|requires the optional HDF5 library'
