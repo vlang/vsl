@@ -53,8 +53,6 @@ pub fn vector_dot[T Numeric](u []T, v []T) T {
 	}
 }
 
-// vector_sum_accurate uses Neumaier compensation for finite reductions and
-// preserves ordinary IEEE results if an input or intermediate is non-finite.
 fn vector_sum_naive_f64(u []f64) f64 {
 	mut sum := 0.0
 	for value in u {
@@ -63,6 +61,8 @@ fn vector_sum_naive_f64(u []f64) f64 {
 	return sum
 }
 
+// vector_sum_accurate uses Neumaier compensation for finite reductions and
+// preserves ordinary IEEE results if an input or intermediate is non-finite.
 pub fn vector_sum_accurate(u []f64) f64 {
 	mut sum := 0.0
 	mut correction := 0.0
@@ -88,9 +88,6 @@ pub fn vector_sum_accurate(u []f64) f64 {
 	return if math.is_finite(result) { result } else { vector_sum_naive_f64(u) }
 }
 
-// vector_dot_accurate computes an f64 dot product with compensated accumulation.
-// The inputs must have the same length. This prioritizes accuracy over BLAS
-// throughput and preserves ordinary IEEE results for non-finite intermediates.
 fn vector_dot_naive_f64(u []f64, v []f64) f64 {
 	mut sum := 0.0
 	for i, left in u {
@@ -99,6 +96,9 @@ fn vector_dot_naive_f64(u []f64, v []f64) f64 {
 	return sum
 }
 
+// vector_dot_accurate computes an f64 dot product with compensated accumulation.
+// The inputs must have the same length. This prioritizes accuracy over BLAS
+// throughput and preserves ordinary IEEE results for non-finite intermediates.
 pub fn vector_dot_accurate(u []f64, v []f64) !f64 {
 	if u.len != v.len {
 		return error('vector_dot_accurate requires vectors with the same length')
@@ -144,9 +144,6 @@ pub fn vector_dot_accurate(u []f64, v []f64) !f64 {
 	return if math.is_finite(result) { result } else { vector_dot_naive_f64(u, v) }
 }
 
-// vector_sum_accurate_f32 improves f32 summation with an f64 Neumaier accumulator.
-// It falls back to ordinary f32 accumulation when an IEEE non-finite
-// intermediate would otherwise be hidden by the wider accumulator.
 fn vector_sum_naive_f32(values []f32) f32 {
 	mut sum := f32(0)
 	for value in values {
@@ -155,6 +152,9 @@ fn vector_sum_naive_f32(values []f32) f32 {
 	return sum
 }
 
+// vector_sum_accurate_f32 improves f32 summation with an f64 Neumaier accumulator.
+// It falls back to ordinary f32 accumulation when an IEEE non-finite
+// intermediate would otherwise be hidden by the wider accumulator.
 pub fn vector_sum_accurate_f32(values []f32) f32 {
 	mut sum := f64(0)
 	mut correction := f64(0)
@@ -186,11 +186,6 @@ pub fn vector_sum_accurate_f32(values []f32) f32 {
 	}
 }
 
-// vector_dot_accurate_f32 improves f32 dot products using exact f64 products
-// of the f32 inputs and compensated f64 accumulation. It does not promise
-// correctly rounded results for arbitrary vector lengths. The inputs must
-// have equal lengths. It falls back to ordinary f32 accumulation when a
-// non-finite f32 intermediate occurs.
 fn vector_dot_naive_f32(u []f32, v []f32) f32 {
 	mut sum := f32(0)
 	for i, left in u {
@@ -199,6 +194,11 @@ fn vector_dot_naive_f32(u []f32, v []f32) f32 {
 	return sum
 }
 
+// vector_dot_accurate_f32 improves f32 dot products using exact f64 products
+// of the f32 inputs and compensated f64 accumulation. It does not promise
+// correctly rounded results for arbitrary vector lengths. The inputs must
+// have equal lengths. It falls back to ordinary f32 accumulation when a
+// non-finite f32 intermediate occurs.
 pub fn vector_dot_accurate_f32(u []f32, v []f32) !f32 {
 	if u.len != v.len {
 		return error('vector_dot_accurate_f32 requires vectors with the same length')
@@ -399,15 +399,15 @@ pub fn matrix_vector_mul_add(alpha f64, a &Matrix[f64], u []f64) []f64 {
 	return v
 }
 
-// matrix_matrix_mul returns the matrix multiplication (scaled)
-//
-//  c := alpha⋅a⋅b    ⇒    cij := alpha * aik * bkj
-//
-// matrix_matrix_mul_f32 performs a row-major single-precision matrix product.
+// matrix_matrix_mul_f32 performs a row-major single-precision matrix product
+// c := alpha * a * b, where a is m x k, b is k x n and c is m x n.
 pub fn matrix_matrix_mul_f32(mut c []f32, m int, n int, k int, alpha f32, a []f32, b []f32) {
 	blas.sgemm(.no_trans, .no_trans, m, n, k, alpha, a, k, b, n, 0, mut c, n)
 }
 
+// matrix_matrix_mul returns the matrix multiplication (scaled)
+//
+//  c := alpha⋅a⋅b    ⇒    cij := alpha * aik * bkj
 pub fn matrix_matrix_mul(mut c Matrix[f64], alpha f64, a &Matrix[f64], b &Matrix[f64]) {
 	if c.m < 6 && c.n < 6 && a.n < 30 {
 		for i in 0 .. c.m {

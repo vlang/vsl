@@ -1,33 +1,24 @@
-<!--
+## Linked Issue
+<!-- Required by Danger.js: link the discussed issue (Closes #123 or Refs #123). -->
+Closes #
 
-Please title your PR as follows: `time: fix foo bar`. 
-Always start with the thing you are fixing, then describe the fix.
-Don't use past tense (e.g. "fixed foo bar").
+## Summary
+<!-- Describe what this PR changes and why; link ROADMAP.md / Project #8 context. -->
 
-Explain what your PR does and why.
+## Architecture & Module Placement
+- [ ] This change fits into canonical existing modules documented in `AGENTS.md` and
+  `docs/ARCHITECTURE.md` (no unnecessary new top-level directories or submodules).
+- [ ] Tensors, autograd, and neural-network code belong in `vlang/vtl`, not here.
+- [ ] Paired `_d_*` / `_notd_*` stubs remain synchronized (if touching conditional backend code).
+- [ ] Row-major public API and column-major backend conversions are preserved (if touching
+  `blas/`, `compute/`, or GPU backends).
 
-If you are adding a new function, please document it and add tests:
-
-```
-// foo does foo and bar
-fn foo() {
-
-// file_test.v
-fn test_foo() {
-    assert foo() == ...
-    ...
-}
-```
-
-If you are fixing a bug, please add a test that covers it.
-
-Before submitting a PR, please:
-  - run the tests with `./bin/test`
-
-I try to process PRs as soon as possible. They should be handled within 24 hours.
-
-Applying labels to PRs is not needed.
-
-Thanks a lot for your contribution!
-
-->
+## Verification Checklist
+- [ ] `v fmt -verify` passes on changed `.v` files
+- [ ] `python3 tools/audit_public_docs.py --summary` reports `missing_public_docs=0`
+- [ ] Targeted `v test` for touched packages passes locally (no chained `or { return }` blocks in
+  one `fn test_*`)
+- [ ] New test directories are registered in `bin/test-windows` (`./bin/test-windows --check`)
+- [ ] `v check-md -hide-warnings` passes on modified Markdown files
+- [ ] Benchmark evidence attached for performance-sensitive changes (command, hardware, flags,
+  before/after)
