@@ -126,11 +126,14 @@ fn test_ndimage_rejects_overflowing_shape() {
 	assert false, 'expected an overflowing shape to be rejected'
 }
 
-fn test_ndimage_rejects_non_finite_values() {
+fn test_ndimage_rejects_nan_values() {
 	NDArray.new([3], [f64(1.0), math.nan(), 3.0]) or {
 		return
 	}
 	assert false, 'expected NaN values to be rejected'
+}
+
+fn test_ndimage_rejects_infinite_values() {
 	NDArray.new([3], [f64(1.0), math.inf(1), 3.0]) or {
 		return
 	}
@@ -169,12 +172,16 @@ fn test_ndimage_rejects_invalid_axis() {
 	assert false, 'expected an invalid axis to be rejected'
 }
 
-fn test_ndarray_value_rejects_wrong_coordinate_rank() {
+fn test_ndarray_value_rejects_short_coordinate_list() {
 	array := NDArray.new([2, 3], [f64(1.0), 2.0, 3.0, 4.0, 5.0, 6.0])!
 	array.value([1]) or {
 		return
 	}
 	assert false, 'expected a short coordinate list to be rejected'
+}
+
+fn test_ndarray_value_rejects_long_coordinate_list() {
+	array := NDArray.new([2, 3], [f64(1.0), 2.0, 3.0, 4.0, 5.0, 6.0])!
 	array.value([1, 1, 1]) or {
 		return
 	}

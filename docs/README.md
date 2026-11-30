@@ -82,6 +82,12 @@ Creating plots and charts:
 - [Interpolation](quaternions/03-interpolation.md)
 - [Visualization](quaternions/04-visualization.md)
 
+### Migrations
+
+- [Migration guides overview](migrations/README.md)
+- [From scikit-learn](migrations/scikit-learn.md)
+- [From GSL](migrations/gsl.md)
+
 ### Machine Learning
 ML algorithms and data processing:
 - [Data Preparation](machine-learning/01-data-preparation.md)
