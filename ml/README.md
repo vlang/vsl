@@ -256,3 +256,45 @@ println(artifact.predict([2.0])!)
 ```
 
 See the [persistence example](../examples/ml_artifact/README.md).
+
+## Regression trees
+
+`DecisionTreeRegressor` adds a CART-style regression tree to the linear, Ridge,
+Lasso, ElasticNet, and neighbor regressors. Splits minimize squared error;
+candidates are feature midpoints scanned in ascending order, so ties are
+resolved deterministically. `max_depth` limits tree growth and
+`min_samples_leaf` prevents tiny leaves; `min_split_gain` can suppress splits
+with negligible improvement.
+
+```v
+import vsl.ml
+
+mut model := ml.DecisionTreeRegressor.new(4, 1, 0.0)!
+model.fit([[f64(1.0)], [2.0], [3.0], [4.0]], [f64(0.0), 0.0, 10.0, 10.0])!
+println(model.predict([f64(3.5)])!)
+```
+
+`fit` requires finite rectangular data and a matching finite target. `predict`
+and `predict_many` validate feature counts and reject non-finite inputs;
+`predict_many` also rejects an unfitted model for an empty batch.
+SVR and boosting regressors remain open in #517.
+
+### How this relates to `DecisionTree` and `RandomForest`
+
+`vsl.ml` keeps two tree APIs with an intentional boundary:
+
+- `DecisionTree` is an observer of `Data[f64]`: it retrains when the data
+  changes, uses setters for its limits, and can split with gini, entropy, or
+  `CriterionType.mse`. `RandomForest` ensembles these observer trees with
+  bootstrap sampling and a per-split feature limit.
+- `DecisionTreeRegressor` is a plain numeric-matrix model with the standalone
+  `fit`/`predict` `!`-Result convention used by `KNNRegressor` and `LinReg`.
+  It always minimizes squared error, validates every input explicitly, and
+  does not observe mutable data.
+
+They therefore do not share node or splitting internals: merging them would
+couple an observer/panic-based API to an explicit-error API and change both.
+For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
+deterministic tree on plain matrices, use `DecisionTreeRegressor`.
+
+See the [regression tree example](../examples/ml_regression_tree/README.md).
