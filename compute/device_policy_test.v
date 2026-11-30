@@ -51,6 +51,60 @@ fn test_device_policy_rejects_invalid_configuration() {
 	assert false, 'expected an out-of-range device to be rejected'
 }
 
+fn test_direct_literal_zero_device_count_is_rejected() {
+	// Bypass new_device_policy on purpose: a direct public literal must not
+	// reach `work_index % cfg.device_count` and panic.
+	cfg := DevicePolicyConfig{
+		policy:       .round_robin
+		device_count: 0
+		device:       0
+	}
+	cfg.validate() or {
+		return
+	}
+	assert false, 'expected a zero device_count literal to be rejected'
+	cfg.assignments(3) or {
+		return
+	}
+	assert false, 'expected assignments to reject a zero device_count literal'
+	ctx := new_context(.cpu)
+	dispatch(ctx, cfg, 3, fn (_ int, _ int) ![]f64 {
+		return [f64(0.0)]
+	}) or {
+		return
+	}
+	assert false, 'expected dispatch to reject a zero device_count literal'
+}
+
+fn test_direct_literal_out_of_range_device_is_rejected() {
+	cfg := DevicePolicyConfig{
+		policy:       .single
+		device_count: 2
+		device:       5
+	}
+	cfg.validate() or {
+		return
+	}
+	assert false, 'expected an out-of-range device literal to be rejected'
+	cfg.assignments(3) or {
+		return
+	}
+	assert false, 'expected assignments to reject an out-of-range device literal'
+	cfg.device_for(0, 3) or {
+		return
+	}
+	assert false, 'expected device_for to reject an out-of-range device literal'
+}
+
+fn test_direct_literal_valid_config_still_works() {
+	cfg := DevicePolicyConfig{
+		policy:       .round_robin
+		device_count: 3
+		device:       0
+	}
+	assert cfg.assignments(6)! == [0, 1, 2, 0, 1, 2]
+}
+
 fn test_device_capability_query() {
 	cpu := new_cpu_backend()
 	capability := device_capability(cpu.name(), 1) or {

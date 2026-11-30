@@ -10,6 +10,9 @@ pub enum DevicePolicy {
 	blocked
 }
 
+// DevicePolicyConfig describes how work items map to configured devices.
+// Use new_device_policy to build validated configs; direct literals are
+// validated by the public policy methods before any work is scheduled.
 @[params]
 pub struct DevicePolicyConfig {
 pub:
@@ -18,15 +21,25 @@ pub:
 	device       int
 }
 
-// new_device_policy validates an explicit device policy.
-pub fn new_device_policy(policy DevicePolicy, device_count int, device int) !DevicePolicyConfig {
-	if device_count < 1 {
+// validate checks the invariants of a DevicePolicyConfig. It is called by every
+// public policy method, so a config built directly from a literal cannot bypass
+// the checks performed by new_device_policy.
+pub fn (cfg DevicePolicyConfig) validate() ! {
+	if cfg.device_count < 1 {
 		return errors.error('device policy requires at least one device', .einval)
 	}
-	if device < 0 || device >= device_count {
+	if cfg.device < 0 || cfg.device >= cfg.device_count {
 		return errors.error('selected device is outside the configured device set', .einval)
 	}
-	return DevicePolicyConfig{policy, device_count, device}
+}
+
+// new_device_policy validates an explicit device policy.
+pub fn new_device_policy(policy DevicePolicy, device_count int, device int) !DevicePolicyConfig {
+	cfg := DevicePolicyConfig{policy, device_count, device}
+	cfg.validate() or {
+		return err
+	}
+	return cfg
 }
 
 // partition_range splits [0, total) into `parts` contiguous ranges. Earlier
@@ -60,6 +73,9 @@ pub fn partition_range(total int, parts int) ![][]int {
 
 // device_for maps one work item to a configured device.
 pub fn (cfg DevicePolicyConfig) device_for(work_index int, total int) !int {
+	cfg.validate() or {
+		return err
+	}
 	if work_index < 0 || work_index >= total {
 		return errors.error('work index is outside the workload', .einval)
 	}
@@ -88,6 +104,9 @@ pub fn (cfg DevicePolicyConfig) device_for(work_index int, total int) !int {
 
 // assignments returns the device index for every work item, preserving order.
 pub fn (cfg DevicePolicyConfig) assignments(total int) ![]int {
+	cfg.validate() or {
+		return err
+	}
 	if total < 0 {
 		return errors.error('workload size must be non-negative', .einval)
 	}
@@ -109,6 +128,7 @@ pub:
 	supports_multi bool
 }
 
+// device_capability reports the device capacity advertised by a backend name.
 pub fn device_capability(backend_name string, device_count int) !DeviceCapability {
 	if device_count < 1 {
 		return errors.error('capability query requires at least one device', .einval)
