@@ -4,12 +4,15 @@ import math
 
 // SparseCholesky is a reusable lower-triangular Cholesky factor of a sparse
 // symmetric positive-definite f64 CSR matrix. It stores only nonzero entries
-// and supports repeated solves against different right-hand sides.
+// and supports repeated solves against different right-hand sides. `rows`
+// holds the nonzeros of L by row; `columns` holds the same nonzeros indexed by
+// column so backward substitution can visit only nonzeros.
 pub struct SparseCholesky {
 pub:
 	size int
 mut:
-	rows []map[int]f64
+	rows    []map[int]f64
+	columns []map[int]f64
 }
 
 fn sparse_cholesky_values(a &CSRMatrix[f64]) ![]map[int]f64 {
@@ -38,6 +41,9 @@ fn sparse_cholesky_values(a &CSRMatrix[f64]) ![]map[int]f64 {
 				return error('sparse Cholesky requires finite matrix values')
 			}
 			rows[row][column] += value
+			if !math.is_finite(rows[row][column]) {
+				return error('sparse Cholesky duplicate entries produced a non-finite value')
+			}
 		}
 	}
 	// Symmetry is part of the contract: do not silently factor a lower triangle
@@ -54,6 +60,32 @@ fn sparse_cholesky_values(a &CSRMatrix[f64]) ![]map[int]f64 {
 	return rows
 }
 
+fn sparse_intersection_product(left map[int]f64, right map[int]f64, limit int) f64 {
+	mut total := 0.0
+	if left.len <= right.len {
+		for k, value in left {
+			if k >= limit {
+				continue
+			}
+			coefficient := right[k] or { 0.0 }
+			if coefficient != 0.0 {
+				total += value * coefficient
+			}
+		}
+	} else {
+		for k, coefficient in right {
+			if k >= limit {
+				continue
+			}
+			value := left[k] or { 0.0 }
+			if value != 0.0 {
+				total += value * coefficient
+			}
+		}
+	}
+	return total
+}
+
 // factorize_cholesky computes L such that A = L * L^T for a symmetric
 // positive-definite CSR matrix. Non-positive pivots and non-finite eliminations
 // are reported as errors.
@@ -63,45 +95,71 @@ pub fn (a &CSRMatrix[f64]) factorize_cholesky() !&SparseCholesky {
 	}
 	n := a.m
 	mut lower := []map[int]f64{len: n}
+	mut columns := []map[int]f64{len: n}
 	for i in 0 .. n {
 		lower[i] = map[int]f64{}
+		columns[i] = map[int]f64{}
 	}
 	for i in 0 .. n {
-		for j in 0 .. i + 1 {
+		// Visit candidate columns in increasing order. Only a stored L[i][j]
+		// can extend the fill path to the nonzeros of row j, so candidates are
+		// added lazily and no (i, j) pair without a possible fill is examined.
+		mut candidates := map[int]bool{}
+		for column in values[i].keys() {
+			if column <= i {
+				candidates[column] = true
+			}
+		}
+		candidates[i] = true
+		mut pending := candidates.keys()
+		pending.sort()
+		mut next := 0
+		for next < pending.len {
+			j := pending[next]
+			next++
 			mut total := values[i][j] or { 0.0 }
-			for k, _ in lower[j] {
-				if k >= j {
-					continue
-				}
-				value_i := lower[i][k] or { 0.0 }
-				if value_i != 0.0 {
-					total -= value_i * lower[j][k]
-				}
+			if j > 0 && lower[i].len > 0 && lower[j].len > 0 {
+				total -= sparse_intersection_product(lower[i], lower[j], j)
 			}
 			if i == j {
 				if total <= 0.0 || !math.is_finite(total) {
 					return error('sparse Cholesky found a non-positive or non-finite pivot at ${i}')
 				}
 				lower[i][i] = math.sqrt(total)
-			} else {
-				diagonal := lower[j][j] or {
-					return error('sparse Cholesky is missing a diagonal factor')
+				continue
+			}
+			diagonal := lower[j][j] or {
+				return error('sparse Cholesky is missing a diagonal factor')
+			}
+			entry := total / diagonal
+			if !math.is_finite(entry) {
+				return error('sparse Cholesky produced a non-finite factor')
+			}
+			if entry == 0.0 {
+				continue
+			}
+			lower[i][j] = entry
+			columns[j][i] = entry
+			for filled in lower[j].keys() {
+				if filled < j && !candidates[filled] {
+					candidates[filled] = true
+					pending << filled
 				}
-				entry := total / diagonal
-				if !math.is_finite(entry) {
-					return error('sparse Cholesky produced a non-finite factor')
-				}
-				if entry != 0.0 {
-					lower[i][j] = entry
+			}
+			if pending.len > next {
+				mut tail := pending[next..].clone()
+				tail.sort()
+				for offset, column in tail {
+					pending[next + offset] = column
 				}
 			}
 		}
 	}
-	return &SparseCholesky{ size: n, rows: lower }
+	return &SparseCholesky{ size: n, rows: lower, columns: columns }
 }
 
 fn sparse_cholesky_check(factor &SparseCholesky, b []f64) ! {
-	if factor.size < 0 || factor.rows.len != factor.size {
+	if factor.size < 0 || factor.rows.len != factor.size || factor.columns.len != factor.size {
 		return error('sparse Cholesky factor is malformed')
 	}
 	if b.len != factor.size {
@@ -115,6 +173,7 @@ fn sparse_cholesky_check(factor &SparseCholesky, b []f64) ! {
 }
 
 // solve performs forward and backward substitution for one right-hand side.
+// Both substitutions visit only the stored nonzeros of the factor.
 pub fn (factor &SparseCholesky) solve(b []f64) ![]f64 {
 	sparse_cholesky_check(factor, b) or {
 		return err
@@ -133,20 +192,26 @@ pub fn (factor &SparseCholesky) solve(b []f64) ![]f64 {
 			return error('sparse Cholesky factor is missing a diagonal entry')
 		}
 		intermediate[i] = total / diagonal
+		if !math.is_finite(intermediate[i]) {
+			return error('sparse Cholesky forward substitution produced a non-finite value')
+		}
 	}
 	mut solution := []f64{len: n}
 	for i := n - 1; i >= 0; i-- {
 		mut total := intermediate[i]
-		for row in i + 1 .. n {
-			value := factor.rows[row][i] or { 0.0 }
-			if value != 0.0 {
-				total -= value * solution[row]
-			}
+		for row, value in factor.columns[i] {
+			total -= value * solution[row]
+		}
+		if !math.is_finite(total) {
+			return error('sparse Cholesky backward substitution produced a non-finite value')
 		}
 		diagonal := factor.rows[i][i] or {
 			return error('sparse Cholesky factor is missing a diagonal entry')
 		}
 		solution[i] = total / diagonal
+		if !math.is_finite(solution[i]) {
+			return error('sparse Cholesky backward substitution produced a non-finite value')
+		}
 	}
 	return solution
 }
