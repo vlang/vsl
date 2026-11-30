@@ -231,7 +231,36 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 <span class="token keyword">assert</span> result<span class="token punctuation">.</span>sampled_times <span class="token operator">==</span> <span class="token punctuation">[</span><span class="token number">0.25</span><span class="token punctuation">,</span> <span class="token number">0.75</span><span class="token punctuation">]</span>
 <span class="token keyword">assert</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">abs</span><span class="token punctuation">(</span>result<span class="token punctuation">.</span>sampled_states<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">-</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">exp</span><span class="token punctuation">(</span><span class="token number">0.25</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token operator">&lt;</span> <span class="token number">1e-4</span></code></pre>
 <p>The result includes the last accepted state, scaled local error norm, function evaluation count, accepted/rejected step counts, and a termination status. Requested-time interpolation is opt-in and does not retain a full trajectory. The optional <code>RK23Params.event_function</code> detects the first exact zero at an accepted-step boundary or sign change across an accepted step. The solver stops at that event with status <code>.event_detected</code>; it localizes the root by bisection using the step's cubic Hermite interpolation, up to exact zero or the adjacent representable times. An event already equal to zero at <code>t_start</code> stops immediately. Roots that only touch zero without changing sign are not detected, and multiple crossings within one accepted step may be missed. Rejected steps do not invoke the event callback. Event callback evaluations share the configured evaluation budget with derivative evaluations and are reported separately as <code>n_event_calls</code>; <code>n_calls</code> remains the derivative callback count. Non-finite event values stop with <code>.non_finite_event_value</code>. Requested output samples are returned only through the localized event time.</p>
-<p>This ODE slice does not provide stiff methods, multiple/directional events, or event handling for roots that do not change sign.</p>
+<h2 id="stiff-systems">Stiff systems</h2>
+<p><code>solve_implicit_euler</code> integrates the same first-order systems with an adaptive A-stable implicit Euler method. Each step solves the implicit equation with Newton iteration using a finite-difference Jacobian and a small pivoted linear solve; Richardson step doubling supplies the error estimate and step-size control. It accepts forward and backward integration and reports convergence, Newton, evaluation, and step-limit statuses.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">math</span>
+<span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">ode</span>
+
+<span class="token keyword">fn</span> <span class="token function">stiff_system</span><span class="token punctuation">(</span>t <span class="token builtin">f64</span><span class="token punctuation">,</span> state <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> _ <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> <span class="token punctuation">[</span><span class="token operator">-</span><span class="token number">1000.0</span> <span class="token operator">*</span> <span class="token punctuation">(</span>state<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">-</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">cos</span><span class="token punctuation">(</span>t<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token operator">-</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">sin</span><span class="token punctuation">(</span>t<span class="token punctuation">)</span><span class="token punctuation">]</span>
+<span class="token punctuation">}</span>
+
+result <span class="token operator">:=</span> <span class="token module_">ode</span><span class="token punctuation">.</span><span class="token function">solve_implicit_euler</span><span class="token punctuation">(</span>stiff_system<span class="token punctuation">,</span> <span class="token module_">ode</span><span class="token punctuation">.</span><span class="token type_name">ImplicitEulerParams</span><span class="token punctuation">{</span>
+    t_start<span class="token punctuation">:</span>       <span class="token number">0.0</span>
+    t_end<span class="token punctuation">:</span>         <span class="token number">1.0</span>
+    initial_state<span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">0.0</span><span class="token punctuation">)</span><span class="token punctuation">]</span>
+    initial_step<span class="token punctuation">:</span>  <span class="token number">0.1</span>
+    max_step<span class="token punctuation">:</span>      <span class="token number">1.0</span>
+    abs_tol<span class="token punctuation">:</span>       <span class="token number">1e-6</span>
+    rel_tol<span class="token punctuation">:</span>       <span class="token number">1e-4</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token keyword">assert</span> result<span class="token punctuation">.</span>status <span class="token operator">==</span> <span class="token enum_value">.</span><span class="token enum_value">converged</span>
+<span class="token keyword">assert</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">abs</span><span class="token punctuation">(</span>result<span class="token punctuation">.</span>state<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">-</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">cos</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token operator">&lt;</span> <span class="token number">1e-3</span></code></pre>
+<p>Implicit Euler is first order: it is stable on stiff problems but needs smaller steps than RK23 to reach the same accuracy on non-stiff ones. It does not currently support requested output times or event functions.</p>
+<p>This ODE slice does not provide multiple/directional events, event handling for roots that do not change sign, general dense output, or higher-order implicit methods. See the <a href="https://github.com/vlang/vsl/blob/master/examples/ode_stiff/README.md">stiff ODE example</a>.</p>
+
+</section>
+
+		<section id="solve_implicit_euler" class="doc-node">
+			<div class="title"><h2>fn solve_implicit_euler <a href="#solve_implicit_euler">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/implicit_euler.v#L231"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">solve_implicit_euler</span><span class="token punctuation">(</span>f <span class="token type_name">ODEFunction</span><span class="token punctuation">,</span> params <span class="token type_name">ImplicitEulerParams</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ImplicitEulerResult</span></code></pre>
+<p>solve_implicit_euler integrates y' = f(t, y) using adaptive implicit Euler with step doubling. It is A-stable and suitable for stiff systems, where RK23 would be forced to take very small steps.</p>
 
 </section>
 
@@ -240,6 +269,14 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">solve_rk23</span><span class="token punctuation">(</span>f <span class="token type_name">ODEFunction</span><span class="token punctuation">,</span> params <span class="token type_name">RK23Params</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">RK23Result</span></code></pre>
 <p>solve_rk23 integrates y'=f(t,y) from t_start to t_end using adaptive Bogacki-Shampine 3(2) steps. It is intended for non-stiff systems.</p>
+
+</section>
+
+		<section id="ImplicitEulerStatus.from" class="doc-node">
+			<div class="title"><h2>fn ImplicitEulerStatus.from <a href="#ImplicitEulerStatus.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/implicit_euler.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">ImplicitEulerStatus</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ImplicitEulerStatus</span></code></pre>
+<p>from returns the <code>ImplicitEulerStatus</code> value of an integer or of a field name, or an error if there is none.</p>
 
 </section>
 
@@ -267,6 +304,23 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 
 </section>
 
+		<section id="ImplicitEulerStatus" class="doc-node">
+			<div class="title"><h2>enum ImplicitEulerStatus <a href="#ImplicitEulerStatus">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/implicit_euler.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">ImplicitEulerStatus</span> <span class="token punctuation">{</span>
+	converged
+	max_steps
+	max_evaluations
+	newton_failed
+	non_finite_function_value
+	invalid_function_output
+	non_finite_estimate
+	precision_limit
+<span class="token punctuation">}</span></code></pre>
+<p>ImplicitEulerStatus reports why the stiff integrator stopped.</p>
+
+</section>
+
 		<section id="RK23Status" class="doc-node">
 			<div class="title"><h2>enum RK23Status <a href="#RK23Status">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/rk23.v#L12"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -282,6 +336,48 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 	non_finite_event_value
 <span class="token punctuation">}</span></code></pre>
 <p>RK23Status reports why the adaptive integrator stopped.</p>
+
+</section>
+
+		<section id="ImplicitEulerParams" class="doc-node">
+			<div class="title"><h2>struct ImplicitEulerParams <a href="#ImplicitEulerParams">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/implicit_euler.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[params]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ImplicitEulerParams</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	t_start         <span class="token builtin">f64</span>
+	t_end           <span class="token builtin">f64</span>
+	initial_state   <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span> <span class="token attribute">@[</span><span class="token attribute">required</span><span class="token attribute">]</span>
+	function_params <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	initial_step    <span class="token builtin">f64</span>
+	max_step        <span class="token builtin">f64</span>
+	abs_tol         <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-9</span>
+	rel_tol         <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-6</span>
+	max_steps       <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">100000</span>
+	max_evals       <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">400000</span>
+	newton_max_iter <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">20</span>
+	newton_tol      <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-10</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ImplicitEulerParams configures an adaptive implicit-Euler solve. The method is A-stable and intended for stiff systems; it is first order, so it needs smaller steps than RK23 for the same accuracy on non-stiff problems.</p>
+
+</section>
+
+		<section id="ImplicitEulerResult" class="doc-node">
+			<div class="title"><h2>struct ImplicitEulerResult <a href="#ImplicitEulerResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ode/implicit_euler.v#L38"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ImplicitEulerResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	t          <span class="token builtin">f64</span>
+	state      <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	error_norm <span class="token builtin">f64</span>
+	n_calls    <span class="token builtin">int</span>
+	n_newton   <span class="token builtin">int</span>
+	n_steps    <span class="token builtin">int</span>
+	n_accepted <span class="token builtin">int</span>
+	n_rejected <span class="token builtin">int</span>
+	status     <span class="token type_name">ImplicitEulerStatus</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ImplicitEulerResult contains the last accepted state and step diagnostics.</p>
 
 </section>
 
@@ -330,10 +426,16 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:36:15</div>
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 04:04:16</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_ode">README</a></li>
+<li class="open"><a href="#solve_implicit_euler">fn solve_implicit_euler</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#solve_rk23">fn solve_rk23</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ImplicitEulerStatus.from">fn ImplicitEulerStatus.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#RK23Status.from">fn RK23Status.from</a>        <ul>
@@ -345,7 +447,16 @@ result <span class="token operator">:=</span> <span class="token module_">ode</s
 <li class="open"><a href="#ODEFunction">type ODEFunction</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#ImplicitEulerStatus">enum ImplicitEulerStatus</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#RK23Status">enum RK23Status</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ImplicitEulerParams">struct ImplicitEulerParams</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ImplicitEulerResult">struct ImplicitEulerResult</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#RK23Params">struct RK23Params</a>        <ul>

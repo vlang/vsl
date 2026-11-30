@@ -225,12 +225,60 @@ sample <span class="token operator">:=</span> <span class="token punctuation">[<
 finite_summary <span class="token operator">:=</span> <span class="token module_">stats</span><span class="token punctuation">.</span><span class="token function">summarize_with_policy</span><span class="token punctuation">(</span>sample<span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token enum_value">.</span><span class="token enum_value">omit</span><span class="token punctuation">)</span><span class="token operator">!</span>
 propagated_median <span class="token operator">:=</span> <span class="token module_">stats</span><span class="token punctuation">.</span><span class="token function">quantile_with_policy</span><span class="token punctuation">(</span>sample<span class="token punctuation">,</span> <span class="token number">0.5</span><span class="token punctuation">,</span> <span class="token enum_value">.</span><span class="token enum_value">propagate</span><span class="token punctuation">)</span><span class="token operator">!</span>
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'finite count=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>finite_summary<span class="token punctuation">.</span>count<span class="token string_interp">}</span><span class="token string">, propagated median=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>propagated_median<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
-<p>See the runnable <a href="https://github.com/vlang/vsl/blob/master/examples/stats_descriptive/README.md">descriptive statistics example</a> for summaries, quantiles, and automatic histogram bins. Inferential tests and confidence intervals are tracked separately in <a href="https://github.com/vlang/vsl/issues/572">VSL issue #572</a>.</p>
+<p>See the runnable <a href="https://github.com/vlang/vsl/blob/master/examples/stats_descriptive/README.md">descriptive statistics example</a> for summaries, quantiles, and automatic histogram bins.</p>
+<h2 id="inferential-statistics">Inferential statistics</h2>
+<p><code>stats.mean_confidence_interval(sample, confidence)</code> returns a two-sided t-based interval for the population mean. The sample needs at least two finite observations and <code>confidence</code> must lie strictly between 0 and 1.</p>
+<pre><code class="language-v"><span class="token keyword">pub</span> <span class="token keyword">fn</span> <span class="token function">mean_confidence_interval</span><span class="token punctuation">(</span>sample <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> confidence <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ConfidenceInterval</span></code></pre>
+<p><code>stats.t_test_one_sample(sample, mu, alternative)</code>, <code>stats.t_test_paired(before, after, alternative)</code>, and <code>stats.t_test_independent(a, b, equal_var, alternative)</code> return a <code>TTestResult</code> with the statistic, p-value, degrees of freedom, standard error of the difference, and observed difference. <code>Alternative</code> selects <code>.two_sided</code>, <code>.less</code>, or <code>.greater</code>. Independent tests use the pooled-variance Student test when <code>equal_var</code> is true and Welch's test otherwise (the two may have different degrees of freedom).</p>
+<p><code>stats.chi_square_goodness_of_fit(observed, expected)</code> and <code>stats.chi_square_independence(table)</code> return a <code>ChiSquareResult</code> with the statistic, upper-tail p-value, and degrees of freedom. Expected counts must be positive; the contingency table must be rectangular with at least two rows and two columns.</p>
+<p><code>stats.adjust_p_values(pvalues, method)</code> applies either <code>.bonferroni</code> or the <code>.benjamini_hochberg</code> step-up correction. The input p-values must be finite and within <code>[0, 1]</code>; the original slice is not modified.</p>
+<p>All inferential functions reject non-finite observations and degenerate samples with a VSL error rather than returning NaN. The p-values use internal regularized incomplete beta and gamma implementations; no external distribution library is required.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">stats</span>
+
+sample <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">2.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">4.0</span><span class="token punctuation">,</span> <span class="token number">6.0</span><span class="token punctuation">,</span> <span class="token number">8.0</span><span class="token punctuation">,</span> <span class="token number">10.0</span><span class="token punctuation">]</span>
+interval <span class="token operator">:=</span> <span class="token module_">stats</span><span class="token punctuation">.</span><span class="token function">mean_confidence_interval</span><span class="token punctuation">(</span>sample<span class="token punctuation">,</span> <span class="token number">0.95</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'95% CI: [</span><span class="token string_interp">$</span><span class="token string_interp">{</span>interval<span class="token punctuation">.</span>lower<span class="token string_interp">}</span><span class="token string">, </span><span class="token string_interp">$</span><span class="token string_interp">{</span>interval<span class="token punctuation">.</span>upper<span class="token string_interp">}</span><span class="token string">]'</span><span class="token punctuation">)</span>
+
+test <span class="token operator">:=</span> <span class="token module_">stats</span><span class="token punctuation">.</span><span class="token function">t_test_one_sample</span><span class="token punctuation">(</span>sample<span class="token punctuation">,</span> <span class="token number">5.0</span><span class="token punctuation">,</span> <span class="token enum_value">.</span><span class="token enum_value">two_sided</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'t=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>test<span class="token punctuation">.</span>statistic<span class="token string_interp">}</span><span class="token string">, df=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>test<span class="token punctuation">.</span>df<span class="token string_interp">}</span><span class="token string">, p=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>test<span class="token punctuation">.</span>p_value<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<p>See the runnable <a href="https://github.com/vlang/vsl/blob/master/examples/stats_inference/README.md">inferential statistics example</a>.</p>
+
+</section>
+
+		<section id="adjust_p_values" class="doc-node">
+			<div class="title"><h2>fn adjust_p_values <a href="#adjust_p_values">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L591"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">adjust_p_values</span><span class="token punctuation">(</span>pvalues <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> method <span class="token type_name">PAdjustMethod</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>adjust_p_values corrects a slice of p-values for multiple comparisons. Bonferroni multiplies by the number of tests; Benjamini-Hochberg uses the step-up procedure and preserves monotonicity after capping at one.</p>
+
+</section>
+
+		<section id="chi_square_goodness_of_fit" class="doc-node">
+			<div class="title"><h2>fn chi_square_goodness_of_fit <a href="#chi_square_goodness_of_fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L470"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">chi_square_goodness_of_fit</span><span class="token punctuation">(</span>observed <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> expected <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ChiSquareResult</span></code></pre>
+<p>chi_square_goodness_of_fit compares observed counts with expected counts. Expected counts must be positive; degrees of freedom are len(observed) - 1.</p>
+
+</section>
+
+		<section id="chi_square_independence" class="doc-node">
+			<div class="title"><h2>fn chi_square_independence <a href="#chi_square_independence">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L518"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">chi_square_independence</span><span class="token punctuation">(</span>table <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ChiSquareResult</span></code></pre>
+<p>chi_square_independence tests rows against columns of a contingency table. Every expected count must be positive.</p>
+
+</section>
+
+		<section id="mean_confidence_interval" class="doc-node">
+			<div class="title"><h2>fn mean_confidence_interval <a href="#mean_confidence_interval">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L346"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">mean_confidence_interval</span><span class="token punctuation">(</span>sample <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> confidence <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ConfidenceInterval</span></code></pre>
+<p>mean_confidence_interval returns a two-sided t confidence interval for the population mean. confidence must lie strictly between 0 and 1.</p>
 
 </section>
 
 		<section id="percentile" class="doc-node">
-			<div class="title"><h2>fn percentile <a href="#percentile">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L135"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn percentile <a href="#percentile">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L146"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">percentile</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> p <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>percentile returns the requested percentile using linear interpolation. <code>p</code> is expressed on the inclusive range [0, 100].</p>
@@ -238,7 +286,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="percentile_weighted" class="doc-node">
-			<div class="title"><h2>fn percentile_weighted <a href="#percentile_weighted">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L237"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn percentile_weighted <a href="#percentile_weighted">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L248"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">percentile_weighted</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> p <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>percentile_weighted is the 0..100-scale form of quantile_weighted.</p>
@@ -246,7 +294,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="percentile_weighted_with_policy" class="doc-node">
-			<div class="title"><h2>fn percentile_weighted_with_policy <a href="#percentile_weighted_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L242"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn percentile_weighted_with_policy <a href="#percentile_weighted_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L253"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">percentile_weighted_with_policy</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> p <span class="token builtin">f64</span><span class="token punctuation">,</span> policy <span class="token type_name">NonFinitePolicy</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>percentile_weighted_with_policy is the 0..100-scale weighted quantile.</p>
@@ -270,7 +318,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="percentile_with_policy" class="doc-node">
-			<div class="title"><h2>fn percentile_with_policy <a href="#percentile_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L140"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn percentile_with_policy <a href="#percentile_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L151"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">percentile_with_policy</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> p <span class="token builtin">f64</span><span class="token punctuation">,</span> policy <span class="token type_name">NonFinitePolicy</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>percentile_with_policy is the 0..100-scale form of quantile_with_policy.</p>
@@ -278,7 +326,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="quantile" class="doc-node">
-			<div class="title"><h2>fn quantile <a href="#quantile">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L123"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn quantile <a href="#quantile">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L134"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">quantile</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> q <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>quantile returns the requested quantile using linear interpolation between adjacent sorted values (the default Type 7 definition used by NumPy/SciPy).</p>
@@ -286,7 +334,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="quantile_weighted" class="doc-node">
-			<div class="title"><h2>fn quantile_weighted <a href="#quantile_weighted">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L165"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn quantile_weighted <a href="#quantile_weighted">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L176"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">quantile_weighted</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> q <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>quantile_weighted returns NumPy's inverted-CDF weighted quantile. Weights represent non-negative sample mass, and values/weights must have equal lengths. Non-finite samples or weights are rejected.</p>
@@ -294,7 +342,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="quantile_weighted_with_policy" class="doc-node">
-			<div class="title"><h2>fn quantile_weighted_with_policy <a href="#quantile_weighted_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L173"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn quantile_weighted_with_policy <a href="#quantile_weighted_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L184"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">quantile_weighted_with_policy</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> q <span class="token builtin">f64</span><span class="token punctuation">,</span> policy <span class="token type_name">NonFinitePolicy</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>quantile_weighted_with_policy uses NumPy's inverted-CDF weighted quantile. Under omit, any pair with a non-finite value or weight is excluded. Propagate returns NaN when a positive-mass pair contains a non-finite value; invalid weights remain errors because their contribution is undefined.</p>
@@ -318,7 +366,7 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 </section>
 
 		<section id="quantile_with_policy" class="doc-node">
-			<div class="title"><h2>fn quantile_with_policy <a href="#quantile_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L129"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn quantile_with_policy <a href="#quantile_with_policy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L140"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">quantile_with_policy</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> q <span class="token builtin">f64</span><span class="token punctuation">,</span> policy <span class="token type_name">NonFinitePolicy</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>quantile_with_policy returns a linear quantile using the selected non-finite sample policy.</p>
@@ -341,6 +389,38 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 
 </section>
 
+		<section id="t_test_independent" class="doc-node">
+			<div class="title"><h2>fn t_test_independent <a href="#t_test_independent">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L416"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">t_test_independent</span><span class="token punctuation">(</span>a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> equal_var <span class="token builtin">bool</span><span class="token punctuation">,</span> alternative <span class="token type_name">Alternative</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">TTestResult</span></code></pre>
+<p>t_test_independent compares two independent samples. With equal_var true it uses the pooled-variance Student test; otherwise it uses Welch's test.</p>
+
+</section>
+
+		<section id="t_test_one_sample" class="doc-node">
+			<div class="title"><h2>fn t_test_one_sample <a href="#t_test_one_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L371"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">t_test_one_sample</span><span class="token punctuation">(</span>sample <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> mu <span class="token builtin">f64</span><span class="token punctuation">,</span> alternative <span class="token type_name">Alternative</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">TTestResult</span></code></pre>
+<p>t_test_one_sample tests whether the sample mean differs from mu.</p>
+
+</section>
+
+		<section id="t_test_paired" class="doc-node">
+			<div class="title"><h2>fn t_test_paired <a href="#t_test_paired">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L400"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">t_test_paired</span><span class="token punctuation">(</span>before <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> after <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> alternative <span class="token type_name">Alternative</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">TTestResult</span></code></pre>
+<p>t_test_paired tests the mean of after - before against zero. The slices must have equal lengths and contain at least two finite pairs.</p>
+
+</section>
+
+		<section id="Alternative.from" class="doc-node">
+			<div class="title"><h2>fn Alternative.from <a href="#Alternative.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">Alternative</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">Alternative</span></code></pre>
+<p>from returns the <code>Alternative</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
 		<section id="NonFinitePolicy.from" class="doc-node">
 			<div class="title"><h2>fn NonFinitePolicy.from <a href="#NonFinitePolicy.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -349,11 +429,31 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 
 </section>
 
+		<section id="PAdjustMethod.from" class="doc-node">
+			<div class="title"><h2>fn PAdjustMethod.from <a href="#PAdjustMethod.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L14"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">PAdjustMethod</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">PAdjustMethod</span></code></pre>
+<p>from returns the <code>PAdjustMethod</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
 		<section id="QuantileMethod.from" class="doc-node">
 			<div class="title"><h2>fn QuantileMethod.from <a href="#QuantileMethod.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/quantile_methods.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">QuantileMethod</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">QuantileMethod</span></code></pre>
 <p>from returns the <code>QuantileMethod</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="Alternative" class="doc-node">
+			<div class="title"><h2>enum Alternative <a href="#Alternative">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">Alternative</span> <span class="token punctuation">{</span>
+	two_sided
+	less
+	greater
+<span class="token punctuation">}</span></code></pre>
+<p>Alternative selects the alternative hypothesis of a test.</p>
 
 </section>
 
@@ -366,6 +466,17 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 	propagate
 <span class="token punctuation">}</span></code></pre>
 <p>NonFinitePolicy controls how descriptive statistics handle NaN and infinity.</p>
+
+</section>
+
+		<section id="PAdjustMethod" class="doc-node">
+			<div class="title"><h2>enum PAdjustMethod <a href="#PAdjustMethod">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L14"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">PAdjustMethod</span> <span class="token punctuation">{</span>
+	bonferroni
+	benjamini_hochberg
+<span class="token punctuation">}</span></code></pre>
+<p>PAdjustMethod selects the multiple-comparison correction.</p>
 
 </section>
 
@@ -391,6 +502,34 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 
 </section>
 
+		<section id="ChiSquareResult" class="doc-node">
+			<div class="title"><h2>struct ChiSquareResult <a href="#ChiSquareResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ChiSquareResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	statistic <span class="token builtin">f64</span>
+	p_value   <span class="token builtin">f64</span>
+	df        <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ChiSquareResult holds a chi-square statistic, its p-value, and degrees of freedom.</p>
+
+</section>
+
+		<section id="ConfidenceInterval" class="doc-node">
+			<div class="title"><h2>struct ConfidenceInterval <a href="#ConfidenceInterval">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ConfidenceInterval</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	estimate   <span class="token builtin">f64</span>
+	lower      <span class="token builtin">f64</span>
+	upper      <span class="token builtin">f64</span>
+	confidence <span class="token builtin">f64</span>
+	df         <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ConfidenceInterval holds a two-sided estimate and its t-based bounds.</p>
+
+</section>
+
 		<section id="Summary" class="doc-node">
 			<div class="title"><h2>struct Summary <a href="#Summary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/summary.v#L13"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -407,10 +546,37 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 
 </section>
 
+		<section id="TTestResult" class="doc-node">
+			<div class="title"><h2>struct TTestResult <a href="#TTestResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/stats/inference.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">TTestResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	statistic      <span class="token builtin">f64</span>
+	p_value        <span class="token builtin">f64</span>
+	df             <span class="token builtin">f64</span>
+	standard_error <span class="token builtin">f64</span>
+	difference     <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>TTestResult holds a t statistic, its p-value, degrees of freedom, the estimated standard error of the difference, and the observed difference.</p>
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:36:15</div>
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 04:04:16</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_stats">README</a></li>
+<li class="open"><a href="#adjust_p_values">fn adjust_p_values</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#chi_square_goodness_of_fit">fn chi_square_goodness_of_fit</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#chi_square_independence">fn chi_square_independence</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#mean_confidence_interval">fn mean_confidence_interval</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#percentile">fn percentile</a>        <ul>
 </ul>
 </li>
@@ -453,19 +619,49 @@ propagated_median <span class="token operator">:=</span> <span class="token modu
 <li class="open"><a href="#summarize_with_policy">fn summarize_with_policy</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#t_test_independent">fn t_test_independent</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#t_test_one_sample">fn t_test_one_sample</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#t_test_paired">fn t_test_paired</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#Alternative.from">fn Alternative.from</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#NonFinitePolicy.from">fn NonFinitePolicy.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PAdjustMethod.from">fn PAdjustMethod.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#QuantileMethod.from">fn QuantileMethod.from</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#Alternative">enum Alternative</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#NonFinitePolicy">enum NonFinitePolicy</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PAdjustMethod">enum PAdjustMethod</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#QuantileMethod">enum QuantileMethod</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#ChiSquareResult">struct ChiSquareResult</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ConfidenceInterval">struct ConfidenceInterval</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#Summary">struct Summary</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#TTestResult">struct TTestResult</a>        <ul>
 </ul>
 </li>
 </ul></div>

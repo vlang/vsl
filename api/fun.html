@@ -367,6 +367,16 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 <li><code>erf_inv(x)</code> - Inverse error function for <code>[-1, 1]</code>; infinities at endpoints.</li>
 <li><code>erfc_inv(x)</code> - Inverse complementary error function for <code>[0, 2]</code>; infinities at endpoints.</li>
 <li><code>erfcx(x)</code> - Scaled complementary error function; positive tails remain finite for large finite inputs.</li></ul>
+<p><strong>Elliptic integrals and Jacobi functions</strong> (parameter convention <code>m = k^2</code>, all APIs return errors for invalid or singular inputs):</p>
+<ul>
+<li><code>ellipk(m)</code> - Complete elliptic integral of the first kind K(m).</li>
+<li><code>ellipe(m)</code> - Complete elliptic integral of the second kind E(m); <code>ellipe(1) = 1</code>.</li>
+<li><code>ellippi(n, m)</code> - Complete elliptic integral of the third kind Pi(n, m).</li>
+<li><code>ellipf(phi, m)</code> - Incomplete first kind F(phi, m), odd in <code>phi</code>.</li>
+<li><code>ellipe_inc(phi, m)</code> - Incomplete second kind E(phi, m).</li>
+<li><code>ellippi_inc(n, phi, m)</code> - Incomplete third kind Pi(n, phi, m).</li>
+<li><code>ellipj(u, m)</code> - Jacobi <code>sn</code>, <code>cn</code>, <code>dn</code> as <code>JacobiValues</code>, with quarter-period transformations and the <code>m = 0, 1</code> limits.</li></ul>
+<p>Complete K and E use the arithmetic-geometric mean; incomplete integrals use adaptive Simpson with a <code>1e-14</code> target. Amplitudes beyond <code>pi</code> are reduced by whole periods with the matching complete-integral contribution. Values near <code>m = 1</code> converge slowly for the incomplete integrals. <code>ellipj</code> is exact at <code>m = 0</code> via <code>sin</code>/<code>cos</code> and reports an error when <code>|u|</code> is too large for an accurate period reduction instead of returning a silently wrong value. See the <a href="https://github.com/vlang/vsl/blob/master/examples/elliptic_pendulum/README.md">pendulum example</a>.</p>
 <h2 id="references">🔗 References</h2>
 <ul>
 <li>Abramowitz &amp; Stegun: &quot;Handbook of Mathematical Functions&quot;</li>
@@ -639,6 +649,62 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">digamma</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>digamma exposes this operation as part of the public API.</p>
+
+</section>
+
+		<section id="ellipe" class="doc-node">
+			<div class="title"><h2>fn ellipe <a href="#ellipe">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L150"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellipe</span><span class="token punctuation">(</span>m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellipe returns the complete elliptic integral of the second kind E(m).</p>
+
+</section>
+
+		<section id="ellipe_inc" class="doc-node">
+			<div class="title"><h2>fn ellipe_inc <a href="#ellipe_inc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L184"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellipe_inc</span><span class="token punctuation">(</span>phi <span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellipe_inc returns the incomplete elliptic integral of the second kind E(phi, m).</p>
+
+</section>
+
+		<section id="ellipf" class="doc-node">
+			<div class="title"><h2>fn ellipf <a href="#ellipf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L170"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellipf</span><span class="token punctuation">(</span>phi <span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellipf returns the incomplete elliptic integral of the first kind F(phi, m).</p>
+
+</section>
+
+		<section id="ellipj" class="doc-node">
+			<div class="title"><h2>fn ellipj <a href="#ellipj">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L216"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellipj</span><span class="token punctuation">(</span>u <span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">JacobiValues</span></code></pre>
+<p>ellipj returns the Jacobi elliptic functions sn(u), cn(u), and dn(u) for 0 &lt;= m &lt;= 1. It inverts F(phi, m) = |u| mod K and applies the standard quarter-period transformations. At m = 1 the hyperbolic limit is returned.</p>
+
+</section>
+
+		<section id="ellipk" class="doc-node">
+			<div class="title"><h2>fn ellipk <a href="#ellipk">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L143"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellipk</span><span class="token punctuation">(</span>m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellipk returns the complete elliptic integral of the first kind K(m).</p>
+
+</section>
+
+		<section id="ellippi" class="doc-node">
+			<div class="title"><h2>fn ellippi <a href="#ellippi">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L160"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellippi</span><span class="token punctuation">(</span>n <span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellippi returns the complete elliptic integral of the third kind Pi(n, m).</p>
+
+</section>
+
+		<section id="ellippi_inc" class="doc-node">
+			<div class="title"><h2>fn ellippi_inc <a href="#ellippi_inc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L198"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">ellippi_inc</span><span class="token punctuation">(</span>n <span class="token builtin">f64</span><span class="token punctuation">,</span> phi <span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>ellippi_inc returns the incomplete elliptic integral of the third kind Pi(n, phi, m).</p>
 
 </section>
 
@@ -1341,6 +1407,19 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 
 </section>
 
+		<section id="JacobiValues" class="doc-node">
+			<div class="title"><h2>struct JacobiValues <a href="#JacobiValues">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/elliptic.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">JacobiValues</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	sn <span class="token builtin">f64</span>
+	cn <span class="token builtin">f64</span>
+	dn <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>JacobiValues holds the Jacobi elliptic functions sn(u), cn(u), dn(u).</p>
+
+</section>
+
 		<section id="Sinusoid" class="doc-node">
 			<div class="title"><h2>struct Sinusoid <a href="#Sinusoid">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/fun/sinusoid.v#L15"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1399,7 +1478,7 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 01:36:15</div>
+						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 04:04:16</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_fun">README</a></li>
 <li class="open"><a href="#airy">fn airy</a>        <ul>
@@ -1496,6 +1575,27 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 </ul>
 </li>
 <li class="open"><a href="#digamma">fn digamma</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellipe">fn ellipe</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellipe_inc">fn ellipe_inc</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellipf">fn ellipf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellipj">fn ellipj</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellipk">fn ellipk</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellippi">fn ellippi</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ellippi_inc">fn ellippi_inc</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#erf">fn erf</a>        <ul>
@@ -1703,6 +1803,9 @@ y_new <span class="token operator">:=</span> interp<span class="token punctuatio
 <li><a href="#InterpQuad.optimum">fn optimum</a></li>
 <li><a href="#InterpQuad.fit_3points">fn fit_3points</a></li>
 <li><a href="#InterpQuad.fit_2points_d">fn fit_2points_d</a></li>
+</ul>
+</li>
+<li class="open"><a href="#JacobiValues">struct JacobiValues</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Sinusoid">struct Sinusoid</a>        <ul>
