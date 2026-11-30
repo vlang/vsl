@@ -1,302 +1,130 @@
-# VSL Neural Network & Compute Backend Roadmap
+# VSL Roadmap
 
-> **Goal**: Production-grade compute backend for VTL neural networks — CUDA/GPU acceleration,
-> multi-backend dispatch, NumPy-comparable performance benchmarks.
+> **How to contribute to this roadmap:** pick an open scoped issue below, or open a new one with the [feature request template](.github/ISSUE_TEMPLATE/feature-request.yml), and align on scope, API shape, and module placement with maintainers **before writing code or opening a PR**. Every PR must link an issue (`Closes #n` or `Refs #n`); Danger.js fails PRs that do not. Planning across `vlang/vsl` and `vlang/vtl` is tracked on **[GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8)**. See [`AGENTS.md`](AGENTS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-**Repositories**: [vlang/vsl](https://github.com/vlang/vsl) (compute) · [vlang/vtl](https://github.com/vlang/vtl) (neural networks)
+**Repository:** [vlang/vsl](https://github.com/vlang/vsl) (numerical foundation) · **Tensor and ML layer:** [vlang/vtl](https://github.com/vlang/vtl) · **ML status notes:** [`docs/ML_ROADMAP.md`](docs/ML_ROADMAP.md) · **Parity tracker:** [`docs/SCIPY_GSL_PARITY.md`](docs/SCIPY_GSL_PARITY.md)
 
----
-
-## ✅ Completed
-
-### Phase A — Vulkan Compute Foundation
-- [x] Issue [#237](https://github.com/vlang/vsl/issues/237) — Vulkan Compute Backend for VSL Matrix/Vector
-- [x] `vsl/vulkan/compute/backend.v` — `VulkanBackend` implementing `ComputeBackend` interface
-- [x] `vsl/vulkan/compute/elementwise.v` — ReLU, Sigmoid, Tanh, ELU
-- [x] `vsl/vulkan/compute/gemm.v` — Matrix-matrix multiply
-- [x] `vsl/vulkan/compute/gemv.v` — Matrix-vector multiply
-
-### Phase B — CUDA Backend (Infrastructure)
-- [x] Issue [#238](https://github.com/vlang/vsl/issues/238) — Phase B: CUDA Backend for VSL Matrix/Vector
-- [x] `vsl/cuda/backend.v` — `CUDABackend` implementing `ComputeBackend` interface
-- [x] `vsl/cuda/compute/elementwise.v` — Activation stubs (ReLU, Sigmoid, Tanh, Softmax)
-- [x] `vsl/cuda/compute/gemm.v` — GEMM with row↔column-major conversion
-- [x] GPU device enumeration, context caching, memory management
-
-### Phase C — cuBLAS/cuDNN Kernel Implementation
-- [x] Issue [#239](https://github.com/vlang/vsl/issues/239) — Phase C: OpenCL Backend (VCL unified into Compute)
-- [x] `vsl/cuda/compute/gemm_impl.v` — cuBLAS `dgemm` integration
-- [x] `vsl/cuda/compute/elementwise.v` — cuDNN activation kernels
-- [x] `vsl/cuda/compute/conv2d.v` — cuDNN convolution forward
-- [x] `vsl/cuda/compute/softmax.v` — cuDNN softmax
-- [x] `vsl/cuda/compute/layernorm.v` — cuDNN layer normalization
-
-### Phase D — VCL OpenCL Backend
-- [x] `vsl/vcl/compute/` — VCL/OpenCL backend implementing `ComputeBackend`
-- [x] Device discovery, memory management, kernel compilation
-
-### Phase E — Compute Interface Standardization
-- [x] Issue [#236](https://github.com/vlang/vsl/issues/236) — GPU Architecture: Multi-Backend GPU Acceleration for VSL
-- [x] `vsl/compute/context.v` — Unified `ComputeContext` with backend dispatch
-- [x] `vsl/compute/interface.v` — `ComputeBackend` trait for all backends
-
-### Benchmark Infrastructure
-- [x] `benchmarks/blas_bench.v` — Pure V BLAS Level 1/2/3 benchmarks
-- [x] `benchmarks/lapack_bench.v` — LAPACK operation benchmarks
-- [x] `benchmarks/compare_backends.v` — Pure V vs C backends (OpenBLAS/LAPACKE)
+VSL owns the numerical foundation: linear algebra, special functions, solvers, statistics,
+classical ML, and compute backends. Tensors, autograd, and neural networks belong in VTL. Do not
+introduce new top-level directories without explicit issue approval.
 
 ---
 
-## 🎯 Active Development
+## Recently Shipped
 
-### Phase F — cuBLAS/cuDNN Full Integration — closed [#280](https://github.com/vlang/vsl/issues/280)
-- [x] `mul_vec` via `cublasDdgmm`; GEMM/GEMV/activations/softmax/conv2d on GPU
-- [x] LayerNorm GPU optional (`-d cudnn_layernorm`, PR #291)
-- [ ] Bias addition kernels, gradient ops (future)
-
-### Phase G — NumPy Performance Benchmarks — closed [#282](https://github.com/vlang/vsl/issues/282)
-- [x] `benchmarks/vs_numpy/` matmul, gemv, conv2d + `numpy_baseline.py`
-- [x] CI job `vs-numpy-benchmarks` (weekly + PR path)
-- [x] PR comment with NumPy ratio (`benchmark-pr-comment.yml`, PR #292)
-- [ ] CUDA variants of bench scripts (optional)
-
-### Phase H — Multi-GPU Support (TODO; follow-up to closed [#160](https://github.com/vlang/vsl/issues/160))
-- [x] CUDA device discovery and explicit selection via get_device_count() and get_device(index)
-- [ ] ComputeContext device selection
-- [ ] Automatic workload selection and data parallelism across GPUs
-- [ ] Multi-device tensor storage and transfers
-
-Closed issue #160 proposed automatic GPU selection and partial offloading. The
-current CUDA API exposes device enumeration and explicit selection, but does
-not choose devices automatically or split workloads across devices. Treat the
-issue closure as historical; Phase H remains incomplete.
-
-### Phase I — GPU Memory Management
-- [ ] Zero-copy tensor representation (no CPU↔GPU sync unless needed)
-- [ ] Memory pool allocator for frequently allocated buffers
-- [ ] `to_internal()` / `from_internal()` elimination for pinned memory
-- [ ] Unified memory space with explicit `to_device()` / `to_host()` calls
-
-### Phase J — Numerical Validation Test Suite — closed [#281](https://github.com/vlang/vsl/issues/281)
-- [x] `cuda/compute/numerical_validation_test.v` (GEMM, relu, mul_vec, layernorm, conv2d)
-- [ ] Extended stress sizes; Vulkan vs CUDA cross-check
+- **Public documentation zero debt:** `python3 tools/audit_public_docs.py --summary` reports
+  `missing_public_docs=0` and is enforced in `v-lint.yml`.
+- **BLAS:** runtime-dispatched AVX2+FMA packed 6x16 `sgemm` kernel (#628).
+- **Numerics:** adaptive implicit Euler for stiff ODEs (#695), elliptic integrals and Jacobi
+  functions (#694), confidence intervals and inferential tests (#692).
+- **Compute backends:** CUDA (cuBLAS/cuDNN), Vulkan (GEMM, Conv2D, elementwise, fused Adam), and
+  OpenCL backends behind `compute.ComputeContext`; reusable CUDA memory pool, pinned host memory,
+  and residency API (#526).
+- **Benchmarks:** `benchmarks/vs_numpy/` and `benchmarks/vs_scipy/` with a PR comment workflow.
+- **Governance:** `AGENTS.md`, `docs/ARCHITECTURE.md`, issue-first contribution policy, and
+  fork-safe Danger.js PR checks.
 
 ---
 
-## 🔜 Next priorities
+## Open Scoped Issues by Domain
 
-| Priority | Work item |
-|----------|-----------|
-| P2 | Verify macOS OpenBLAS linkage and BLAS CI; latest `main` run is queued |
-| P2 | [#65](https://github.com/vlang/vsl/issues/65): investigate correctly rounded binary32 math function by function |
-| P1 | [#525](https://github.com/vlang/vsl/issues/525): multi-GPU device selection and workload dispatch |
-| P1 | [#526](https://github.com/vlang/vsl/issues/526): reusable GPU memory pools and zero-copy storage |
-| P2 | [#527](https://github.com/vlang/vsl/issues/527): cross-backend numerical stress validation |
-| P2 | [#528](https://github.com/vlang/vsl/issues/528): CUDA benchmark variants in CI |
-| P2 | [#529](https://github.com/vlang/vsl/issues/529): matched scikit-learn and GSL comparisons |
-| P2 | [#530](https://github.com/vlang/vsl/issues/530): end-to-end migration guides |
+Each row names the canonical module that should receive the change (see the placement table in
+[`AGENTS.md`](AGENTS.md)).
 
-**Maintainer project board:** [vlang org project #8](https://github.com/orgs/vlang/projects/8) (may require access)
+### Machine Learning (`ml/`, `preprocessing/`, `metrics/`, `model_selection/`)
 
----
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#514](https://github.com/vlang/vsl/issues/514) | Preprocessing transformers and pipelines | `preprocessing/` |
+| [#516](https://github.com/vlang/vsl/issues/516) | Probabilistic and ensemble estimators | `ml/` |
+| [#517](https://github.com/vlang/vsl/issues/517) | Broader regression estimator coverage | `ml/` |
+| [#518](https://github.com/vlang/vsl/issues/518) | Clustering and decomposition estimators | `ml/` |
+| [#580](https://github.com/vlang/vsl/issues/580) | Model persistence and portable export (must follow the persistence safety bar) | `ml/` |
+| [#588](https://github.com/vlang/vsl/issues/588) | Leakage-safe feature selection APIs | `preprocessing/`, `model_selection/` |
+| [#589](https://github.com/vlang/vsl/issues/589) | Probability calibration and threshold tuning | `ml/`, `metrics/` |
 
-## 🧩 Open issues (VSL)
+### Numerical Methods (`roots/`, `integrate/`, `ode/`, `poly/`, `dist/`, `deriv/`)
 
-| # | Title | Priority | Notes |
-|---|-------|----------|-------|
-| [#65](https://github.com/vlang/vsl/issues/65) | Binary float precision | 🟡 P2 | RLibm-style function coverage research |
-| [#514](https://github.com/vlang/vsl/issues/514) | Preprocessing transformers and pipelines | P1 | ML workflow |
-| [#515](https://github.com/vlang/vsl/issues/515) | Cross-validation and model selection | P1 | ML workflow |
-| [#516](https://github.com/vlang/vsl/issues/516) | Probabilistic and ensemble estimators | P1 | ML model coverage |
-| [#517](https://github.com/vlang/vsl/issues/517) | Regression estimator coverage | P1 | ML model coverage |
-| [#518](https://github.com/vlang/vsl/issues/518) | Clustering and decomposition estimators | P1 | ML model coverage |
-| [#519](https://github.com/vlang/vsl/issues/519) | Nearest-neighbor estimator APIs | P2 | ML model coverage |
-| [#520](https://github.com/vlang/vsl/issues/520) | Root finding and minimization | P1 | Numerical methods |
-| [#521](https://github.com/vlang/vsl/issues/521) | Quadrature and ODE solvers | P1 | Numerical methods |
-| [#522](https://github.com/vlang/vsl/issues/522) | Interpolation and spline families | P2 | Numerical methods |
-| [#523](https://github.com/vlang/vsl/issues/523) | Probability distributions and independent RNG | P2 | Numerical methods |
-| [#524](https://github.com/vlang/vsl/issues/524) | Sparse formats and iterative solvers | P1 | Linear algebra |
-| [#525](https://github.com/vlang/vsl/issues/525) | Multi-GPU dispatch | P1 | Compute backend |
-| [#526](https://github.com/vlang/vsl/issues/526) | GPU memory pools and zero-copy storage | P1 | Compute backend |
-| [#527](https://github.com/vlang/vsl/issues/527) | Cross-backend numerical validation | P2 | Correctness |
-| [#528](https://github.com/vlang/vsl/issues/528) | CUDA benchmarks | P2 | Performance |
-| [#529](https://github.com/vlang/vsl/issues/529) | scikit-learn and GSL comparisons | P2 | Performance |
-| [#530](https://github.com/vlang/vsl/issues/530) | End-to-end migration guides | P2 | Documentation |
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#520](https://github.com/vlang/vsl/issues/520) | Robust root-finding and minimization | `roots/` |
+| [#521](https://github.com/vlang/vsl/issues/521) | Quadrature and ODE solver families | `integrate/`, `ode/` |
+| [#522](https://github.com/vlang/vsl/issues/522) | Interpolation and spline families | `poly/` |
+| [#523](https://github.com/vlang/vsl/issues/523) | Probability distributions and independent RNG state | `dist/` |
+| [#564](https://github.com/vlang/vsl/issues/564) | Expanded numerical differentiation | `deriv/` |
 
-Issues #21 and #34 were closed on 2026-10-13. SIMD improvements and the
-operator coverage present at closure remain historical accomplishments; new
-missing APIs should be tracked as narrowly defined feature requests.
+### Special Functions and Precision (`fun/`, `float/`)
 
-**Closed ML epics:** #236–#239, #240–#244, #280–#285 — see
-[ML_ROADMAP.md](docs/ML_ROADMAP.md).
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#65](https://github.com/vlang/vsl/issues/65) | Correctly rounded elementary functions for `f32` and `f64` | `float/`, `fun/` |
+| [#541](https://github.com/vlang/vsl/issues/541) | Fractional and spherical Bessel functions | `fun/` |
+| [#558](https://github.com/vlang/vsl/issues/558) | Broader special-function families | `fun/` |
+| [#605](https://github.com/vlang/vsl/issues/605) | Pluggable number representations (decimal floats) | design discussion first; likely `float/` |
 
----
+### Linear Algebra and Sparse (`la/`, `blas/`, `lapack/`)
 
-## 🔗 VTL ↔ VSL Integration Points
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#524](https://github.com/vlang/vsl/issues/524) | Sparse formats and iterative linear solvers | `la/` |
+| [#567](https://github.com/vlang/vsl/issues/567) | Sparse direct solvers and reusable factorizations | `la/` |
 
-| VTL Component | VSL Backend | Status |
-|--------------|-------------|--------|
-| `vtl.la.matmul` | `vsl.la` / CUDA GEMM | ✅ Done |
-| `vtl.nn` Conv2D forward | `vsl.cuda` cuDNN | ✅ Done (#90) |
-| `vtl.nn` Linear forward | CUDA + `DeviceSession` | ✅ Done (#89, #91 P1) |
-| `vtl.autograd` | CUDA/Vulkan GEMM paths where eligible | ✅ Done for release smokes |
-| `vtl.nn.optimizers` | CUDA persistent slots; Vulkan fused Adam f32 | ✅ Done |
-| Vulkan smoke | `vsl.vulkan` GEMM/Conv2D/ReLU/Sigmoid/Adam | ✅ Done (`nn_cifar10_vulkan`) |
+### Signal and Image Processing (`fft/`)
 
----
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#560](https://github.com/vlang/vsl/issues/560) | Filtering and wavelet APIs | `fft/` (placement to be confirmed in the issue) |
+| [#585](https://github.com/vlang/vsl/issues/585) | Multidimensional image processing APIs | placement to be agreed in the issue; no new top-level module without approval |
 
-## NumPy Benchmark Reference
+### Compute Backends (`compute/`, `cuda/`, `vulkan/`, `vcl/`)
 
-### Matmul (GEMM) — NumPy baseline
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#525](https://github.com/vlang/vsl/issues/525) | `ComputeContext` device selection and workload dispatch | `compute/`, `cuda/` |
+| [#550](https://github.com/vlang/vsl/issues/550) | Complete the LayerNorm GPU path and capability reporting | `cuda/compute/` |
+| [#527](https://github.com/vlang/vsl/issues/527) | Cross-backend numerical stress coverage | `compute/` tests |
 
-```python
-import numpy as np
-import time
+### Benchmarks, CI, and Documentation
 
-def benchmark_matmul(n, iterations=100):
-    a = np.random.rand(n, n).astype(np.float64)
-    b = np.random.rand(n, n).astype(np.float64)
-
-    # Warmup
-    for _ in range(3):
-        np.dot(a, b)
-
-    start = time.perf_counter()
-    for _ in range(iterations):
-        np.dot(a, b)
-    elapsed = (time.perf_counter() - start) / iterations
-
-    gflops = (2 * n**3) / elapsed / 1e9
-    return elapsed, gflops
-
-for n in [256, 512, 1024, 2048]:
-    t, g = benchmark_matmul(n)
-    print(f"n={n:4d}: {t*1e3:.3f}ms, {g:.1f} GFLOPS")
-```
-
-### Conv2D — NumPy baseline (scipy)
-
-```python
-import numpy as np
-from scipy import signal
-
-def benchmark_conv2d(batch, cin, h, w, cout, kh, kw, iterations=50):
-    x = np.random.rand(batch, cin, h, w).astype(np.float64)
-    w = np.random.rand(cout, cin, kh, kw).astype(np.float64)
-
-    start = time.perf_counter()
-    for _ in range(iterations):
-        signal.correlate2d(x[0, 0], w[0, 0], mode='valid')
-    elapsed = (time.perf_counter() - start) / iterations
-
-    return elapsed
-```
-
-### Autograd Backprop — PyTorch baseline
-
-```python
-import torch
-import time
-
-def benchmark_backprop(batch, in_dim, hidden, out_dim, iterations=50):
-    model = torch.nn.Sequential(
-        torch.nn.Linear(in_dim, hidden),
-        torch.nn.ReLU(),
-        torch.nn.Linear(hidden, out_dim)
-    ).double()
-
-    x = torch.randn(batch, in_dim, requires_grad=True)
-    y = torch.randn(batch, out_dim)
-
-    # Warmup
-    out = model(x)
-    loss = (out - y).pow(2).sum()
-    loss.backward()
-
-    torch.cuda.synchronize() if torch.cuda.is_available() else None
-    start = time.perf_counter()
-    for _ in range(iterations):
-        for p in model.parameters():
-            p.grad = None
-        out = model(x)
-        loss = (out - y).pow(2).sum()
-        loss.backward()
-    torch.cuda.synchronize() if torch.cuda.is_available() else None
-    elapsed = (time.perf_counter() - start) / iterations
-
-    return elapsed
-```
+| Issue | Scope | Canonical target |
+|---|---|---|
+| [#528](https://github.com/vlang/vsl/issues/528) | Benchmark CUDA variants against NumPy and CPU backends in CI | `benchmarks/`, `.github/workflows/` |
+| [#529](https://github.com/vlang/vsl/issues/529) | Matched comparisons with scikit-learn and GSL | `benchmarks/` |
+| [#530](https://github.com/vlang/vsl/issues/530) | End-to-end scikit-learn and GSL migration guides | `docs/` |
 
 ---
 
-## 🗺️ Compute Backend Roadmap (Detailed)
+## Project Board Synchronization
 
+All roadmap items across `vlang/vsl` and `vlang/vtl` are tracked on **[GitHub Project #8](https://github.com/orgs/vlang/projects/8)**. Maintainers synchronize issue states with:
+
+```bash
+./.github/scripts/sync-ml-project-8.sh
 ```
-Phase A (Vulkan)       ✅ Done  — gemm, gemv, elementwise, conv2d (#284)
-Phase B–C (CUDA)       ✅ Done  — cuBLAS/cuDNN (#280)
-Phase D (Multi-GPU)    🔴 TODO  — Phase H in this doc
-Phase E (Memory)       🔴 TODO  — Phase I in this doc
-Phase F (Validation)   ✅ Core   — numerical_validation_test (#281); extend sizes
-Phase G (Benchmarks)   ✅ Done  — vs_numpy + CI + PR comments (#282)
-```
+
+The script needs `gh` authentication with the `read:project` and `project` scopes.
 
 ---
 
-## 📁 Key Files
+## Cross-Repository Dependencies (`vsl` and `vtl`)
 
-### VSL Compute
-```
-vsl/
-├── compute/
-│   ├── interface.v      # ComputeBackend interface
-│   └── context.v        # ComputeContext dispatch
-├── cuda/
-│   ├── backend.v        # CUDABackend
-│   ├── compute/
-│   │   ├── elementwise.v # cuDNN activations
-│   │   ├── gemm.v        # cuBLAS GEMM wrapper
-│   │   ├── gemm_impl.v   # Stub + CPU fallback
-│   │   ├── conv2d.v      # cuDNN conv2d
-│   │   ├── softmax.v     # cuDNN softmax
-│   │   └── layernorm.v   # cuDNN layernorm
-│   └── examples/         # relu, gemm, cuda_ops_test
-├── vulkan/
-│   └── compute/
-│       ├── backend.v    # VulkanBackend
-│       ├── elementwise.v # ReLU, Sigmoid, Tanh
-│       ├── gemm.v        # Matrix multiply
-│       ├── gemv.v        # Matrix-vector multiply
-│       └── conv2d.v      # im2col + GEMM
-├── vcl/
-│   └── compute/          # OpenCL backend
-└── benchmarks/
-    ├── blas_bench.v      # Pure V BLAS benchmarks
-    ├── lapack_bench.v    # LAPACK benchmarks
-    ├── compare_backends.v
-    └── vs_numpy/         # matmul, gemv, conv2d + numpy_baseline.py
-```
+| Capability | Provided by VSL | Consumed by VTL |
+|---|---|---|
+| Dense and sparse linear algebra | `la/`, `blas/`, `lapack/` | `vtl.la` wrappers, `matmul`, solvers |
+| CUDA (cuBLAS/cuDNN) | `cuda/`, `cuda/compute/` | `autograd_cuda`, `nn` forward and backward |
+| Vulkan compute | `vulkan/`, `vulkan/compute/` | `f32` Linear, Conv2D, activations, fused Adam |
+| OpenCL | `vcl/`, `vcl/compute/` | tensor transport (dispatch tracked in VTL) |
+| Paired release | `v.mod` version | VTL pins `vsl@v<version>` |
 
-### VTL Neural Networks
-```
-vtl/
-├── nn/
-│   ├── layers/          # Conv2D, LSTM, Linear, LayerNorm, Attention
-│   ├── models/          # Sequential, Serialization
-│   ├── optimizers/      # Adam, AdamW, SGD, AdaGrad, RMSProp
-│   └── losses/          # CrossEntropy, MSE, BCE, Huber
-├── datasets/
-│   └── cifar10.v        # CIFAR-10 with subset config
-├── autograd/
-│   └── gates/           # Backprop implementations
-└── examples/
-    ├── nn_cifar10/       # Full CNN (local machine)
-    ├── nn_cifar10_safe/  # Safe defaults
-    ├── nn_cifar10_tiny/  # Real data subset
-    └── nn_cifar10_tiny_synth/ # Synthetic data
-```
+VTL roadmap: <https://github.com/vlang/vtl/blob/main/ROADMAP.md>.
 
 ---
 
-*Last updated: 2026-10-09* · Maintainer board: [project #8](https://github.com/orgs/vlang/projects/8)
+## Benchmark Strategy
 
-*See also: [VTL ROADMAP.md](https://github.com/vlang/vtl/blob/main/ROADMAP.md)*
+- Compile benchmarks separately with `-prod` and execute the binary on its own; never time `v run`.
+- Compare against NumPy and SciPy baselines in [`benchmarks/vs_numpy/`](benchmarks/vs_numpy/) and
+  [`benchmarks/vs_scipy/`](benchmarks/vs_scipy/) with identical inputs, dtypes, and thread limits
+  (`OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, `VJOBS`).
+- Report hardware, V version, flags, and before/after numbers in the PR. See
+  [`benchmarks/README.md`](benchmarks/README.md) and Section 8 of [`AGENTS.md`](AGENTS.md).

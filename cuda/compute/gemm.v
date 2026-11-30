@@ -95,7 +95,7 @@ pub fn upload_i8_matrix_cuda(dev &cuda.CudaDevice, data []i8, rows int, cols int
 			padded_data[row * padded_cols + col] = data[row * cols + col]
 		}
 	}
-	device_data := upload_i8_matrix_cuda_impl(padded_data)!
+	device_data := upload_i8_matrix_cuda_impl(dev, padded_data)!
 	return &CudaI8Matrix{
 		rows:        rows
 		cols:        cols
@@ -161,6 +161,10 @@ pub fn gemm_i8_i64_cuda_with_b(dev &cuda.CudaDevice, a_data []i8, m int, n int, 
 // release frees the uploaded matrix; repeated calls are safe.
 pub fn (mut b CudaI8Matrix) release() ! {
 	if isnil(b.data.ptr) {
+		return
+	}
+	if b.data.is_pooled {
+		b.data.release()
 		return
 	}
 	status := C.cudaFree(b.data.ptr)

@@ -6,6 +6,18 @@ import vsl.errors
 // FeatureScoreFn scores one feature column against the target.
 pub type FeatureScoreFn = fn (feature []f64, target []f64) !f64
 
+// validate_fitted_support checks shared selector state before any fitted
+// operation. It is used by every selector so support and name handling cannot
+// diverge between modules.
+fn validate_fitted_support(fitted bool, support []int, n_features int, name string) ! {
+	if !fitted || support.len == 0 {
+		return errors.error('${name} must be fitted before use', .efailed)
+	}
+	if n_features == 0 {
+		return errors.error('${name} was fitted with no features', .efailed)
+	}
+}
+
 // VarianceThreshold removes features whose population variance is not greater
 // than the configured threshold.
 @[heap]

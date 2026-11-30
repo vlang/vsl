@@ -248,6 +248,29 @@ plt.layout(
 plt.show()!
 ```
 
+## Calibration
+
+`SigmoidCalibrator` fits a Platt-style logistic map from decision scores to
+probabilities. `IsotonicCalibrator` fits a non-decreasing map with the
+pool-adjacent-violators algorithm; predictions are interpolated between pooled
+knots and clamped outside the training score range. Both expose `fit` and
+`predict` and require binary labels with matching finite input lengths.
+
+```v
+import vsl.metrics
+
+mut calibrator := metrics.IsotonicCalibrator{}
+calibrator.fit([f64(0.0), 1.0, 0.0, 1.0], [f64(0.1), 0.9, 0.3, 0.6])!
+probabilities := calibrator.predict([f64(0.2), 0.8])!
+println(probabilities)
+```
+
+`cross_calibrate(method, y_true, y_score, folds)` fits on the complement of each
+caller-supplied fold and predicts the held-out samples, so validation labels
+cannot leak into fitting. `CalibrationMethod.sigmoid` and `.isotonic` are
+supported. Folds must be non-empty and partition the samples exactly once;
+otherwise an error is returned.
+
 ## Notes
 
 - For binary classification, labels should be 0.0 or 1.0 (or values that threshold at 0.5)
