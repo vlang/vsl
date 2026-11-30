@@ -61,6 +61,8 @@ and boosting regressors remain open in
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
 `decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
 and stacking remain open in [#516](https://github.com/vlang/vsl/issues/516).
+`vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
+Newton solver for square systems, with iteration/evaluation diagnostics.
 Authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
