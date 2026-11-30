@@ -21,6 +21,113 @@ verify fitted coefficients before timing. See the
 [comparison guide](vs_numpy/linear_fit.md) for methodology, local numbers, and
 explicitly skipped competitors.
 
+## Benchmark matrix (`run_matrix.py`)
+
+[`run_matrix.py`](run_matrix.py) is the single entry point that builds, runs, pairs and
+reports the benchmarks below. It compiles every V program with
+`-no-parallel -cc gcc -prod` **before** timing, runs the binary separately, and writes one
+JSON file (`schema_version` 3) plus a Markdown table. Performance never fails the run; only
+a case whose outputs disagree beyond the benchmark's declared tolerance does (exit status 1,
+`--no-fail-on-mismatch` to override), and that case reports no ratio.
+
+```sh
+python3 benchmarks/run_matrix.py --list
+python3 benchmarks/run_matrix.py --suite cuda --suite ml --json-out matrix.json --md-out matrix.md
+python3 benchmarks/run_matrix.py --quick           # smaller CUDA sizes
+python3 benchmarks/test_run_matrix.py              # parsing / pairing / skip tests
+```
+
+From `~/.vmodules` with a serialized V wrapper (as in the commands above), use
+`--v-cmd "<wrapper> v" --v-src-root ./vsl/benchmarks`. `--march-native` adds
+`-cflags -march=native` and is recorded in `environment`. Reference libraries run with
+`OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` pinned (`--threads`, default 1).
+
+| Suite | VSL program | References | Notes |
+| --- | --- | --- | --- |
+| `blas` | `blas_bench.v` | none | existing suite, VSL only |
+| `matmul`, `gemv`, `conv2d` | `vs_numpy/*_bench.v` | NumPy (`numpy_baseline.py`) | existing suites |
+| `lapack` | `vs_scipy/lapack_bench.v` | SciPy | existing suite |
+| `fft` | `fft_bench.v` | NumPy | existing suite |
+| `cuda` | `cuda_matrix_bench.v` (`-d cuda`) | NumPy (`vs_numpy/cuda_baseline.py`), VSL CPU backend | #528 |
+| `ml` | `vs_sklearn/ml_bench.v` | scikit-learn (`vs_sklearn/sklearn_baseline.py`) | #529 |
+| `special` | `vs_gsl/special_bench.v` | GSL (`gsl_special_bench.c`), SciPy (`vs_gsl/scipy_baseline.py`) | #529 |
+| `ode` | `vs_gsl/ode_bench.v` | GSL (`gsl_ode_bench.c`), SciPy | #529 |
+
+Programs print machine-readable lines `VSLBENCH {json}` (helpers in
+[`util/record.v`](util/record.v) and [`bench_records.py`](bench_records.py)); the existing
+suites keep their text output and are parsed. A missing GPU, CUDA headers, GSL, SciPy or
+scikit-learn yields an explicit `skipped` record with a reason, never a number.
+
+### Result schema
+
+`environment` records OS, CPU, V version and flags, C compiler, pinned thread count, GPU
+(name, driver, memory, nvcc), GSL version and the NumPy/SciPy/scikit-learn versions seen by the
+baselines. Each `benchmarks[]` entry has `benchmark`, `unit`, `baseline` and `results[]`, the same
+shape as the VTL matrix (`vtl/benchmarks/vs_numpy/check_matmul_perf.py`). A result carries
+`case`, `shape`, `dtype`, `device`, `backend`, `status` (`pass`, `fail`, `skipped`),
+`skip_reason`, `correctness_status`, `max_abs_error`, `<impl>_median_ms`, `<impl>_mean_ms`,
+`<ref>_median_ms` and `<ref>_over_<impl>` (VTL spells these `vtl_mean_ms` and `numpy_over_vtl`),
+plus the untouched per-implementation records under `records`. `--merge vsl.json vtl.json
+--json-out matrix.json` concatenates matrices from both repositories.
+
+A ratio is `reference time / VSL time` for the same statistic on the same host. A value above 1
+means the reference took longer **in that measurement**; it is not a ranking of the libraries.
+
+### CUDA variants (#528)
+
+`cuda_matrix_bench.v` runs `cublasDgemm` (f64, 256/512/1024) and the V-owned LayerNorm kernel
+(f32 and f64, 4096x768 and 16384x1024) on pooled device buffers, and reports separately:
+
+- `alloc_cold_ms` (`cudaMalloc` through the pool) and `alloc_pooled_ms` (reuse);
+- `h2d_ms` and `d2h_ms` (pageable synchronous copies);
+- `warmup_first_launch_ms` (first launch including lazy cuBLAS/PTX initialization; three warm-up
+  launches are excluded from timing);
+- the steady-state kernel time (`median_ms`, CUDA events on the device stream);
+- `resident_total_ms` (H2D + kernel + D2H) and `end_to_end_ms` (the public pooled API call,
+  including layout conversion; `end_to_end_min_ms` and `end_to_end_stddev_ms` show its spread);
+- device name, CUDA runtime, driver-supported CUDA version, cuBLAS and cuDNN versions, precision,
+  and the maximum error against the pure-V CPU result. LayerNorm reports `skipped` instead of
+  timing the CPU fallback when the PTX kernel cannot load.
+
+The VSL CPU backend (`vsl-cpu`: `blas.dgemm` and a scalar LayerNorm) and NumPy run the same
+inputs. Ratios against the kernel-only time exclude transfers and must not be read as application
+speed-ups; the matrix also reports ratios against `resident_total` and `end_to_end`. The suite is
+gated on `nvidia-smi` and the CUDA headers, so it is `skipped` on runners without a GPU. Public
+helpers added for this: `CudaDevice.runtime_info`, `cuda.StreamTimer` and
+`compute.gemm_device_cuda`.
+
+### scikit-learn, GSL and SciPy comparisons (#529)
+
+Fixtures come from one splitmix64 stream (`Rng` in the V programs and `bench_records.Rng`) with
+identical draw order and formulas, so both sides fit the same data. Every program verifies
+convergence and agreement **before** timing; the aggregator then compares the declared
+`check_*` outputs (coefficients, inertia, explained variance, sampled function values, final ODE
+state) between implementations and withholds ratios on disagreement.
+
+| Case | Fixture | VSL / reference | Agreement check |
+| --- | --- | --- | --- |
+| `linreg_fit_2000x16` | uniform X, linear y with bias | `LinReg.train` / `LinearRegression.fit` | coefficients, 1e-8 abs |
+| `logreg_fit_2000x8` | uniform X, Bernoulli labels | `LogReg.train(use_newton)` / `LogisticRegression(C=inf, newton-cholesky)`, no penalty | gradient norm < 1e-8 and coefficients, 1e-6 abs |
+| `kmeans_fit_5000x8_k5` | 5 well-separated blobs, k initial centroids taken from one blob | `Kmeans.train` / `KMeans(init=array, n_init=1, lloyd, tol=0)` | inertia, 1e-9 rel; both stop at a Lloyd fixed point |
+| `pca_fit_2000x16_c3` | rank-3 signal plus noise | `PCA.fit` / `PCA(svd_solver=full)` | explained variance 1e-7 rel, absolute components 1e-6 |
+| `special_*_100000` | 100k-point grids | `vsl.fun` / `scipy.special`, `gsl_sf_*` | 100 sampled values, per-function tolerance in `special_bench.v` |
+| `ode_lotka_volterra_rk23` | non-stiff, rtol 1e-6, atol 1e-9 | `solve_rk23` / SciPy RK23, GSL `rk2` (embedded 2(3), not Bogacki-Shampine) | final state, 1e-3 abs |
+| `ode_stiff_linear_implicit_euler` | `y' = -1000(y - cos t) - sin t` | `solve_implicit_euler` / SciPy BDF, GSL `rk1imp` | final state, 1e-3 abs |
+
+Limitations to keep in mind when reading the numbers:
+
+- Algorithms differ even when the task matches (normal equations vs SVD least squares, Jacobi
+  eigensolver vs LAPACK SVD, different adaptive step controllers); counts such as `n_calls` are
+  reported next to the times for that reason.
+- scikit-learn and SciPy are measured per call through Python, including input validation; the
+  special-function sweeps call SciPy once on a vector but VSL and GSL once per scalar.
+- VSL estimators are single-threaded; references are pinned to one thread. Only pure-V results
+  are reported unless the V build flag selects a C backend (`backend` is recorded).
+- The logistic fixture is not separable; sizes are modest so that a full run takes about a minute.
+- scikit-learn offline: unpack the wheels into an archive and add them to `PYTHONPATH`
+  (`uv run --offline --with numpy --with scipy python ...`); without scikit-learn the `ml` cases are
+  reported as `skipped`.
+
 ## Running Benchmarks
 
 Run V commands from `~/.vmodules`, outside the VSL checkout. Every command uses
