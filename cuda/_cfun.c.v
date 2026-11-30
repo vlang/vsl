@@ -142,6 +142,18 @@ fn C.cuCtxDestroy(ctx CudaContext) int
 // cuCtxSetCurrent sets the current context for the calling thread.
 fn C.cuCtxSetCurrent(ctx CudaContext) int
 
+// cuModuleLoadData loads a PTX/cubin image (NUL-terminated for PTX) into the current context.
+fn C.cuModuleLoadData(module_ &voidptr, image voidptr) int
+
+// cuModuleGetFunction looks up a kernel entry point in a loaded module.
+fn C.cuModuleGetFunction(hfunc &voidptr, module_ voidptr, name &char) int
+
+// cuModuleUnload unloads a module.
+fn C.cuModuleUnload(module_ voidptr) int
+
+// cuLaunchKernel launches a kernel on a stream.
+fn C.cuLaunchKernel(f voidptr, gx u32, gy u32, gz u32, bx u32, by u32, bz u32, shared_bytes u32, stream voidptr, params &voidptr, extra &voidptr) int
+
 // cudaSetDevice sets the active CUDA device for the runtime API.
 fn C.cudaSetDevice(device int) int
 

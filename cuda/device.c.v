@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 module cuda
 
+import sync
+
 // init_cuda initializes the CUDA driver API. Must be called before any device operations.
 // Thread-safe — calling multiple times is safe (returns immediately after first call).
 fn init_cuda() ! {
@@ -32,6 +34,13 @@ pub mut:
 	stream CudaStream
 	// pool is the reusable device-memory buffer pool owned by this device.
 	pool &GpuBufferPool = unsafe { nil }
+mut:
+	// kernel_mu guards the lazily loaded kernel module cache.
+	kernel_mu &sync.Mutex = unsafe { nil }
+	// kernel_modules maps a module key to its loaded CUmodule.
+	kernel_modules map[string]voidptr
+	// kernel_funcs maps "module/function" to its CUfunction.
+	kernel_funcs map[string]voidptr
 }
 
 // release releases all CUDA resources (stream, buffer pool, cuBLAS, cuDNN, context).
@@ -39,6 +48,7 @@ pub fn (mut d CudaDevice) release() ! {
 	if !isnil(d.stream) {
 		C.cudaStreamSynchronize(d.stream)
 	}
+	d.unload_kernels()
 	if !isnil(d.pool) {
 		mut p := unsafe { d.pool }
 		p.destroy()
@@ -131,6 +141,7 @@ pub fn (mut d CudaDevice) init() ! {
 	}
 
 	d.pool = new_buffer_pool(d.device_id, PoolConfig{})
+	d.kernel_mu = sync.new_mutex()
 }
 
 // synchronize blocks until all queued operations on this device's stream complete.

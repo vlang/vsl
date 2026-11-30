@@ -212,12 +212,10 @@ pub fn softmax_cuda(dev &cuda.CudaDevice, x_data []f64) ![]f64 {
 	return out
 }
 
-// layernorm_cuda_gpu_available reports whether this device can run LayerNorm on CUDA.
-fn layernorm_cuda_gpu_available(dev &cuda.CudaDevice) bool {
-	return !isnil(dev.cudnn) && layernorm_cuda_impl_available()
-}
-
-// layernorm_cuda applies layer normalisation, falling back only when no GPU implementation exists.
+// layernorm_cuda applies layer normalisation over the whole vector (one row, eps = 1e-5).
+// It runs the V-owned CUDA kernel when available and otherwise falls back to the CPU
+// reference; use layernorm_rows_cuda with LayerNormOptions{ allow_cpu_fallback: false }
+// to require GPU execution.
 pub fn layernorm_cuda(dev &cuda.CudaDevice, x_data []f64, gamma []f64, beta []f64) ![]f64 {
 	if x_data.len == 0 {
 		return error('layernorm_cuda: input must not be empty')
@@ -225,10 +223,7 @@ pub fn layernorm_cuda(dev &cuda.CudaDevice, x_data []f64, gamma []f64, beta []f6
 	if gamma.len != x_data.len || beta.len != x_data.len {
 		return error('layernorm_cuda: gamma/beta length mismatch')
 	}
-	if !layernorm_cuda_gpu_available(dev) {
-		return layernorm_cpu_f64(x_data, gamma, beta)
-	}
-	return layernorm_cuda_impl(dev, x_data, gamma, beta)
+	return layernorm_rows_cuda(dev, x_data, gamma, beta, 1, x_data.len, LayerNormOptions{})
 }
 
 // conv2d_cuda applies 2-D convolution using cuDNN convolution forward.
@@ -435,22 +430,29 @@ fn softmax_cpu_f64(x []f64) ![]f64 {
 }
 
 fn layernorm_cpu_f64(x []f64, gamma []f64, beta []f64) ![]f64 {
-	cols := x.len
-	mut out := []f64{len: cols}
-	mut mean := 0.0
-	for i in 0 .. cols {
-		mean += x[i]
-	}
-	mean /= f64(cols)
-	mut variance := 0.0
-	for i in 0 .. cols {
-		d := x[i] - mean
-		variance += d * d
-	}
-	variance /= f64(cols)
-	inv_std := 1.0 / math.sqrt(variance + 1e-5)
-	for i in 0 .. cols {
-		out[i] = (x[i] - mean) * inv_std * gamma[i] + beta[i]
+	return layernorm_rows_cpu_f64(x, gamma, beta, 1, x.len, 1e-5)
+}
+
+// layernorm_rows_cpu_f64 is the two-pass reference: per-row mean, biased variance, affine.
+fn layernorm_rows_cpu_f64(x []f64, gamma []f64, beta []f64, rows int, cols int, eps f64) ![]f64 {
+	mut out := []f64{len: rows * cols}
+	for r in 0 .. rows {
+		base := r * cols
+		mut mean := 0.0
+		for i in 0 .. cols {
+			mean += x[base + i]
+		}
+		mean /= f64(cols)
+		mut variance := 0.0
+		for i in 0 .. cols {
+			d := x[base + i] - mean
+			variance += d * d
+		}
+		variance /= f64(cols)
+		inv_std := 1.0 / math.sqrt(variance + eps)
+		for i in 0 .. cols {
+			out[base + i] = (x[base + i] - mean) * inv_std * gamma[i] + beta[i]
+		}
 	}
 	return out
 }

@@ -174,7 +174,7 @@ are not required for the default CPU beta path.
 | C BLAS/LAPACK | `-d vsl_blas_cblas`, `-d vsl_lapack_lapacke` | Optimized CPU kernels | Heavy linear algebra |
 | System CBLAS | `-d vsl_blas_generic_cblas` | Dense f32/f64 GEMM and GEMV; other BLAS routines use pure V | Linux fallback |
 | OpenCL/VCL | module-specific | Cross-vendor GPU kernels and examples; not a beta gate | Experimental GPU path |
-| CUDA | `-d cuda` | cuBLAS/cuDNN GEMM, activations, softmax, Conv2D, LayerNorm | VTL CUDA training |
+| CUDA | `-d cuda` | cuBLAS/cuDNN GEMM, activations, softmax, Conv2D, V-owned LayerNorm kernel (f32/f64) | VTL CUDA training |
 | Vulkan | `-d vulkan` | GEMM, Conv2D im2col, elementwise ops, fused Adam shader | VTL f32 Vulkan training |
 
 For neural networks, use [VTL](https://github.com/vlang/vtl): VSL owns the

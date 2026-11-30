@@ -119,7 +119,7 @@ vsl.compute.ComputeContext (Backend: auto | vulkan | vcl | cuda | cpu)
 | `vsl_blas_cblas`, `vsl_blas_generic_cblas` | `blas/*_d_vsl_blas_cblas*.v`, `blas/cflags_d_*.v` | OpenBLAS / generic CBLAS backend |
 | `vsl_lapack_lapacke` | `lapack/*_d_vsl_lapack_lapacke.v`, `lapack/*_notd_*` | LAPACKE backend and pure-V fallback |
 | `vulkan` | `compute/context_d_vulkan.v`, `compute/elementwise_d_vulkan.v`, `la/vulkan_d_vulkan.v` | Vulkan dispatch |
-| `cuda`, `cudnn_layernorm_cuda` | `cuda/compute/elementwise_cuda_impl_d_cuda.v` and `_notd_` | CUDA kernels, optional cuDNN LayerNorm |
+| `cuda` | `cuda/compute/layernorm_impl_d_cuda.v` and `_notd_` | V-owned LayerNorm PTX kernel (`cuda/kernels/`, regenerate with `build_ptx.sh`); cuDNN 9 has no LayerNorm |
 | `vsl_mpi` | `la/sparse_config_d_vsl_mpi.v`, `la/sparse_config_notd_vsl_mpi.v` | MPI-aware sparse configuration |
 | `vsl_vcl_dlopencl`, `vsl_vulkan_dlopen` | `vcl/_cfun*`, `vulkan/_cfun*` | Load OpenCL / Vulkan libraries with `dlopen` |
 
