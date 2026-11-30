@@ -77,40 +77,51 @@ fn nan_summary(count int) Summary {
 }
 
 fn summarize_finite(values []f64, ddof int) !Summary {
+	// Shift by the first observation so the running mean update cannot round
+	// away small spreads of large-magnitude samples; the shift is added back
+	// when reporting the mean. A truly constant sample still yields m2 == 0.
+	// When every running update succeeds, no deviation from the shift can
+	// overflow: the squared-deviation budget that keeps m2 finite also bounds
+	// the shift distance, so the checks below only fire where the unshifted
+	// accumulation would already have failed.
+	shift := values[0]
 	mut mean := 0.0
 	mut m2 := 0.0
-	mut min := 0.0
-	mut max := 0.0
+	mut min := shift
+	mut max := shift
 	for index, value in values {
 		if math.is_nan(value) || math.is_inf(value, 0) {
 			return error('stats.summarize: values must all be finite')
 		}
-		if index == 0 {
+		if value < min {
 			min = value
+		}
+		if value > max {
 			max = value
-		} else {
-			if value < min {
-				min = value
-			}
-			if value > max {
-				max = value
-			}
 		}
 
+		deviation := value - shift
+		if math.is_nan(deviation) || math.is_inf(deviation, 0) {
+			return error('stats.summarize: moments overflowed f64')
+		}
 		count := f64(index + 1)
-		delta := value - mean
+		delta := deviation - mean
 		mean += delta / count
-		delta_after := value - mean
+		delta_after := deviation - mean
 		m2 += delta * delta_after
 		if math.is_nan(mean) || math.is_inf(mean, 0) || math.is_nan(m2) || math.is_inf(m2, 0) {
 			return error('stats.summarize: moments overflowed f64')
 		}
 	}
+	centered_mean := shift + mean
+	if math.is_nan(centered_mean) || math.is_inf(centered_mean, 0) {
+		return error('stats.summarize: moments overflowed f64')
+	}
 
 	variance := m2 / f64(values.len - ddof)
 	return Summary{
 		count:    values.len
-		mean:     mean
+		mean:     centered_mean
 		variance: variance
 		stddev:   math.sqrt(variance)
 		min:      min
