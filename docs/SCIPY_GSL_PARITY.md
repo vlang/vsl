@@ -52,8 +52,10 @@ cross-fitted calibration are available; multiclass calibration remains open in
 [#589](https://github.com/vlang/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
-scorer for leakage-safe use. Authoritative API references for each domain
-follow:
+scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
+and `LinReg`; other estimators, ONNX export, and cross-version compatibility
+matrices remain open in [#580](https://github.com/vlang/vsl/issues/580).
+Authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
 

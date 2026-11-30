@@ -235,3 +235,24 @@ fits identical. `fit` requires at least two finite, equal-width samples and
 rather than NaN. `transform` and `inverse_transform` validate shapes against
 the fitted model; retaining all components reconstructs the training data to
 round-off. See the [PCA example](../examples/ml_pca/README.md).
+
+## Model artifacts
+
+Fitted `LinReg` models can be saved with `model.save_json(path)` and reloaded
+with `load_linear_artifact(path)` or `LinearArtifact.from_json(text)`. Artifacts
+carry a schema name, version, model identity, feature count, hyperparameters,
+weights, and bias. Loading rejects an unknown schema, an unsupported version, a
+different model identity, a weight-count mismatch, non-finite parameters, and
+files over 64 MiB. Artifacts contain only inference state — no code or training
+data is executed or retained. `LinearArtifact.predict(x)` reproduces the
+fitted model's output.
+
+```v
+import vsl.ml
+
+// after fitting `model` and saving with model.save_json('model.json')
+artifact := ml.load_linear_artifact('model.json')!
+println(artifact.predict([2.0])!)
+```
+
+See the [persistence example](../examples/ml_artifact/README.md).
