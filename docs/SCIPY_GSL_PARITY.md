@@ -73,8 +73,11 @@ validated matvec and transpose matvec; broader sparse formats and solvers remain
 in [#524](https://github.com/vlang/vsl/issues/524). `vsl.preprocessing` now has
 versioned, validated scaler artifacts for train/inference parity; artifacts for
 the remaining transformers stay in
-[#514](https://github.com/vlang/vsl/issues/514). Authoritative API references
-for each domain follow:
+[#514](https://github.com/vlang/vsl/issues/514). `vsl.compute` now has shared
+deterministic stress fixtures with shape/seed/tolerance diagnostics for GEMM,
+GEMV, elementwise, reductions, and convolution; hosted cross-backend coverage
+remains in [#527](https://github.com/vlang/vsl/issues/527). Authoritative API
+references for each domain follow:
 
 ### Dense and sparse linear algebra
 
