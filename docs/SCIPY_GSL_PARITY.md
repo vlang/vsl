@@ -70,7 +70,10 @@ backend-dispatched sparse direct solvers remain in
 `bessel_iv` add real-order J and I; fractional Y and K remain open in
 [#541](https://github.com/vlang/vsl/issues/541). `vsl.la.CCMatrix` now supports
 validated matvec and transpose matvec; broader sparse formats and solvers remain
-in [#524](https://github.com/vlang/vsl/issues/524). Authoritative API references
+in [#524](https://github.com/vlang/vsl/issues/524). `vsl.preprocessing` now has
+versioned, validated scaler artifacts for train/inference parity; artifacts for
+the remaining transformers stay in
+[#514](https://github.com/vlang/vsl/issues/514). Authoritative API references
 for each domain follow:
 
 ### Dense and sparse linear algebra

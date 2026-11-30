@@ -427,6 +427,34 @@ println(selector.get_support()!)
 `RFE.new(k, step, score_fn)` removes up to one weakest feature per round (adjust
 `step` for batch removal) and records the score after each round in `scores_`.
 
+## Scaler artifacts
+
+Fitted `StandardScaler` and `MinMaxScaler` instances can be saved with
+`save_json(path)` and reloaded with `load_scaler_artifact(path)`. An artifact
+carries a schema name, version, scaler kind, feature count, and the fitted
+statistics. Loading uses strict JSON with exact field/type validation: missing,
+extra, or wrongly typed fields are rejected, and explicit numeric zeros are
+preserved. It rejects unknown schemas or versions, unknown scaler kinds,
+malformed state, non-positive scales/ranges, inverted min-max output ranges,
+non-regular files, and payloads over 16 MiB. Saving writes to a private sibling
+temporary directory, verifies the bytes by reading them back, and atomically
+replaces the destination (including Windows `MoveFileExW`).
+
+```v
+import vsl.preprocessing
+
+data := [[f64(1.0), 2.0], [3.0, 4.0], [5.0, 8.0]]
+mut scaler := preprocessing.StandardScaler.new()
+scaler.fit(data)!
+scaler.save_json('scaler.json')!
+artifact := preprocessing.load_scaler_artifact('scaler.json')!
+transformed := artifact.transform(data)!
+```
+
+`ScalerArtifact.transform` applies the same formula as the original estimator,
+including the configured min-max output range, and validates row widths and
+finite inputs. Artifacts contain no code or training samples.
+
 ## See Also
 
 - [CSV Module](../inout/csv/README.md)
