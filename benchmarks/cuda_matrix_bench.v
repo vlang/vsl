@@ -238,6 +238,9 @@ fn bench_gemm(dev &cuda.CudaDevice, info cuda.RuntimeInfo, n int, free_bytes u64
 	mut e2e_samples := []f64{}
 	mut api_c := []f64{}
 	for _ in 0 .. e2e_reps {
+		// Collect garbage outside the timed region so GC pauses (about 13 ms each) do not
+		// land in a few samples and inflate the spread relative to min/median.
+		gc_collect()
 		t0 := now_ms()
 		api_c = cc.gemm_cuda(dev, a, b, n, n, n)!
 		e2e_samples << now_ms() - t0
@@ -456,6 +459,7 @@ fn bench_layernorm_inner[T](dev &cuda.CudaDevice, info cuda.RuntimeInfo, rows in
 	mut e2e_samples := []f64{}
 	mut api_y := []f64{}
 	for it in 0 .. e2e_reps + 1 {
+		gc_collect() // keep GC pauses out of the timed region (see the GEMM loop)
 		t0 := now_ms()
 		$if T is f32 {
 			out := cc.layernorm_rows_f32_cuda(dev, x, gamma, beta, rows, cols, opts)!
