@@ -82,12 +82,14 @@ pub fn jacobi(mut q Matrix[f64], mut v []f64, mut a Matrix[f64]) ! {
 			break
 		}
 
-		// Rotations
+		// Rotations. The matrices are row-major, so address the backing arrays
+		// directly instead of going through the generic accessors.
 		for i in 0 .. n - 1 {
 			for j in i + 1 .. n {
-				aij := a.get(i, j)
+				aij := a.data[i * n + j]
 				h := v[j] - v[i]
-				pair_tol := jacobi_pair_tolerance(a.get(i, i), a.get(j, j), math.abs(aij))
+				pair_tol := jacobi_pair_tolerance(a.data[i * n + i], a.data[j * n + j],
+					math.abs(aij))
 				if math.abs(aij) <= pair_tol {
 					continue
 				}
@@ -102,34 +104,36 @@ pub fn jacobi(mut q Matrix[f64], mut v []f64, mut a Matrix[f64]) ! {
 				c := 1.0 / math.sqrt(1.0 + t * t)
 				s := t * c
 
-				aii := a.get(i, i)
-				ajj := a.get(j, j)
-				a.set(i, i, aii - t * aij)
-				a.set(j, j, ajj + t * aij)
-				v[i] = a.get(i, i)
-				v[j] = a.get(j, j)
+				aii := a.data[i * n + i]
+				ajj := a.data[j * n + j]
+				a.data[i * n + i] = aii - t * aij
+				a.data[j * n + j] = ajj + t * aij
+				v[i] = a.data[i * n + i]
+				v[j] = a.data[j * n + j]
 
-				a.set(i, j, 0.0)
-				a.set(j, i, 0.0)
+				a.data[i * n + j] = 0.0
+				a.data[j * n + i] = 0.0
 
 				for k in 0 .. n {
 					if k != i && k != j {
-						aik := a.get(i, k)
-						ajk := a.get(j, k)
-						a.set(i, k, c * aik - s * ajk)
-						a.set(j, k, c * ajk + s * aik)
-						a.set(k, i, a.get(i, k))
-						a.set(k, j, a.get(j, k))
+						aik := a.data[i * n + k]
+						ajk := a.data[j * n + k]
+						nik := c * aik - s * ajk
+						njk := c * ajk + s * aik
+						a.data[i * n + k] = nik
+						a.data[j * n + k] = njk
+						a.data[k * n + i] = nik
+						a.data[k * n + j] = njk
 					}
 				}
-				v[i] = a.get(i, i)
-				v[j] = a.get(j, j)
+				v[i] = a.data[i * n + i]
+				v[j] = a.data[j * n + j]
 
 				for k in 0 .. n {
-					qik := q.get(k, i)
-					qjk := q.get(k, j)
-					q.set(k, i, c * qik - s * qjk)
-					q.set(k, j, c * qjk + s * qik)
+					qik := q.data[k * n + i]
+					qjk := q.data[k * n + j]
+					q.data[k * n + i] = c * qik - s * qjk
+					q.data[k * n + j] = c * qjk + s * qik
 				}
 			}
 		}

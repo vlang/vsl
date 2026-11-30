@@ -94,18 +94,36 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 			}
 		}
 	}
+	// Scale the samples once into a contiguous buffer so the mean and the
+	// covariance reuse the same quotients instead of dividing per pair.
+	n_samples := data.len
+	mut scaled := []f64{len: n_samples * features}
 	mut scaled_mean := []f64{len: features}
 	mut mean := []f64{len: features}
 	if data_scale > 0.0 {
-		for j in 0 .. features {
-			mut scaled_sum := 0.0
-			for row in data {
-				scaled_sum += row[j] / data_scale
+		for r, row in data {
+			dst := unsafe { scaled[r * features..(r + 1) * features] }
+			for j in 0 .. features {
+				unsafe {
+					q := row[j] / data_scale
+					dst[j] = q
+					scaled_mean[j] += q
+				}
 			}
-			scaled_mean[j] = scaled_sum / f64(data.len)
+		}
+		for j in 0 .. features {
+			scaled_mean[j] /= f64(n_samples)
 			mean[j] = scaled_mean[j] * data_scale
 			if math.is_nan(mean[j]) || math.is_inf(mean[j], 0) {
 				return error('ml.PCA: mean overflowed; samples must produce finite statistics')
+			}
+		}
+		for r in 0 .. n_samples {
+			dst := unsafe { scaled[r * features..(r + 1) * features] }
+			for j in 0 .. features {
+				unsafe {
+					dst[j] -= scaled_mean[j]
+				}
 			}
 		}
 	}
@@ -117,16 +135,25 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 	scaled_square := data_scale * data_scale
 	rescale_covariance := data_scale > 0.0 && scaled_square != 0.0
 		&& !math.is_nan(scaled_square) && !math.is_inf(scaled_square, 0)
+	// Upper triangle of the Gram matrix, accumulated row by row over the
+	// contiguous centered buffer (sums keep the per-pair sample order).
+	mut gram := []f64{len: features * features}
+	for r in 0 .. n_samples {
+		row := unsafe { scaled[r * features..(r + 1) * features] }
+		for i in 0 .. features {
+			unsafe {
+				left := row[i]
+				grow := gram[i * features..(i + 1) * features]
+				for j in i .. features {
+					grow[j] += left * row[j]
+				}
+			}
+		}
+	}
 	mut covariance := la.Matrix.new[f64](features, features)
 	for i in 0 .. features {
 		for j in i .. features {
-			mut total := 0.0
-			for row in data {
-				left := if data_scale > 0.0 { row[i] / data_scale - scaled_mean[i] } else { 0.0 }
-				right := if data_scale > 0.0 { row[j] / data_scale - scaled_mean[j] } else { 0.0 }
-				total += left * right
-			}
-			mut value := total / f64(data.len - 1)
+			mut value := gram[i * features + j] / f64(n_samples - 1)
 			if rescale_covariance {
 				value *= scaled_square
 			}
