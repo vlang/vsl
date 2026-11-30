@@ -112,38 +112,65 @@ fn test_cross_calibrate_sigmoid_matches_manual_fold() {
 	assert math.abs(result[1] - expected[1]) < 1e-12
 }
 
-fn test_cross_calibrate_rejects_invalid_folds() {
-	y_true := [f64(0.0), 1.0, 0.0, 1.0]
-	y_score := [f64(0.1), 0.9, 0.3, 0.6]
+fn cross_fold_data() ([]f64, []f64) {
+	return [f64(0.0), 1.0, 0.0, 1.0], [f64(0.1), 0.9, 0.3, 0.6]
+}
+
+fn test_cross_calibrate_rejects_empty_fold() {
+	y_true, y_score := cross_fold_data()
 	cross_calibrate(.isotonic, y_true, y_score, [[], [0, 1, 2, 3]]) or {
 		return
 	}
 	assert false, 'expected an empty fold to be rejected'
+}
+
+fn test_cross_calibrate_rejects_overlapping_folds() {
+	y_true, y_score := cross_fold_data()
 	cross_calibrate(.isotonic, y_true, y_score, [[0, 1], [1, 2, 3]]) or {
 		return
 	}
 	assert false, 'expected overlapping folds to be rejected'
+}
+
+fn test_cross_calibrate_rejects_incomplete_partition() {
+	y_true, y_score := cross_fold_data()
 	cross_calibrate(.isotonic, y_true, y_score, [[0, 1]]) or {
 		return
 	}
 	assert false, 'expected an incomplete partition to be rejected'
+}
+
+fn test_cross_calibrate_rejects_out_of_range_index() {
+	y_true, y_score := cross_fold_data()
 	cross_calibrate(.isotonic, y_true, y_score, [[0, 1, 9]]) or {
 		return
 	}
 	assert false, 'expected an out-of-range index to be rejected'
 }
 
-fn test_calibration_rejects_invalid_labels() {
+fn test_calibration_rejects_non_binary_labels() {
 	mut calibrator := IsotonicCalibrator{}
 	calibrator.fit([f64(0.0), 2.0], [f64(0.1), 0.2]) or {
 		return
 	}
 	assert false, 'expected non-binary labels to be rejected'
-	calibrator = IsotonicCalibrator{}
+}
+
+fn test_calibration_rejects_nan_scores() {
+	mut calibrator := IsotonicCalibrator{}
 	calibrator.fit([f64(0.0), 1.0], [math.nan(), 0.2]) or {
 		return
 	}
 	assert false, 'expected non-finite scores to be rejected'
+}
+
+fn test_isotonic_interpolates_between_knots() {
+	mut calibrator := IsotonicCalibrator{}
+	calibrator.fit([f64(0.0), 1.0], [f64(0.0), 2.0])!
+	predicted := calibrator.predict([f64(0.5), 1.0, 1.5])!
+	assert math.abs(predicted[0] - 0.25) < 1e-12
+	assert math.abs(predicted[1] - 0.5) < 1e-12
+	assert math.abs(predicted[2] - 0.75) < 1e-12
 }
 
 fn test_isotonic_aggregates_tied_scores() {

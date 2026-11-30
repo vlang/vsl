@@ -3,6 +3,8 @@ module metrics
 import math
 import vsl.errors
 
+// CalibrationMethod selects the model used to map decision scores to
+// probabilities in cross_calibrate.
 pub enum CalibrationMethod {
 	sigmoid
 	isotonic
@@ -153,10 +155,20 @@ pub fn (calibrator &IsotonicCalibrator) predict(y_score []f64) ![]f64 {
 			probabilities[i] = calibrator.values[calibrator.values.len - 1]
 			continue
 		}
-		mut upper := 1
-		for upper < calibrator.knots.len && calibrator.knots[upper] < score {
-			upper++
+		// Lower-bound search: first knot not less than score. The endpoint
+		// clamps above already handle scores outside the knot range, so the
+		// found upper knot is always strictly greater than score here.
+		mut low := 1
+		mut high := calibrator.knots.len - 1
+		for low < high {
+			middle := low + (high - low) / 2
+			if calibrator.knots[middle] < score {
+				low = middle + 1
+			} else {
+				high = middle
+			}
 		}
+		upper := low
 		lower := upper - 1
 		fraction := interpolation_fraction(score, calibrator.knots[lower], calibrator.knots[upper])
 		probabilities[i] = calibrator.values[lower] + fraction *
@@ -184,29 +196,29 @@ pub fn cross_calibrate(method CalibrationMethod, y_true []f64, y_score []f64, fo
 	if folds.len == 0 {
 		return errors.error('cross_calibrate requires at least one fold', .einval)
 	}
-	mut seen := []bool{len: y_true.len}
-	for fold in folds {
+	mut fold_of := []int{len: y_true.len, init: -1}
+	for fold_index, fold in folds {
 		if fold.len == 0 {
 			return errors.error('cross_calibrate folds must not be empty', .einval)
 		}
 		for index in fold {
-			if index < 0 || index >= y_true.len || seen[index] {
+			if index < 0 || index >= y_true.len || fold_of[index] != -1 {
 				return errors.error('cross_calibrate folds must partition the samples', .einval)
 			}
-			seen[index] = true
+			fold_of[index] = fold_index
 		}
 	}
-	for observed in seen {
-		if !observed {
+	for assigned in fold_of {
+		if assigned < 0 {
 			return errors.error('cross_calibrate folds must partition the samples', .einval)
 		}
 	}
 
 	mut result := []f64{len: y_true.len}
-	for fold in folds {
+	for fold_index, fold in folds {
 		mut train := []int{}
 		for index in 0 .. y_true.len {
-			if index !in fold {
+			if fold_of[index] != fold_index {
 				train << index
 			}
 		}
