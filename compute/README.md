@@ -50,6 +50,28 @@ selected backend that is not compiled in, a non-strict context falls back to
 CPU while a strict context returns an error. Device initialization failures
 still propagate to the caller.
 
+## Device policy and partitioning
+
+`DevicePolicy` and `DevicePolicyConfig` make device choice explicit. Policies are
+`.single`, `.round_robin`, and `.blocked`; `partition_range(total, parts)` returns
+deterministic contiguous ranges with earlier ranges taking the extra items when
+the split is uneven. `device_capability(backend, count)` is a query only, and
+`dispatch(ctx, config, total, work)` gathers callback results in work-item order.
+
+No operation splits work implicitly: a policy must be supplied. The callback is
+invoked sequentially so gathering is deterministic; actual multi-device
+execution with transfers, synchronization, and uneven-workload recovery remains
+open in [#525](https://github.com/vlang/vsl/issues/525). The tests use the
+portable CPU backend and fake device sets to validate policy and partition
+boundaries without accelerator hardware.
+
+```v
+import vsl.compute
+
+config := compute.new_device_policy(.round_robin, 4, 0)!
+println(config.assignments(6)!)
+```
+
 ## Numerical stress fixtures
 
 `stress_test.v` shares deterministic, seeded fixtures across operation families
