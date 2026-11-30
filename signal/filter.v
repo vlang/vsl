@@ -53,7 +53,7 @@ pub fn FilterState.new(b []f64, a []f64) !FilterState {
 			return error('signal: normalized coefficients must be finite')
 		}
 	}
-	order := if checked_b.len > checked_a.len { checked_b.len } else { checked_a.len } - 1
+	order := (if checked_b.len > checked_a.len { checked_b.len } else { checked_a.len }) - 1
 	return FilterState{
 		b: normalized_b
 		a: normalized_a

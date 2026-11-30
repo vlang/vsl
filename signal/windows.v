@@ -98,7 +98,7 @@ fn log_bessel_i0(x f64) f64 {
 }
 
 // kaiser_window returns the Kaiser window for shape parameter beta. The
-// symmetric convention is used; n must be at least two for symmetry.
+// symmetric convention is used; n == 1 returns [1.0], and n >= 2 is symmetric.
 pub fn kaiser_window(n int, beta f64) ![]f64 {
 	length := window_length(n) or {
 		return err
