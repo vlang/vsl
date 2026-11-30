@@ -49,3 +49,40 @@ fn test_gemm_device_cuda_matches_row_major_cpu_reference_and_reports_versions() 
 	assert info.runtime_version > 0
 	assert info.cublas_version > 0
 }
+
+// gemm_cuda and gemv_cuda take row-major host arrays and must not need any host-side layout
+// conversion: non-square shapes catch a swapped operand or leading dimension.
+fn test_gemm_and_gemv_cuda_row_major_non_square_match_cpu() ! {
+	if os.getenv('VSL_TEST_CUDA') != '1' {
+		return
+	}
+	dev := cuda.get_default_device()!
+	m, n, k := 5, 3, 7
+	a := []f64{len: m * k, init: f64(index % 11) * 0.5 - 1.0}
+	b := []f64{len: k * n, init: f64(index % 7) - 2.0}
+	x := []f64{len: k, init: f64(index + 1) * 0.25}
+	mut c_cpu := []f64{len: m * n}
+	mut y_cpu := []f64{len: m}
+	for i in 0 .. m {
+		for j in 0 .. n {
+			for p in 0 .. k {
+				c_cpu[i * n + j] += a[i * k + p] * b[p * n + j]
+			}
+		}
+		for p in 0 .. k {
+			y_cpu[i] += a[i * k + p] * x[p]
+		}
+	}
+	c_gpu := gemm_cuda(dev, a, b, m, n, k)!
+	assert c_gpu.len == m * n
+	for i, v in c_gpu {
+		assert math.abs(v - c_cpu[i]) < 1e-12
+	}
+	y_gpu := gemv_cuda(dev, a, x, m, k)!
+	assert y_gpu.len == m
+	for i, v in y_gpu {
+		assert math.abs(v - y_cpu[i]) < 1e-12
+	}
+	gemm_cuda(dev, a, b, m, n, k + 1) or { return }
+	assert false
+}

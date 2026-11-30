@@ -5,14 +5,21 @@ module compute
 import vsl.cuda
 
 // gemm_cuda computes C = A * B using cuBLAS dgemm.
-// Inputs/outputs are row-major (VSL convention); cuBLAS column-major conversion
-// is handled internally (row→col before, col→row after).
+// Inputs/outputs are row-major (VSL convention). No host-side layout conversion
+// happens: row-major C = A*B is evaluated as the column-major product
+// C^T = B^T * A^T by swapping the cuBLAS operands, so the row-major buffers are used as-is.
 // A is [m x k], B is [k x n], result is [m x n].
 pub fn gemm_cuda(dev &cuda.CudaDevice, a_data []f64, b_data []f64, m int, n int, k int) ![]f64 {
-	a_col := row_to_col_major(a_data, m, k)
-	b_col := row_to_col_major(b_data, k, n)
-	c_col := gemm_cuda_impl(dev, a_col, b_col, m, n, k)!
-	return col_to_row_major(c_col, m, n)
+	if m <= 0 || n <= 0 || k <= 0 {
+		return error('gemm_cuda: m, n and k must be positive')
+	}
+	if a_data.len != m * k {
+		return error('gemm_cuda: expected a_data len=${m * k}, got ${a_data.len}')
+	}
+	if b_data.len != k * n {
+		return error('gemm_cuda: expected b_data len=${k * n}, got ${b_data.len}')
+	}
+	return gemm_rowmajor_cuda_impl(dev, a_data, b_data, m, n, k)
 }
 
 // gemm_i8_i64_cuda computes C = A * B for row-major signed INT8 matrices and
@@ -178,8 +185,16 @@ pub fn (mut b CudaI8Matrix) release() ! {
 // gemv_cuda computes y = A * x using cuBLAS dgemv.
 // A is [m x n] row-major, x is [n], result is [m].
 pub fn gemv_cuda(dev &cuda.CudaDevice, a_data []f64, x_data []f64, m int, n int) ![]f64 {
-	a_col := row_to_col_major(a_data, m, n)
-	return gemv_cuda_impl(dev, a_col, x_data, m, n)
+	if m <= 0 || n <= 0 {
+		return error('gemv_cuda: m and n must be positive')
+	}
+	if a_data.len != m * n {
+		return error('gemv_cuda: expected a_data len=${m * n}, got ${a_data.len}')
+	}
+	if x_data.len != n {
+		return error('gemv_cuda: expected x_data len=${n}, got ${x_data.len}')
+	}
+	return gemv_rowmajor_cuda_impl(dev, a_data, x_data, m, n)
 }
 
 // gemm_device_cuda launches C = A * B with cuBLAS dgemm on device-resident, row-major

@@ -136,6 +136,61 @@ pub fn gemm_cuda_impl(dev &cuda.CudaDevice, a_col []f64, b_col []f64, m int, n i
 	return c_col
 }
 
+// gemm_rowmajor_cuda_impl computes row-major C[m,n] = A[m,k] * B[k,n] with no host
+// layout conversion: C^T = B^T * A^T in column-major terms, so the operands are swapped.
+fn gemm_rowmajor_cuda_impl(dev &cuda.CudaDevice, a_data []f64, b_data []f64, m int, n int, k int) ![]f64 {
+	alpha := f64(1.0)
+	beta := f64(0.0)
+
+	mut d_a := gpu_buf_from_pool[f64](dev, m * k)!
+	defer { d_a.release() }
+	mut d_b := gpu_buf_from_pool[f64](dev, k * n)!
+	defer { d_b.release() }
+	mut d_c := gpu_buf_from_pool[f64](dev, m * n)!
+	defer { d_c.release() }
+
+	d_a.upload[f64](a_data)!
+	d_b.upload[f64](b_data)!
+
+	status := C.cublasDgemm_v2(dev.cublas, 0, 0, n, m, k, &alpha, &f64(d_b.ptr), n, &f64(d_a.ptr),
+		k, &beta, &f64(d_c.ptr), n)
+	if status != cuda.cublas_status_success {
+		return error('gemm_cuda: cublasDgemm_v2 failed: ${cuda.cublas_error(status)}')
+	}
+
+	mut c := []f64{len: m * n}
+	d_c.download[f64](mut c)!
+	return c
+}
+
+// gemv_rowmajor_cuda_impl computes y = A * x for row-major A[m,n]. The row-major buffer
+// is the column-major n x m matrix A^T, so cuBLAS applies the transpose flag instead of
+// the host converting layouts.
+fn gemv_rowmajor_cuda_impl(dev &cuda.CudaDevice, a_data []f64, x_data []f64, m int, n int) ![]f64 {
+	alpha := f64(1.0)
+	beta := f64(0.0)
+
+	mut d_a := gpu_buf_from_pool[f64](dev, m * n)!
+	defer { d_a.release() }
+	mut d_x := gpu_buf_from_pool[f64](dev, n)!
+	defer { d_x.release() }
+	mut d_y := gpu_buf_from_pool[f64](dev, m)!
+	defer { d_y.release() }
+
+	d_a.upload[f64](a_data)!
+	d_x.upload[f64](x_data)!
+
+	status := C.cublasDgemv_v2(dev.cublas, cuda.cublas_op_t, n, m, &alpha, &f64(d_a.ptr), n,
+		&f64(d_x.ptr), 1, &beta, &f64(d_y.ptr), 1)
+	if status != cuda.cublas_status_success {
+		return error('gemv_cuda: cublasDgemv_v2 failed: ${cuda.cublas_error(status)}')
+	}
+
+	mut y := []f64{len: m}
+	d_y.download[f64](mut y)!
+	return y
+}
+
 // gemm_i8_i64_cuda_impl computes row-major A[M,K] * B[K,N] with cuBLAS.
 // Each device reduction is bounded so its exact INT32 result cannot overflow.
 fn gemm_i8_i64_cuda_impl(dev &cuda.CudaDevice, a_data []i8, b_data []i8, m int, n int, k int) ![]i64 {
