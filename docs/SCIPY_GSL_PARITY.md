@@ -63,7 +63,11 @@ adds a deterministic discrete AdaBoost ensemble with weighted stumps,
 and stacking remain open in [#516](https://github.com/vlang/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
-Authoritative API references for each domain follow:
+`vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
+positive-definite CSR matrices with multiple right-hand sides;
+backend-dispatched sparse direct solvers remain in
+[#567](https://github.com/vlang/vsl/issues/567). Authoritative API references
+for each domain follow:
 
 ### Dense and sparse linear algebra
 
