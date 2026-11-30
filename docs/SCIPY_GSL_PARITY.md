@@ -79,8 +79,10 @@ GEMV, elementwise, reductions, and convolution; hosted cross-backend coverage
 remains in [#527](https://github.com/vlang/vsl/issues/527). A matched VSL/NumPy
 linear-fit benchmark with identical seeded fixtures and pre-timing verification
 is available; broader scikit-learn and GSL comparisons remain in
-[#529](https://github.com/vlang/vsl/issues/529). Authoritative API references
-for each domain follow:
+[#529](https://github.com/vlang/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
+partitioning layer; real multi-device execution remains in
+[#525](https://github.com/vlang/vsl/issues/525). Authoritative API
+references for each domain follow:
 
 ### Dense and sparse linear algebra
 
