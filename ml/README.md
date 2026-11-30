@@ -298,3 +298,28 @@ For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
 deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
+
+## AdaBoost classifier
+
+`AdaBoostClassifier` combines weighted decision stumps with the discrete
+AdaBoost update. Class labels may be any two finite values; `classes_` is
+sorted and the lower class maps to `-1` internally. `fit` uses uniform weights
+and `fit_weighted` accepts non-negative per-sample weights. Fitting stops
+early when no stump achieves weighted error below 0.5.
+
+```v
+import vsl.ml
+
+mut model := ml.AdaBoostClassifier.new(10, 1.0)!
+model.fit([[f64(1.0)], [2.0], [3.0], [4.0]], [f64(0.0), 0.0, 1.0, 1.0])!
+println(model.predict([f64(3.5)])!)
+println(model.predict_proba([f64(3.5)])!)
+```
+
+`decision_function` returns the signed ensemble score, `predict` returns the
+original class label, `predict_proba` returns `[P(lower), P(upper)]`, and
+`predict_many` validates a matrix. Features, thresholds, and polarities are
+scanned in ascending order, so repeated fits are identical. Gradient
+boosting, ExtraTrees, voting, and stacking remain open in #516.
+
+See the [AdaBoost example](../examples/ml_adaboost/README.md).

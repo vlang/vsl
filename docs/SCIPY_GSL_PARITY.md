@@ -57,8 +57,11 @@ and `LinReg`; other estimators, ONNX export, and cross-version compatibility
 matrices remain open in [#580](https://github.com/vlang/vsl/issues/580).
 `vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
 and boosting regressors remain open in
-[#517](https://github.com/vlang/vsl/issues/517). Authoritative API references
-for each domain follow:
+[#517](https://github.com/vlang/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
+adds a deterministic discrete AdaBoost ensemble with weighted stumps,
+`decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
+and stacking remain open in [#516](https://github.com/vlang/vsl/issues/516).
+Authoritative API references for each domain follow:
 
 ### Dense and sparse linear algebra
 
