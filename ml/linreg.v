@@ -51,6 +51,8 @@ pub fn (o &LinReg) name() string {
 	return o.name
 }
 
+// update resets stale cached sample weights so the Observer interface stays
+// consistent after the training data changes.
 pub fn (mut o LinReg) update() {
 	o.reset_stale_sample_weights()
 }

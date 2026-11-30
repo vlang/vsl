@@ -109,6 +109,22 @@ pub const cudnn_data_type_float = 0 // f32
 // Error helper
 // ============================================================================
 
+// CUDA Runtime host allocation flags and error codes (driver_types.h).
+pub const cuda_host_alloc_default = u32(0)
+pub const cuda_host_alloc_portable = u32(1)
+pub const cuda_host_alloc_mapped = u32(2)
+pub const cuda_host_alloc_write_combined = u32(4)
+pub const cuda_error_memory_allocation = 2
+
+// cuda_error returns a human-readable CUDA runtime error string.
+pub fn cuda_error(code int) string {
+	cstr := C.cudaGetErrorString(code)
+	if isnil(cstr) {
+		return 'CUDA_ERROR_${code}'
+	}
+	return unsafe { cstring_to_vstring(cstr) }
+}
+
 // cublas_error returns a string description of a cuBLAS status code.
 pub fn cublas_error(status CublasStatus) string {
 	return match status {
