@@ -2,6 +2,7 @@ module ml
 
 import math
 import os
+import strings
 
 fn make_artifact_json(schema string, version int, model string, count int, weights string, bias f64) string {
 	return '{"schema":"${schema}","version":${version},"model":"${model}",' +
@@ -124,4 +125,80 @@ fn test_linear_artifact_rejects_missing_file() {
 		return
 	}
 	assert false, 'expected a missing file to be rejected'
+}
+
+fn test_linear_artifact_rejects_null_weight() {
+	json := '{"schema":"vsl.ml.model","version":1,"model":"linear_regression",' +
+		'"feature_count":1,"degree":1,"lambda":0.0,"weights":[null],"bias":1.0}'
+	LinearArtifact.from_json(json) or {
+		assert err.msg().contains('must be a number'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'a null weight must be rejected, not decoded as zero'
+}
+
+fn test_linear_artifact_rejects_extra_field() {
+	json := '{"schema":"vsl.ml.model","version":1,"model":"linear_regression",' +
+		'"feature_count":1,"degree":1,"lambda":0.0,"weights":[2.0],"bias":1.0,"extra":1.0}'
+	LinearArtifact.from_json(json) or {
+		assert err.msg().contains('invalid field set'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'an unsupported field must be rejected'
+}
+
+fn test_linear_artifact_rejects_wrong_field_type() {
+	json := '{"schema":"vsl.ml.model","version":1,"model":"linear_regression",' +
+		'"feature_count":"1","degree":1,"lambda":0.0,"weights":[2.0],"bias":1.0}'
+	LinearArtifact.from_json(json) or {
+		assert err.msg().contains('must be a number'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'a string feature_count must be rejected'
+}
+
+fn test_linear_artifact_rejects_non_finite_prediction_input() {
+	artifact := LinearArtifact.from_json(make_artifact_json('vsl.ml.model', 1, 'linear_regression',
+		1, '[2.0]', 1.0))!
+	for value in [math.nan(), math.inf(1)] {
+		artifact.predict([value]) or {
+			assert err.msg().contains('must be finite'), 'unexpected error: ${err.msg()}'
+			continue
+		}
+		assert false, 'non-finite prediction input must be rejected'
+	}
+}
+
+fn test_linear_artifact_rejects_oversized_text() {
+	oversized := strings.repeat(` `, linear_artifact_max_size + 1)
+	LinearArtifact.from_json(oversized) or {
+		assert err.msg().contains('exceeds the size limit'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'oversized artifact text must be rejected'
+}
+
+fn test_linear_artifact_rejects_directory_destination() {
+	directory := os.vtmp_dir()
+	mut data := Data.from_raw_xy([[f64(1.0), 2.0], [2.0, 4.0]])!
+	mut model := LinReg.new(mut data, 'linear')
+	model.train()
+	model.save_json(directory) or {
+		return
+	}
+	assert false, 'a directory destination must be rejected'
+	load_linear_artifact(directory) or {
+		return
+	}
+	assert false, 'a directory source must be rejected'
+}
+
+fn test_linear_artifact_rejects_unfitted_model() {
+	mut data := Data.from_raw_xy([[f64(1.0), 2.0], [2.0, 4.0]])!
+	mut model := LinReg.new(mut data, 'linear')
+	model.save_json(os.join_path(os.vtmp_dir(), 'vsl_linear_artifact_unfitted.json')) or {
+		assert err.msg().contains('fitted'), 'unexpected error: ${err.msg()}'
+		return
+	}
+	assert false, 'an unfitted model must not be exportable'
 }
