@@ -1,0 +1,174 @@
+export const VSL_DANGER_CONFIG = {
+	repoName: 'vlang/vsl',
+	knownTopLevelDirs: [
+		'.devcontainer',
+		'.github',
+		'benchmarks',
+		'bin',
+		'blas',
+		'compute',
+		'consts',
+		'cuda',
+		'deriv',
+		'diff',
+		'dist',
+		'docker',
+		'docs',
+		'easings',
+		'errors',
+		'examples',
+		'fft',
+		'fit',
+		'float',
+		'fun',
+		'func',
+		'gm',
+		'graph',
+		'inout',
+		'integrate',
+		'internal',
+		'iter',
+		'la',
+		'lapack',
+		'metrics',
+		'ml',
+		'model_selection',
+		'mpi',
+		'noise',
+		'ode',
+		'plot',
+		'poly',
+		'preprocessing',
+		'prime',
+		'quaternion',
+		'roots',
+		'static',
+		'stats',
+		'tools',
+		'util',
+		'vcl',
+		'vulkan',
+		'website',
+	],
+};
+
+const ISSUE_REF_RE =
+	/(?:^|[\s([:])(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?|part\s+of|see|issue)\s*[:#]?\s*#\d+|#\d+|https:\/\/github\.com\/vlang\/(?:vsl|vtl)\/issues\/\d+)\b/i;
+
+export function stripHtmlComments(text) {
+	return String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+export function hasLinkedIssue(title, strippedBody) {
+	const combined = `${String(title ?? '')}\n${String(strippedBody ?? '')}`;
+	return ISSUE_REF_RE.test(combined);
+}
+
+export function detectNewTopLevelDirs(createdFiles, knownTopLevelDirs) {
+	const known = new Set(knownTopLevelDirs);
+	const newTopLevelDirs = new Set();
+	const newSubmodules = new Set();
+
+	for (const rawFile of createdFiles ?? []) {
+		const file = String(rawFile).replace(/\\/g, '/').replace(/^\.\//, '');
+		if (!file) {
+			continue;
+		}
+		if (file.includes('/')) {
+			const top = file.split('/')[0];
+			if (top && !known.has(top)) {
+				newTopLevelDirs.add(top);
+			}
+			if (file.endsWith('/v.mod')) {
+				newSubmodules.add(file);
+			}
+		}
+	}
+
+	return {
+		newTopLevelDirs: [...newTopLevelDirs].sort(),
+		newSubmodules: [...newSubmodules].sort(),
+	};
+}
+
+export function isNonTestVSource(filePath) {
+	const file = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
+	if (!file.endsWith('.v') || file.endsWith('_test.v')) {
+		return false;
+	}
+	if (file.startsWith('examples/') || file.startsWith('benchmarks/')) {
+		return false;
+	}
+	return true;
+}
+
+export function isTestVFile(filePath) {
+	const file = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
+	return file.endsWith('_test.v');
+}
+
+export function evaluatePr({ pr, git, config = VSL_DANGER_CONFIG }, { fail, warn, message }) {
+	const safePr = pr ?? {};
+	const safeGit = git ?? {};
+	const repoName = config?.repoName ?? VSL_DANGER_CONFIG.repoName;
+	const knownTopLevelDirs = config?.knownTopLevelDirs ?? VSL_DANGER_CONFIG.knownTopLevelDirs;
+
+	const title = String(safePr.title ?? '');
+	const strippedBody = stripHtmlComments(safePr.body ?? '');
+
+	// Rule 1: Linked GitHub issue required
+	if (!hasLinkedIssue(title, strippedBody)) {
+		fail(
+			`This PR does not reference a GitHub issue in its title or description. Every new contribution in \`${repoName}\` must be discussed in an issue before opening a PR (for example, \`Closes #123\` or \`Refs #123\`). Please review [\`CONTRIBUTING.md\`](CONTRIBUTING.md), check [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #8](https://github.com/orgs/vlang/projects/8), or open an issue first, then update this PR description.`
+		);
+	}
+
+	// Rule 2: Warn on new top-level directory or submodule manifest
+	const createdFiles = Array.isArray(safeGit.created_files) ? safeGit.created_files : [];
+	const modifiedFiles = Array.isArray(safeGit.modified_files) ? safeGit.modified_files : [];
+	const deletedFiles = Array.isArray(safeGit.deleted_files) ? safeGit.deleted_files : [];
+
+	const { newTopLevelDirs, newSubmodules } = detectNewTopLevelDirs(
+		createdFiles,
+		knownTopLevelDirs
+	);
+	const flaggedEntries = [...new Set([...newTopLevelDirs, ...newSubmodules])];
+	if (flaggedEntries.length > 0) {
+		warn(
+			`This PR introduces a new top-level directory or submodule (${flaggedEntries.map((item) => `\`${item}\``).join(', ')}). Per \`AGENTS.md\` and \`docs/ARCHITECTURE.md\`, new functionality should normally live inside existing canonical modules unless a new module was explicitly approved in the linked issue and \`ROADMAP.md\`.`
+		);
+	}
+
+	// Rule 3: PR description hygiene
+	if (strippedBody.trim().length < 30) {
+		warn(
+			'Please add a short description explaining what this PR changes, why it is needed, and how you verified it locally.'
+		);
+	}
+
+	// Rule 4: Oversized PR check
+	const touchedFiles = [...new Set([...createdFiles, ...modifiedFiles])];
+	const allChangedFiles = [...new Set([...touchedFiles, ...deletedFiles])];
+	const additions = Number(safePr.additions ?? 0);
+	const deletions = Number(safePr.deletions ?? 0);
+	const totalLines = (Number.isFinite(additions) ? additions : 0) + (Number.isFinite(deletions) ? deletions : 0);
+	if (totalLines > 800 || allChangedFiles.length > 20) {
+		warn(
+			`This PR is large (${totalLines} lines changed across ${allChangedFiles.length} files). Smaller, focused PRs are easier to review and less likely to hit V compiler memory limits.`
+		);
+	}
+
+	// Rule 5 & 6: Missing tests & public docs reminder when non-test .v source changes
+	const nonTestVFiles = touchedFiles.filter(isNonTestVSource);
+	const testVFiles = touchedFiles.filter(isTestVFile);
+	if (nonTestVFiles.length > 0 && testVFiles.length === 0) {
+		warn(
+			'This PR modifies V source files without adding or updating any `*_test.v` file. Please add tests covering the changed behavior (and avoid chaining multiple `or { return }` blocks inside a single `fn test_*`).'
+		);
+	}
+	if (nonTestVFiles.length > 0) {
+		message(
+			'Reminder: run `python3 tools/audit_public_docs.py --summary` (`missing_public_docs=0`) and `v fmt -verify` on the changed `.v` files locally to ensure all new or updated `pub` declarations have immediate `//` doc comments.'
+		);
+	}
+}

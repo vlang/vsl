@@ -207,6 +207,98 @@ their `to_plot()` methods, which return the same chart as `get_plotter()` withou
 rendering it. Use `vsl.plot.render(model)` to work with any of them through one
 generic interface; see the [Plottable example](../examples/plot_plottable/README.md).
 
+## Principal component analysis
+
+`vsl.ml.PCA` reduces dimensionality with a symmetric Jacobi eigensolver on the
+sample covariance matrix. It does not depend on a LAPACK backend.
+
+```v
+import vsl.ml
+
+mut model := ml.PCA.new(1)!
+scores := model.fit_transform([
+	[1.0, 1.0],
+	[2.0, 2.0],
+	[3.0, 3.0],
+	[4.0, 4.0],
+])!
+reconstructed := model.inverse_transform(scores)!
+println('components: ${model.components}')
+println('explained variance ratio: ${model.explained_variance_ratio}')
+println('first reconstruction: ${reconstructed[0]}')
+```
+
+Components are sorted by descending explained variance and their signs are
+fixed so the largest-magnitude coefficient is positive, which makes repeated
+fits identical. `fit` requires at least two finite, equal-width samples and
+`1 <= n_components <= n_features`. Rank-deficient data yields zero variances
+rather than NaN. `transform` and `inverse_transform` validate shapes against
+the fitted model; retaining all components reconstructs the training data to
+round-off. See the [PCA example](../examples/ml_pca/README.md).
+
+## Model artifacts
+
+Fitted `LinReg` models can be saved with `model.save_json(path)` and reloaded
+with `load_linear_artifact(path)` or `LinearArtifact.from_json(text)`. Artifacts
+carry a schema name, version, model identity, feature count, hyperparameters,
+weights, and bias. Loading rejects an unknown schema, an unsupported version, a
+different model identity, a weight-count mismatch, non-finite parameters, and
+files over 64 MiB. Artifacts contain only inference state — no code or training
+data is executed or retained. `LinearArtifact.predict(x)` reproduces the
+fitted model's output.
+
+```v
+import vsl.ml
+
+// after fitting `model` and saving with model.save_json('model.json')
+artifact := ml.load_linear_artifact('model.json')!
+println(artifact.predict([2.0])!)
+```
+
+See the [persistence example](../examples/ml_artifact/README.md).
+
+## Regression trees
+
+`DecisionTreeRegressor` adds a CART-style regression tree to the linear, Ridge,
+Lasso, ElasticNet, and neighbor regressors. Splits minimize squared error;
+candidates are feature midpoints scanned in ascending order, so ties are
+resolved deterministically. `max_depth` limits tree growth and
+`min_samples_leaf` prevents tiny leaves; `min_split_gain` can suppress splits
+with negligible improvement.
+
+```v
+import vsl.ml
+
+mut model := ml.DecisionTreeRegressor.new(4, 1, 0.0)!
+model.fit([[f64(1.0)], [2.0], [3.0], [4.0]], [f64(0.0), 0.0, 10.0, 10.0])!
+println(model.predict([f64(3.5)])!)
+```
+
+`fit` requires finite rectangular data and a matching finite target. `predict`
+and `predict_many` validate feature counts and reject non-finite inputs;
+`predict_many` also rejects an unfitted model for an empty batch.
+SVR and boosting regressors remain open in #517.
+
+### How this relates to `DecisionTree` and `RandomForest`
+
+`vsl.ml` keeps two tree APIs with an intentional boundary:
+
+- `DecisionTree` is an observer of `Data[f64]`: it retrains when the data
+  changes, uses setters for its limits, and can split with gini, entropy, or
+  `CriterionType.mse`. `RandomForest` ensembles these observer trees with
+  bootstrap sampling and a per-split feature limit.
+- `DecisionTreeRegressor` is a plain numeric-matrix model with the standalone
+  `fit`/`predict` `!`-Result convention used by `KNNRegressor` and `LinReg`.
+  It always minimizes squared error, validates every input explicitly, and
+  does not observe mutable data.
+
+They therefore do not share node or splitting internals: merging them would
+couple an observer/panic-based API to an explicit-error API and change both.
+For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
+deterministic tree on plain matrices, use `DecisionTreeRegressor`.
+
+See the [regression tree example](../examples/ml_regression_tree/README.md).
+
 ## AdaBoost classifier
 
 `AdaBoostClassifier` combines weighted decision stumps with the discrete
