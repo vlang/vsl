@@ -3,7 +3,7 @@ module main
 import vsl.ml
 
 fn main() {
-	mut model := ml.new_pca(1) or {
+	mut model := ml.PCA.new(1) or {
 		eprintln('could not create PCA: ${err}')
 		return
 	}

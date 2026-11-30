@@ -61,12 +61,17 @@ fn pca_check_projection_data(data [][]f64) !int {
 	return features
 }
 
-// new_pca returns an unfitted estimator for the requested number of components.
-pub fn new_pca(n_components int) !&PCA {
+// new returns an unfitted estimator for the requested number of components.
+pub fn PCA.new(n_components int) !&PCA {
 	if n_components < 1 {
 		return error('ml.PCA: n_components must be positive')
 	}
 	return &PCA{ n_components: n_components }
+}
+
+// new_pca is a compatibility alias for PCA.new.
+pub fn new_pca(n_components int) !&PCA {
+	return PCA.new(n_components)
 }
 
 // fit computes the mean, principal axes, and explained variances of data.
@@ -78,37 +83,53 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 		return error('ml.PCA: n_components exceeds the number of features')
 	}
 
-	// Accumulate the mean in a scaled domain so finite inputs cannot overflow.
-	mut mean := []f64{len: features}
-	for j in 0 .. features {
-		mut scale := 0.0
-		for row in data {
-			magnitude := math.abs(row[j])
-			if magnitude > scale {
-				scale = magnitude
+	// Accumulate the mean and centered deviations in a scaled domain so finite
+	// inputs near the f64 limit cannot overflow an intermediate sum or product.
+	mut data_scale := 0.0
+	for row in data {
+		for value in row {
+			magnitude := math.abs(value)
+			if magnitude > data_scale {
+				data_scale = magnitude
 			}
 		}
-		if scale == 0.0 {
-			continue
-		}
-		mut scaled_sum := 0.0
-		for row in data {
-			scaled_sum += row[j] / scale
-		}
-		mean[j] = (scaled_sum / f64(data.len)) * scale
-		if math.is_nan(mean[j]) || math.is_inf(mean[j], 0) {
-			return error('ml.PCA: mean overflowed; samples must produce finite statistics')
+	}
+	mut scaled_mean := []f64{len: features}
+	mut mean := []f64{len: features}
+	if data_scale > 0.0 {
+		for j in 0 .. features {
+			mut scaled_sum := 0.0
+			for row in data {
+				scaled_sum += row[j] / data_scale
+			}
+			scaled_mean[j] = scaled_sum / f64(data.len)
+			mean[j] = scaled_mean[j] * data_scale
+			if math.is_nan(mean[j]) || math.is_inf(mean[j], 0) {
+				return error('ml.PCA: mean overflowed; samples must produce finite statistics')
+			}
 		}
 	}
 
+	// Centered deviations are at most two in the scaled domain, so squaring
+	// them cannot overflow. Rescale to original units where representable;
+	// otherwise keep the uniformly scaled covariance, which preserves the
+	// eigenvectors and explained-variance ratios.
+	scaled_square := data_scale * data_scale
+	rescale_covariance := data_scale > 0.0 && scaled_square != 0.0
+		&& !math.is_nan(scaled_square) && !math.is_inf(scaled_square, 0)
 	mut covariance := la.Matrix.new[f64](features, features)
 	for i in 0 .. features {
 		for j in i .. features {
 			mut total := 0.0
 			for row in data {
-				total += (row[i] - mean[i]) * (row[j] - mean[j])
+				left := if data_scale > 0.0 { row[i] / data_scale - scaled_mean[i] } else { 0.0 }
+				right := if data_scale > 0.0 { row[j] / data_scale - scaled_mean[j] } else { 0.0 }
+				total += left * right
 			}
-			value := total / f64(data.len - 1)
+			mut value := total / f64(data.len - 1)
+			if rescale_covariance {
+				value *= scaled_square
+			}
 			if math.is_nan(value) || math.is_inf(value, 0) {
 				return error('ml.PCA: covariance is not finite')
 			}
@@ -139,8 +160,16 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 
 	mut eigenvectors := la.Matrix.new[f64](features, features)
 	mut eigenvalues := []f64{len: features}
-	la.jacobi(mut eigenvectors, mut eigenvalues, mut covariance) or {
-		return err
+	if covariance_scale == 0.0 {
+		// Constant data has zero covariance: the identity basis is a valid
+		// eigensolver result and every reported variance is zero.
+		for i in 0 .. features {
+			eigenvectors.set(i, i, 1.0)
+		}
+	} else {
+		la.jacobi(mut eigenvectors, mut eigenvalues, mut covariance) or {
+			return err
+		}
 	}
 	for i in 0 .. features {
 		eigenvalues[i] *= covariance_scale
@@ -169,14 +198,17 @@ pub fn (mut model PCA) fit(data [][]f64) ! {
 		for j in 0 .. features {
 			components[c][j] = eigenvectors.get(j, pair.index)
 		}
-		for j in 0 .. features {
-			if math.abs(components[c][j]) > 1e-12 {
-				if components[c][j] < 0.0 {
-					for k in 0 .. features {
-						components[c][k] = -components[c][k]
-					}
-				}
-				break
+		// Canonicalize the sign from the largest-magnitude component (the
+		// svd_flip convention) rather than the first non-negligible one.
+		mut pivot := 0
+		for j in 1 .. features {
+			if math.abs(components[c][j]) > math.abs(components[c][pivot]) {
+				pivot = j
+			}
+		}
+		if math.abs(components[c][pivot]) > 1e-12 && components[c][pivot] < 0.0 {
+			for k in 0 .. features {
+				components[c][k] = -components[c][k]
 			}
 		}
 		value := if pair.value > 0.0 { pair.value } else { 0.0 }

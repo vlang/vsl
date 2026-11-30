@@ -163,16 +163,93 @@ fn test_pca_overflow_safe_mean_on_constant_large_data() {
 	assert model.explained_variance_ratio[0] == 0.0
 }
 
-fn test_pca_rejects_overflowing_covariance() {
+fn test_pca_handles_overflowing_original_variance() {
 	mut model := new_pca(1) or {
 		assert false, 'model creation failed'
 		return
 	}
 	model.fit([[f64(1e308)], [-1e308]]) or {
-		assert err.msg().contains('finite'), 'unexpected error: ${err.msg()}'
+		assert false, 'fit must stay scale invariant: ${err}'
 		return
 	}
-	assert false, 'expected non-finite covariance to be rejected'
+	assert !math.is_nan(model.explained_variance[0])
+	assert !math.is_inf(model.explained_variance[0], 0)
+	assert math.abs(model.explained_variance_ratio[0] - 1.0) < 1e-12
+	assert math.abs(model.components[0][0]) > 0.0
+}
+
+fn test_pca_scale_invariance_for_huge_magnitude() {
+	mut large := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	large.fit([[f64(1e160)], [-1e160]]) or {
+		assert false, 'large fit failed: ${err}'
+		return
+	}
+	mut unit := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	unit.fit([[f64(1.0)], [-1.0]]) or {
+		assert false, 'unit fit failed: ${err}'
+		return
+	}
+	assert math.abs(large.explained_variance_ratio[0] - unit.explained_variance_ratio[0]) < 1e-12
+	assert math.abs(large.components[0][0] - unit.components[0][0]) < 1e-12
+	for value in large.explained_variance {
+		assert !math.is_nan(value) && !math.is_inf(value, 0)
+	}
+}
+
+fn test_pca_scale_invariance_for_tiny_magnitude() {
+	mut tiny := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	tiny.fit([[f64(1e-200)], [-1e-200]]) or {
+		assert false, 'tiny fit failed: ${err}'
+		return
+	}
+	assert math.abs(tiny.explained_variance_ratio[0] - 1.0) < 1e-12
+	assert math.abs(tiny.components[0][0]) > 0.0
+}
+
+fn test_pca_sign_uses_largest_magnitude_component() {
+	mut model := new_pca(1) or {
+		assert false, 'model creation failed'
+		return
+	}
+	// A near-zero leading coordinate with a dominant negative second
+	// coordinate: canonicalization must flip on the second coordinate.
+	model.fit([[f64(1e-11), -1.0], [2e-11, -2.0], [3e-11, -3.0], [4e-11, -4.0]]) or {
+		assert false, 'fit failed: ${err}'
+		return
+	}
+	assert math.abs(model.components[0][0]) < math.abs(model.components[0][1])
+	assert model.components[0][1] > 0.0
+}
+
+fn test_pca_new_constructor_matches_alias() {
+	mut via_method := PCA.new(2) or {
+		assert false, 'PCA.new failed: ${err}'
+		return
+	}
+	mut via_alias := new_pca(2) or {
+		assert false, 'new_pca failed: ${err}'
+		return
+	}
+	assert via_method.n_components == 2
+	assert via_alias.n_components == 2
+	via_method.fit(pca_line_data()) or {
+		assert false, 'PCA.new model fit failed: ${err}'
+		return
+	}
+	via_alias.fit(pca_line_data()) or {
+		assert false, 'alias model fit failed: ${err}'
+		return
+	}
+	assert via_method.components == via_alias.components
 }
 
 fn test_pca_scale_invariance_for_tiny_covariance() {
