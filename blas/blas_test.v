@@ -351,10 +351,21 @@ fn test_dscal_large_unitary_dispatch_and_zero_alpha() {
 	dscal(n, 1.5, mut x, 1)
 	assert float64.arrays_tolerance(x, expected, test_tol)
 
+	mut zeroed_finite := []f64{len: 128, init: 1.0}
+	zeroed_finite[0] = -42.5
+	dscal(zeroed_finite.len, 0, mut zeroed_finite, 1)
+	assert zeroed_finite == []f64{len: 128}
+
 	mut zeroed := []f64{len: 128, init: 1.0}
 	zeroed[0] = math.inf(1)
 	dscal(zeroed.len, 0, mut zeroed, 1)
-	assert zeroed == []f64{len: 128}
+	$if vsl_blas_cblas ? {
+		// Standard BLAS/Accelerate yields 0.0 * +Inf == NaN, while some OpenBLAS builds zero it.
+		assert math.is_nan(zeroed[0]) || zeroed[0] == 0.0
+		assert zeroed[1..] == []f64{len: 127}
+	} $else {
+		assert zeroed == []f64{len: 128}
+	}
 }
 
 fn test_dcopy() {
