@@ -44,15 +44,18 @@ fn asymptotic_jv(order f64, x f64) f64 {
 	mut coefficient := 1.0
 	mut even := 1.0
 	mut odd := 0.0
-	for k in 1 .. 40 {
+	for k in 1 .. 200 {
 		coefficient *= (4.0 * order * order - f64(2 * k - 1) * f64(2 * k - 1)) /
 			(8.0 * f64(k) * x)
+		// Hankel's expansion alternates once per pair of coefficients; without
+		// this sign the series converges to the wrong value even for x >> order.
+		term := if (k / 2) % 2 == 1 { -coefficient } else { coefficient }
 		if k % 2 == 0 {
-			even += coefficient
+			even += term
 		} else {
-			odd += coefficient
+			odd += term
 		}
-		if math.abs(coefficient) < 1e-16 {
+		if math.abs(coefficient) < 1e-18 {
 			break
 		}
 	}
@@ -63,10 +66,37 @@ fn finite_bessel(value f64) bool {
 	return !math.is_nan(value) && !math.is_inf(value, 0)
 }
 
+// jv_downward evaluates J_order(x) by Miller's downward recurrence. The series
+// is used only to seed two high-order values, where its terms are monotone and
+// free of cancellation; the recurrence then descends in the stable direction.
+fn jv_downward(order f64, x f64) !f64 {
+	mut start := int(order) + int(x) + 30
+	if start < 30 {
+		start = 30
+	}
+	mut high := fractional_bessel_series(order + f64(start), x, true)
+	mut next := fractional_bessel_series(order + f64(start + 1), x, true)
+	if !finite_bessel(high) || !finite_bessel(next) {
+		return error('fun.bessel_jv: recurrence seed is not finite')
+	}
+	for k := start; k >= 1; k-- {
+		low := 2.0 * (order + f64(k)) / x * high - next
+		next = high
+		high = low
+	}
+	if !finite_bessel(high) {
+		return error('fun.bessel_jv: result is not finite')
+	}
+	return high
+}
+
 // bessel_jv returns the cylindrical Bessel function of the first kind with
-// real non-negative order `order` at non-negative argument `x`. It uses the
-// power series for x < 25 and a large-argument asymptotic expansion beyond.
-// Negative orders and arguments are rejected; Y_v and K_v remain out of scope.
+// real non-negative order `order` at non-negative argument `x`. The power
+// series is used for small x, a downward recurrence for moderate x or large
+// orders, and Hankel's asymptotic expansion only when x exceeds both 25 and
+// order² + 10, where that expansion actually converges. Non-finite results are
+// reported as errors. Negative orders and arguments are rejected; Y_v and K_v
+// remain out of scope.
 pub fn bessel_jv(order f64, x f64) !f64 {
 	fractional_bessel_check(order, x, 'fun.bessel_jv') or {
 		return err
@@ -74,10 +104,18 @@ pub fn bessel_jv(order f64, x f64) !f64 {
 	if x == 0.0 {
 		return if order == 0.0 { 1.0 } else { 0.0 }
 	}
-	if x < 25.0 {
-		return fractional_bessel_series(order, x, true)
+	mut value := 0.0
+	if x < 15.0 {
+		value = fractional_bessel_series(order, x, true)
+	} else if x > math.max(25.0, order * order + 10.0) {
+		value = asymptotic_jv(order, x)
+	} else {
+		return jv_downward(order, x)
 	}
-	return asymptotic_jv(order, x)
+	if !finite_bessel(value) {
+		return error('fun.bessel_jv: result is not finite')
+	}
+	return value
 }
 
 // bessel_iv returns the modified Bessel function of the first kind with real

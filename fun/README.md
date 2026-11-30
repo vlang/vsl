@@ -11,8 +11,9 @@ analysis.
   common order-zero and order-one variants.
 - `bessel_jv(v, x)` and `bessel_iv(v, x)` support real non-negative orders and
   non-negative arguments for the J and I families. J uses the power series for
-  `x < 25` and a large-argument asymptotic expansion beyond; I uses the
-  all-positive series. Fractional Y and K orders remain tracked in
+  `x < 15`, a downward recurrence for moderate arguments and larger orders, and
+  Hankel's asymptotic expansion only when `x` exceeds both 25 and `v² + 10`; I
+  uses the all-positive series. Fractional Y and K orders remain tracked in
   [issue #541](https://github.com/vlang/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
 

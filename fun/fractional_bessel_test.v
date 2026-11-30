@@ -53,21 +53,59 @@ fn test_modified_fractional_bessel_reference() {
 	assert bessel_iv(0.0, 0.0)! == 1.0
 }
 
-fn test_fractional_bessel_rejects_invalid_inputs() {
+fn test_fractional_bessel_rejects_negative_order() {
 	bessel_jv(-0.5, 1.0) or {
 		return
 	}
 	assert false, 'expected a negative order to be rejected'
+}
+
+fn test_fractional_bessel_rejects_negative_argument() {
 	bessel_jv(0.5, -1.0) or {
 		return
 	}
 	assert false, 'expected a negative argument to be rejected'
+}
+
+fn test_fractional_bessel_rejects_nan_order() {
 	bessel_iv(math.nan(), 1.0) or {
 		return
 	}
 	assert false, 'expected a non-finite order to be rejected'
+}
+
+fn test_fractional_bessel_rejects_infinite_argument() {
 	bessel_iv(0.5, math.inf(1)) or {
 		return
 	}
 	assert false, 'expected a non-finite argument to be rejected'
+}
+
+fn test_fractional_bessel_moderate_argument_accuracy() {
+	// The old power series lost ~10 digits near x = 24 to cancellation.
+	assert math.abs(bessel_jv(10.0, 24.0)! - (-0.167713345680919887)) < 1e-12
+	assert math.abs(bessel_jv(20.0, 24.0)! - 0.161912651664495289) < 1e-12
+	assert math.abs(bessel_jv(10.0, 20.0)! - 0.186482558023945083) < 1e-12
+	assert math.abs(bessel_jv(20.0, 20.0)! - 0.164747773775326532) < 1e-12
+	assert math.abs(bessel_jv(10.0, 15.0)! - (-0.090071811047659054)) < 1e-12
+	assert math.abs(bessel_jv(20.0, 15.0)! - 0.007360234079223485) < 1e-12
+}
+
+fn test_fractional_bessel_large_order_accuracy() {
+	// Asymptotic expansion diverges when x is not much larger than order².
+	assert math.abs(bessel_jv(10.0, 25.0)! - (-0.075179843948523284)) < 1e-12
+	large := bessel_jv(100.0, 30.0)!
+	assert math.abs(large / 4.578801528175245e-42 - 1.0) < 1e-12
+	assert math.abs(bessel_jv(10.0, 30.0)! - (-0.129876893998588768)) < 1e-12
+	assert math.abs(bessel_jv(20.0, 30.0)! - 0.004831019993404065) < 1e-12
+	assert math.abs(bessel_jv(10.0, 26.0)! - 0.071159022626588004) < 1e-12
+	assert math.abs(bessel_jv(20.0, 26.0)! - (-0.070410866445588093)) < 1e-12
+}
+
+fn test_fractional_bessel_asymptotic_branch_accuracy() {
+	// Hankel's expansion needs its alternating coefficients to converge to the
+	// right value even when order is small.
+	assert math.abs(bessel_jv(0.0, 30.0)! - (-0.086367983581040211)) < 1e-12
+	assert math.abs(bessel_jv(1.0, 30.0)! - (-0.118751062616622937)) < 1e-12
+	assert math.abs(bessel_jv(0.0, 50.0)! - 0.055812327669251815) < 1e-12
 }
