@@ -408,6 +408,18 @@ pub fn dsyr2(uplo Uplo, n int, alpha f64, x []f64, incx int, y []f64, incy int, 
 // Input matrices are expected in row-major format (as used by la/ module and tests).
 // The Pure V backend (blas64) also expects row-major format, so no conversion is needed.
 
+// sgemm_backend returns the active single-precision GEMM backend name.
+pub fn sgemm_backend() string {
+	$if vsl_blas_generic_cblas ? {
+		return 'generic CBLAS'
+	} $else {
+		if C.vsl_blas_avx2_fma_supported() != 0 {
+			return 'AVX2+FMA packed'
+		}
+		return 'pure-V SIMD'
+	}
+}
+
 // sgemm computes a row-major single-precision matrix multiplication.
 pub fn sgemm(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int) {
 	$if vsl_blas_generic_cblas ? {
@@ -425,7 +437,9 @@ pub fn sgemm(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f3
 		C.cblas_sgemm(101, int(trans_a), int(trans_b), m, n, k, alpha, unsafe { &a[0] }, lda,
 			unsafe { &b[0] }, ldb, beta, unsafe { &c[0] }, ldc)
 	} $else {
-		sgemm_pure(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c, ldc)
+		if !sgemm_avx2_dispatch(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c, ldc) {
+			sgemm_pure(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c, ldc)
+		}
 	}
 }
 

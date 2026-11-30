@@ -25,13 +25,7 @@ fn main() {
 		samples << f64(time.sys_mono_now() - started) / 1_000_000.0
 	}
 	samples.sort()
-	backend := $if vsl_blas_cblas {
-		'OpenBLAS CBLAS'
-	} $else $if vsl_blas_generic_cblas {
-		'generic system CBLAS'
-	} $else {
-		'pure-V SIMD'
-	}
+	backend := blas.sgemm_backend()
 	mut checksum := 0.0
 	for value in c {
 		checksum += f64(value)

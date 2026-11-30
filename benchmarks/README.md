@@ -313,6 +313,8 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tm
 ## Benchmark Structure
 
 - **`blas_bench.v`**: Comprehensive BLAS Level 1, 2, and 3 benchmarks
+- **`sgemm_f32_bench.v`**: Single-precision `512×512` SGEMM benchmark paired with `vs_numpy/numpy_sgemm_f32_baseline.py`
+- **`sgemm_avx2_bench.v`**: Multi-size (`128`–`1024`) and multi-transpose (`NN`/`NT`/`TN`/`TT`) `f32` SGEMM benchmark
 - **`lapack_bench.v`**: LAPACK operation benchmarks (linear systems, factorizations, etc.)
 - **`sparse_solvers_bench.v`**: CSR versus dense f64 matvec runtime and payload sizes
 - **`sparse_solver_preconditioner_bench.v`**: CSR CG, GMRES, and BiCGSTAB

@@ -86,6 +86,15 @@ Unit-stride row-major `sgemv` and `dgemv` also dispatch for reduction
 dimensions of at least 128, in both transposed and non-transposed layouts.
 The f32 path uses AVX2; the f64 path uses AVX2/FMA.
 
+On GCC/Clang x86 builds, row-major `sgemm` runtime-dispatches to a cache-blocked
+(`MC=144`, `KC=256`, `NC=512`), packed `6×16` AVX2+FMA microkernel across all
+four transpose combinations (`NN`, `NT`, `TN`, `TT`, with `.conj_no_trans` as `N`
+and `.conj_trans` as `T`) when CPUID confirms AVX2 and FMA support. Concurrency
+respects `runtime.nr_jobs()` (`VJOBS`) over disjoint output bands above
+`8_000_000` FLOP-work (`m * n * k`), while TCC, non-x86, and pre-AVX2/FMA CPUs
+use the portable pure-V `sgemm_pure` fallback without extra build flags. Use
+`blas.sgemm_backend()` to inspect the active `sgemm` backend at runtime.
+
 Therefore, its routines are a little more _lower level_ than the ones in the package `vsl.la`.
 
 ## OpenBLAS Backend

@@ -5,14 +5,14 @@ import runtime
 import simd
 import sync
 
-fn sgemm_pure(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int) {
+fn sgemm_validate_and_trivial(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int) bool {
 	a_trans := trans_a == .trans || trans_a == .conj_trans
 	b_trans := trans_b == .trans || trans_b == .conj_trans
 	if m < 0 || n < 0 || k < 0 {
 		panic('sgemm: dimensions must be non-negative')
 	}
 	if m == 0 || n == 0 {
-		return
+		return true
 	}
 	if ldc < n {
 		panic('sgemm: ldc must be at least n')
@@ -35,7 +35,7 @@ fn sgemm_pure(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f
 				}
 			}
 		}
-		return
+		return true
 	}
 	min_lda := if a_trans { m } else { k }
 	min_ldb := if b_trans { k } else { n }
@@ -61,6 +61,16 @@ fn sgemm_pure(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f
 	if a.len < a_required || b.len < b_required {
 		panic('sgemm: input storage is shorter than its dimensions')
 	}
+	return false
+}
+
+fn sgemm_pure(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int) {
+	if sgemm_validate_and_trivial(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb,
+		beta, mut c, ldc) {
+		return
+	}
+	a_trans := trans_a == .trans || trans_a == .conj_trans
+	b_trans := trans_b == .trans || trans_b == .conj_trans
 	if !a_trans && !b_trans {
 		sgemm_pure_no_trans(m, n, k, alpha, a, lda, b, ldb, beta, mut c, ldc)
 		return
@@ -87,7 +97,7 @@ fn sgemm_pure(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f
 fn sgemm_pure_no_trans(m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int) {
 	row_blocks := (m + 7) / 8
 	worker_count := math.min(runtime.nr_jobs(), row_blocks)
-	if worker_count <= 1 || m * n * k < 8_000_000 {
+	if worker_count <= 1 || u64(m) * u64(n) * u64(k) < u64(8_000_000) {
 		sgemm_pure_no_trans_rows(0, m, n, k, alpha, a, lda, b, ldb, beta, mut c, ldc)
 		return
 	}

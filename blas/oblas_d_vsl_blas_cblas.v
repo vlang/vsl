@@ -1569,7 +1569,10 @@ pub fn zgeadd(order MemoryLayout, rows int, cols int, alpha &f64, a &f64, lda in
 	C.cblas_zgeadd(int(order), rows, cols, alpha, a, lda, beta, c, ldc)
 }
 
-// sgemm exposes this operation as part of the public API.
+// sgemm_backend returns the active single-precision GEMM backend name.
+pub fn sgemm_backend() string {
+	return 'OpenBLAS CBLAS'
+}
 
 // sgemm exposes this operation as part of the public API.
 @[inline]

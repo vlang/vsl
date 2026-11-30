@@ -126,3 +126,18 @@ SIMD path's median across three process runs was 2.635 ms. The OpenBLAS full
 output sums were 32878720.600410 (VSL) and 32878720.601921 (SciPy). VSL's
 OpenBLAS build was about 3.6% slower in this sample; run-to-run variation and
 the different OpenBLAS versions prevent a broader performance claim.
+
+### Portable AVX2+FMA packed 6×16 microkernel follow-up (`vsl#628`, 2026-11-30)
+
+With V `0.5.2` (`b3a25fb`), GCC `16.2.1 20260810`, portable `-no-parallel -cc gcc -prod`
+(no `-march=native`), and `MemoryMax=2G`, `MemorySwapMax=0`, `CPUQuota=150%`, three
+interleaved process pairs of `./vsl/benchmarks/vs_scipy/sgemm_f32_bench.v` and
+`./vsl/benchmarks/vs_scipy/scipy_sgemm_f32_baseline.py` (3 warmups, 31 iterations)
+measured the following median-of-medians:
+
+| Backend | Threads | 512×512 median | Full sum checksum |
+|---|---:|---:|---:|
+| VSL `AVX2+FMA packed` (portable `-prod`) | 1 (`VJOBS=1`) | 1.964 ms | `32878720.566315` |
+| SciPy `1.18.1` (`scipy-openblas 0.3.31.dev`) | 1 (`OPENBLAS_NUM_THREADS=1`) | 1.905 ms | `32878720.585869` |
+| VSL `AVX2+FMA packed` (portable `-prod`) | 2 (`VJOBS=2`) | 1.609 ms (best 1.397 ms) | `32878720.566315` |
+| SciPy `1.18.1` (`scipy-openblas 0.3.31.dev`) | 2 (`OPENBLAS_NUM_THREADS=2`) | 0.987 ms | `32878720.601921` |

@@ -132,17 +132,52 @@ other CPUs before treating it as generally faster.
 
 The dedicated SGEMM pair uses identical deterministic `f32` matrices, three
 warmups, seven timed calls, and preallocated output buffers. The V benchmark
-prints the selected implementation (`pure-V SIMD`, `CBLAS`, or `generic
-CBLAS`) so the result cannot be mistaken for a different backend. Run from
-`~/.vmodules`:
+prints `blas.sgemm_backend()` (`AVX2+FMA packed`, `pure-V SIMD`, `OpenBLAS
+CBLAS`, or `generic CBLAS`) so the result cannot be mistaken for a different
+backend. Run from `~/.vmodules`:
 
 ```bash
-systemd-run --user --scope --quiet -p MemoryMax=768M -p MemorySwapMax=0 -- env VJOBS=2 \
-	v -prod -o /tmp/vsl-sgemm-f32 ./vsl/benchmarks/sgemm_f32_bench.v
-systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tmp/vsl-sgemm-f32
-systemd-run --user --scope --quiet -p MemoryMax=768M -p MemorySwapMax=0 -- env VJOBS=2 OPENBLAS_NUM_THREADS=2 \
-	uv run --with numpy python ./vsl/benchmarks/vs_numpy/numpy_sgemm_f32_baseline.py
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% -- env VJOBS=1 \
+	v -no-parallel -cc gcc -prod -o /tmp/vsl-sgemm-f32 ./vsl/benchmarks/sgemm_f32_bench.v
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% -- env VJOBS=2 /tmp/vsl-sgemm-f32
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% -- env VJOBS=1 /tmp/vsl-sgemm-f32
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% -- env OPENBLAS_NUM_THREADS=2 \
+	uv run --offline --no-project --python 3.14 --with numpy python ./vsl/benchmarks/vs_numpy/numpy_sgemm_f32_baseline.py
 ```
+
+### Runtime-dispatched AVX2+FMA packed 6×16 microkernel (`vsl#628`, 2026-11-30)
+
+On an AMD Ryzen 9 5900X with V `0.5.2` (`b3a25fb`), GCC `16.2.1 20260810`
+(portable `-prod` build without `-march=native`), and NumPy `2.5.5` using SciPy
+OpenBLAS `0.3.34.237.2`, three interleaved process runs per thread count
+measured the following median of per-process means (all processes capped under
+`MemoryMax=2G`, `MemorySwapMax=0`, `CPUQuota=150%`):
+
+| Backend | Threads | 512×512 median mean | Throughput | Checksum |
+|---|---:|---:|---:|---:|
+| VSL `AVX2+FMA packed` (portable `-prod`) | 1 (`VJOBS=1`) | 1.975 ms | 135.9 GFLOPS | `125.054527` |
+| NumPy `2.5.5`, SciPy OpenBLAS `0.3.34.237.2` | 1 (`OPENBLAS_NUM_THREADS=1`) | 1.918 ms | 139.9 GFLOPS | `125.054504` |
+| VSL `AVX2+FMA packed` (portable `-prod`) | 2 (`VJOBS=2`) | 1.386 ms | 193.7 GFLOPS | `125.054527` |
+| NumPy `2.5.5`, SciPy OpenBLAS `0.3.34.237.2` | 2 (`OPENBLAS_NUM_THREADS=2`) | 0.975 ms | 275.3 GFLOPS | `125.054504` |
+
+Single-threaded `AVX2+FMA packed` is within 3.0% of NumPy/OpenBLAS (`1.975 ms`
+vs `1.918 ms`), and two-threaded `VJOBS=2` improves on the prior `2.735–2.797 ms`
+pure-V SIMD baseline by ~2.0×. Multi-size and transpose coverage from
+`./vsl/benchmarks/sgemm_avx2_bench.v` (`-no-parallel -cc gcc -prod`, 3 warmups,
+5–31 timed calls, `median_ms`) on the same host:
+
+| Case | Shape | `VJOBS=1` median (GFLOPS) | `VJOBS=2` median (GFLOPS) | Checksum |
+|---|---|---:|---:|---:|
+| `NN` | 128×128 | 0.039 ms (108.91) | 0.045 ms (92.50) | `29.751339` |
+| `NN` | 192×192 | 0.109 ms (129.58) | 0.127 ms (111.83) | `47.941189` |
+| `NN` | 256×256 | 0.257 ms (130.76) | 0.198 ms (169.11) | `63.840023` |
+| `NN` | 512×512 | 1.949 ms (137.76) | 1.452 ms (184.85) | `125.054527` |
+| `NN` | 1024×1024 | 15.628 ms (137.42) | 10.191 ms (210.73) | `250.053375` |
+| `NT` | 512×512 | 1.954 ms (137.35) | 1.250 ms (214.66) | `125.585037` |
+| `TN` | 512×512 | 1.967 ms (136.49) | 1.233 ms (217.78) | `124.922836` |
+| `TT` | 512×512 | 1.958 ms (137.08) | 1.133 ms (236.91) | `125.026810` |
+
+*Historical pure-V SIMD baseline (pre-`vsl#628`):*
 
 On an AMD Ryzen 9 5900X with V 0.5.2 (`a60fb58`), GCC 16.2.1, and NumPy 2.5.4
 using SciPy OpenBLAS 0.3.34.106.0, three interleaved process runs measured the

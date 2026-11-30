@@ -1,6 +1,7 @@
 module blas
 
 import math
+import os
 import vsl.float.float64
 
 // Test tolerance for floating point comparisons
@@ -776,6 +777,166 @@ fn test_sgemm_rejects_overflowing_matrix_dimensions() {
 			max_int)
 	})
 	assert message.contains('dimensions overflow')
+}
+
+fn sgemm_make_matrix(rows int, cols int, ld int, seed int, sentinel f32) []f32 {
+	if rows <= 0 || cols <= 0 {
+		return []f32{}
+	}
+	mut buf := []f32{len: (rows - 1) * ld + cols + 3, init: sentinel}
+	for i in 0 .. rows {
+		for j in 0 .. cols {
+			val := f32(((i * 31 + j * 17 + seed) % 29) - 14) * f32(0.125)
+			buf[i * ld + j] = val
+		}
+	}
+	return buf
+}
+
+fn assert_sgemm_parity(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, c_init []f32, ldc int, tol f32) {
+	mut c_actual := c_init.clone()
+	mut c_expected := c_init.clone()
+	sgemm(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c_actual, ldc)
+	sgemm_pure(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c_expected, ldc)
+	assert c_actual.len == c_expected.len
+	for idx in 0 .. c_actual.len {
+		actual := c_actual[idx]
+		expected := c_expected[idx]
+		assert !math.is_nan(actual), 'unexpected NaN at index ${idx} (${trans_a}, ${trans_b}, ${m}x${n}x${k})'
+		assert math.abs(actual - expected) <= tol, 'mismatch at ${idx} (${trans_a}, ${trans_b}, ${m}x${n}x${k}): got ${actual}, expected ${expected}'
+	}
+}
+
+fn test_sgemm_avx2_parity_all_transposes_and_boundaries() {
+	shapes := [
+		[1, 1, 1],
+		[5, 13, 7],
+		[6, 16, 256],
+		[7, 17, 257],
+		[145, 513, 257],
+	]
+	modes := [
+		[Transpose.no_trans, Transpose.no_trans],
+		[Transpose.no_trans, Transpose.trans],
+		[Transpose.trans, Transpose.no_trans],
+		[Transpose.trans, Transpose.trans],
+		[Transpose.conj_no_trans, Transpose.conj_trans],
+	]
+	for shape in shapes {
+		m := shape[0]
+		n := shape[1]
+		k := shape[2]
+		tol := f32(math.max(1e-4, f64(k) * 2e-5))
+		for pair in modes {
+			ta := pair[0]
+			tb := pair[1]
+			a_trans := ta == .trans || ta == .conj_trans
+			b_trans := tb == .trans || tb == .conj_trans
+			a_rows := if a_trans { k } else { m }
+			a_cols := if a_trans { m } else { k }
+			b_rows := if b_trans { n } else { k }
+			b_cols := if b_trans { k } else { n }
+			lda := a_cols + 5
+			ldb := b_cols + 7
+			ldc := n + 4
+			a := sgemm_make_matrix(a_rows, a_cols, lda, 3, f32(-777.0))
+			b := sgemm_make_matrix(b_rows, b_cols, ldb, 11, f32(-888.0))
+			c_init := sgemm_make_matrix(m, n, ldc, 19, f32(-999.0))
+			assert_sgemm_parity(ta, tb, m, n, k, f32(1.75), a, lda, b, ldb, f32(0.5), c_init,
+				ldc, tol)
+			mut c_pad := c_init.clone()
+			sgemm(ta, tb, m, n, k, f32(1.75), a, lda, b, ldb, f32(0.5), mut c_pad, ldc)
+			for i in 0 .. m {
+				for j in n .. ldc {
+					idx := i * ldc + j
+					if idx < c_pad.len {
+						assert c_pad[idx] == f32(-999.0)
+					}
+				}
+			}
+		}
+	}
+}
+
+fn test_sgemm_beta_zero_ignores_nan_inf_and_alpha_zero() {
+	m := 17
+	n := 33
+	k := 259
+	a := sgemm_make_matrix(m, k, k, 5, f32(0))
+	b := sgemm_make_matrix(k, n, n, 9, f32(0))
+	mut c_dirty := []f32{len: m * n}
+	for i in 0 .. c_dirty.len {
+		c_dirty[i] = match i % 3 {
+			0 { f32(math.nan()) }
+			1 { f32(math.inf(1)) }
+			else { f32(math.inf(-1)) }
+		}
+	}
+	assert_sgemm_parity(.no_trans, .no_trans, m, n, k, f32(1.25), a, k, b, n, f32(0.0),
+		c_dirty, n, f32(1e-3))
+	assert_sgemm_parity(.no_trans, .no_trans, m, n, k, f32(0.0), a, k, b, n, f32(0.0),
+		c_dirty, n, f32(0.0))
+
+	mut c_alpha_zero_beta_half := sgemm_make_matrix(m, n, n, 2, f32(0))
+	assert_sgemm_parity(.trans, .trans, m, n, k, f32(0.0), []f32{}, 1, []f32{}, 1, f32(0.5),
+		c_alpha_zero_beta_half, n, f32(0.0))
+
+	mut c_zero_m := [f32(42.0), 99.0]
+	sgemm(.no_trans, .no_trans, 0, 2, 2, f32(1.0), []f32{}, 2, []f32{}, 2, f32(0.0), mut c_zero_m,
+		2)
+	assert c_zero_m == [f32(42.0), 99.0]
+}
+
+fn test_sgemm_aliased_inputs_a_eq_b() {
+	m := 19
+	k := 23
+	a := sgemm_make_matrix(m, k, k, 7, f32(0))
+	c_init := sgemm_make_matrix(m, m, m, 13, f32(0))
+	assert_sgemm_parity(.no_trans, .trans, m, m, k, f32(1.5), a, k, a, k, f32(0.25), c_init,
+		m, f32(1e-4))
+	sq := sgemm_make_matrix(m, m, m, 17, f32(0))
+	assert_sgemm_parity(.no_trans, .no_trans, m, m, m, f32(1.0), sq, m, sq, m, f32(0.5),
+		c_init, m, f32(1e-4))
+}
+
+fn test_sgemm_vjobs_parity_and_col_split() {
+	prev_vjobs := os.getenv_opt('VJOBS')
+	defer {
+		if val := prev_vjobs {
+			os.setenv('VJOBS', val, true)
+		} else {
+			os.unsetenv('VJOBS')
+		}
+	}
+
+	size := 257
+	a := sgemm_make_matrix(size, size, size, 1, f32(0))
+	b := sgemm_make_matrix(size, size, size, 4, f32(0))
+	c_init := sgemm_make_matrix(size, size, size, 8, f32(0))
+	tol := f32(1e-3)
+	modes := [
+		[Transpose.no_trans, Transpose.no_trans],
+		[Transpose.no_trans, Transpose.trans],
+		[Transpose.trans, Transpose.no_trans],
+		[Transpose.trans, Transpose.trans],
+	]
+	for jobs in ['1', '2'] {
+		os.setenv('VJOBS', jobs, true)
+		for pair in modes {
+			assert_sgemm_parity(pair[0], pair[1], size, size, size, f32(1.25), a, size, b,
+				size, f32(0.5), c_init, size, tol)
+		}
+	}
+
+	os.setenv('VJOBS', '2', true)
+	wide_m := 4
+	wide_n := 1025
+	wide_k := 1025
+	wide_a := sgemm_make_matrix(wide_m, wide_k, wide_k, 3, f32(0))
+	wide_b := sgemm_make_matrix(wide_k, wide_n, wide_n, 6, f32(0))
+	wide_c := sgemm_make_matrix(wide_m, wide_n, wide_n, 9, f32(0))
+	assert_sgemm_parity(.no_trans, .no_trans, wide_m, wide_n, wide_k, f32(1.0), wide_a,
+		wide_k, wide_b, wide_n, f32(0.25), wide_c, wide_n, f32(5e-3))
 }
 
 fn test_dgemm() {
