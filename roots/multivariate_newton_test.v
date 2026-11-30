@@ -113,11 +113,14 @@ fn test_newton_system_reports_max_iterations() {
 	assert result.iterations == 1
 }
 
-fn test_newton_system_rejects_invalid_parameters() {
+fn test_newton_system_rejects_empty_initial_state() {
 	solve_multivariate_newton(linear_system, initial_state: []) or {
 		return
 	}
 	assert false, 'expected an empty initial state to be rejected'
+}
+
+fn test_newton_system_rejects_zero_evaluation_budget() {
 	solve_multivariate_newton(linear_system,
 		initial_state: [f64(0.0), 0.0]
 		max_evals:     0
@@ -125,10 +128,34 @@ fn test_newton_system_rejects_invalid_parameters() {
 		return
 	}
 	assert false, 'expected zero evaluation budget to be rejected'
+}
+
+fn test_newton_system_rejects_non_finite_initial_state() {
 	solve_multivariate_newton(linear_system,
 		initial_state: [f64(math.nan()), 0.0]
 	) or {
 		return
 	}
 	assert false, 'expected a non-finite initial state to be rejected'
+}
+
+fn discontinuous_huge_system(x []f64) []f64 {
+	return [if x[0] < 0.0 { -1e308 } else { 1e308 }]
+}
+
+fn test_newton_system_reports_non_finite_jacobian() {
+	result := solve_multivariate_newton(discontinuous_huge_system,
+		initial_state: [f64(-1e-8)]
+	)!
+	assert result.status == .non_finite_value, 'an overflowed Jacobian entry must not be a precision limit'
+}
+
+fn test_newton_system_struct_solver_matches_function() {
+	mut solver := MultivariateNewton.new_with_params(linear_system,
+		initial_state: [f64(0.0), 0.0]
+	)
+	result := solver.solve()!
+	assert result.status == .converged
+	assert math.abs(result.x[0] - 19.0 / 17.0) < 1e-10
+	assert math.abs(result.x[1] - 27.0 / 17.0) < 1e-10
 }

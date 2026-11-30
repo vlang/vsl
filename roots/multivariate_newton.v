@@ -7,6 +7,7 @@ import vsl.errors
 // point where every component of r is zero.
 pub type MultivariateSystemFn = fn (x []f64) []f64
 
+// NewtonSystemStatus reports why a multivariate Newton solve stopped.
 pub enum NewtonSystemStatus {
 	converged
 	max_iterations
@@ -17,6 +18,7 @@ pub enum NewtonSystemStatus {
 	invalid_function_output
 }
 
+// NewtonSystemParams configures the safeguarded multivariate Newton solver.
 @[params]
 pub struct NewtonSystemParams {
 pub:
@@ -28,6 +30,7 @@ pub:
 	max_evals     int = 10000
 }
 
+// NewtonSystemResult contains the root estimate and its convergence diagnostics.
 pub struct NewtonSystemResult {
 pub:
 	x             []f64
@@ -35,6 +38,34 @@ pub:
 	iterations    int
 	evaluations   int
 	status        NewtonSystemStatus
+}
+
+// MultivariateNewton holds a square residual callback and its solver settings,
+// following the struct-based shape used by BFGS and NelderMead.
+pub struct MultivariateNewton {
+pub:
+	f MultivariateSystemFn @[required]
+pub mut:
+	params NewtonSystemParams
+}
+
+// MultivariateNewton.new creates a solver with default settings; set
+// params.initial_state before calling solve, or use new_with_params.
+pub fn MultivariateNewton.new(f MultivariateSystemFn) &MultivariateNewton {
+	return &MultivariateNewton{
+		f:      f
+		params: NewtonSystemParams{ initial_state: []f64{} }
+	}
+}
+
+// MultivariateNewton.new_with_params creates a fully configured solver.
+pub fn MultivariateNewton.new_with_params(f MultivariateSystemFn, params NewtonSystemParams) &MultivariateNewton {
+	return &MultivariateNewton{ f: f, params: params }
+}
+
+// solve runs the configured solver and returns its termination diagnostics.
+pub fn (mut solver MultivariateNewton) solve() !NewtonSystemResult {
+	return solve_multivariate_newton(solver.f, solver.params)
 }
 
 fn system_norm(values []f64) f64 {
@@ -58,29 +89,52 @@ mut:
 	calls  int
 	status NewtonSystemStatus
 	limit  int
+	ok     bool
 }
 
 fn evaluate_system(f MultivariateSystemFn, x []f64, mut eval SystemEvaluation) []f64 {
 	if eval.calls >= eval.limit {
+		eval.ok = false
 		eval.status = .max_evaluations
 		return []
 	}
 	eval.calls++
 	result := f(x.clone())
 	if result.len != x.len {
+		eval.ok = false
 		eval.status = .invalid_function_output
 		return []
 	}
 	for value in result {
-		if math.is_nan(value) || math.is_inf(value, 0) {
+		if !finite_value(value) {
+			eval.ok = false
 			eval.status = .non_finite_value
 			return []
 		}
 	}
+	eval.ok = true
 	return result
 }
 
-fn solve_linear_system(matrix [][]f64, rhs []f64) ![]f64 {
+enum LinearSolveStatus {
+	ok
+	singular
+	non_finite
+}
+
+fn solve_linear_system(matrix [][]f64, rhs []f64) ([]f64, LinearSolveStatus) {
+	for row in matrix {
+		for value in row {
+			if !finite_value(value) {
+				return []f64{}, .non_finite
+			}
+		}
+	}
+	for value in rhs {
+		if !finite_value(value) {
+			return []f64{}, .non_finite
+		}
+	}
 	n := rhs.len
 	mut a := matrix.clone()
 	mut b := rhs.clone()
@@ -91,8 +145,11 @@ fn solve_linear_system(matrix [][]f64, rhs []f64) ![]f64 {
 				pivot = row
 			}
 		}
+		if !finite_value(a[pivot][column]) {
+			return []f64{}, .non_finite
+		}
 		if math.abs(a[pivot][column]) < 1e-280 {
-			return error('Newton system Jacobian is singular')
+			return []f64{}, .singular
 		}
 		if pivot != column {
 			tmp_row := a[pivot]
@@ -104,11 +161,20 @@ fn solve_linear_system(matrix [][]f64, rhs []f64) ![]f64 {
 		}
 		for row in column + 1 .. n {
 			factor := a[row][column] / a[column][column]
+			if !finite_value(factor) {
+				return []f64{}, .non_finite
+			}
 			a[row][column] = 0.0
 			for j in column + 1 .. n {
 				a[row][j] -= factor * a[column][j]
+				if !finite_value(a[row][j]) {
+					return []f64{}, .non_finite
+				}
 			}
 			b[row] -= factor * b[column]
+			if !finite_value(b[row]) {
+				return []f64{}, .non_finite
+			}
 		}
 	}
 	mut solution := []f64{len: n}
@@ -117,9 +183,15 @@ fn solve_linear_system(matrix [][]f64, rhs []f64) ![]f64 {
 		for j in i + 1 .. n {
 			total -= a[i][j] * solution[j]
 		}
+		if !finite_value(total) {
+			return []f64{}, .non_finite
+		}
 		solution[i] = total / a[i][i]
+		if !finite_value(solution[i]) {
+			return []f64{}, .non_finite
+		}
 	}
-	return solution
+	return solution, .ok
 }
 
 fn newton_result(x []f64, residual []f64, iterations int, eval SystemEvaluation, status NewtonSystemStatus) NewtonSystemResult {
@@ -152,7 +224,7 @@ pub fn solve_multivariate_newton(f MultivariateSystemFn, params NewtonSystemPara
 	mut eval := SystemEvaluation{ limit: params.max_evals }
 	mut x := params.initial_state.clone()
 	mut residual := evaluate_system(f, x, mut eval)
-	if eval.status != .converged {
+	if !eval.ok {
 		return newton_result(x, [], 0, eval, eval.status)
 	}
 	mut norm := system_norm(residual)
@@ -167,24 +239,34 @@ pub fn solve_multivariate_newton(f MultivariateSystemFn, params NewtonSystemPara
 			perturbation := 1.4901161193847656e-8 * math.max(1.0, math.abs(x[column]))
 			mut shifted := x.clone()
 			shifted[column] += perturbation
+			if !finite_value(shifted[column]) {
+				return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
+			}
 			perturbed := evaluate_system(f, shifted, mut eval)
-			if eval.status != .converged {
+			if !eval.ok {
 				return newton_result(x, residual, iteration - 1, eval, eval.status)
 			}
 			for row in 0 .. n {
 				jacobian[row][column] = (perturbed[row] - residual[row]) / perturbation
+				if !finite_value(jacobian[row][column]) {
+					return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
+				}
 			}
 		}
 		mut negative_residual := []f64{len: n}
 		for i in 0 .. n {
 			negative_residual[i] = -residual[i]
 		}
-		step := solve_linear_system(jacobian, negative_residual) or {
+		step, solve_status := solve_linear_system(jacobian, negative_residual)
+		if solve_status == .singular {
 			return newton_result(x, residual, iteration - 1, eval, .singular_jacobian)
+		}
+		if solve_status == .non_finite {
+			return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
 		}
 		for value in step {
 			if !finite_value(value) {
-				return newton_result(x, residual, iteration - 1, eval, .precision_limit)
+				return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
 			}
 		}
 
@@ -194,12 +276,18 @@ pub fn solve_multivariate_newton(f MultivariateSystemFn, params NewtonSystemPara
 			mut candidate := []f64{len: n}
 			for i in 0 .. n {
 				candidate[i] = x[i] + factor * step[i]
+				if !finite_value(candidate[i]) {
+					return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
+				}
 			}
 			candidate_residual := evaluate_system(f, candidate, mut eval)
-			if eval.status != .converged {
+			if !eval.ok {
 				return newton_result(x, residual, iteration - 1, eval, eval.status)
 			}
 			candidate_norm := system_norm(candidate_residual)
+			if !finite_value(candidate_norm) {
+				return newton_result(x, residual, iteration - 1, eval, .non_finite_value)
+			}
 			if candidate_norm <= norm * (1.0 - 1e-4 * factor) || candidate_norm < params.abs_tol {
 				x = candidate.clone()
 				residual = candidate_residual.clone()
@@ -216,6 +304,9 @@ pub fn solve_multivariate_newton(f MultivariateSystemFn, params NewtonSystemPara
 			return newton_result(x, residual, iteration - 1, eval, .precision_limit)
 		}
 		step_norm := system_norm(step) * factor
+		if !finite_value(step_norm) {
+			return newton_result(x, residual, iteration, eval, .non_finite_value)
+		}
 		if norm <= params.abs_tol + params.rel_tol * initial_norm {
 			return newton_result(x, residual, iteration, eval, .converged)
 		}

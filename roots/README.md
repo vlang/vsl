@@ -221,6 +221,12 @@ the residual is still large reports `.precision_limit`, so callers should
 inspect `residual_norm` on non-converged results. The residual norm is scaled
 by the largest residual component before summing squares, which keeps very
 large and very small finite residuals from overflowing or underflowing.
+Non-finite Jacobian entries, pivots, elimination results, and candidate norms
+are reported as `.non_finite_value`, not mislabeled `.precision_limit`.
+
+`MultivariateNewton` exposes the same solver in the struct-based shape used by
+`BFGS` and `NelderMead`. Use `new` and set `params.initial_state` first, or
+build a fully configured solver with `new_with_params`, then call `solve()`.
 
 ```v
 import vsl.roots
@@ -233,6 +239,12 @@ result := roots.solve_multivariate_newton(residual,
 	initial_state: [f64(1.2), 1.8]
 )!
 println('x=${result.x}, norm=${result.residual_norm}, status=${result.status}')
+
+mut solver := roots.MultivariateNewton.new_with_params(residual,
+	initial_state: [f64(1.2), 1.8]
+)
+struct_result := solver.solve()!
+println('struct x=${struct_result.x}, status=${struct_result.status}')
 ```
 
 Callbacks must return a finite vector whose length matches the state; bad
