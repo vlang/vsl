@@ -52,27 +52,67 @@ fn C.cublasDdgmm(handle CublasHandle, side int, m int, n int, A &f64, lda int, B
 // CUDA Runtime functions (memory management)
 // ============================================================================
 
-// Define CUDA memcpy kind constants — needed because the CUDA headers
-// are not available at preprocessor check time when using TCC.
-#flag linux -Dcuda_memcpy_host_to_device=2 -Dcuda_memcpy_device_to_host=3 -Dcuda_memcpy_device_to_device=4
+// Define CUDA memcpy kind constants — matches enum cudaMemcpyKind in driver_types.h.
+// Needed because the CUDA headers are not available at preprocessor check time with TCC.
+#flag linux -Dcuda_memcpy_host_to_host=0 -Dcuda_memcpy_host_to_device=1 -Dcuda_memcpy_device_to_host=2 -Dcuda_memcpy_device_to_device=3 -Dcuda_memcpy_default=4
 #flag linux -I/opt/cuda/include
 #flag linux -Wl,-rpath,/opt/cuda/lib64
-#flag darwin -Dcuda_memcpy_host_to_device=2 -Dcuda_memcpy_device_to_host=3 -Dcuda_memcpy_device_to_device=4
+#flag darwin -Dcuda_memcpy_host_to_host=0 -Dcuda_memcpy_host_to_device=1 -Dcuda_memcpy_device_to_host=2 -Dcuda_memcpy_device_to_device=3 -Dcuda_memcpy_default=4
 #flag darwin -I/usr/local/cuda/include
 
 // cudaMalloc allocates memory on the device.
-fn C.cudaMalloc(ptr &voidptr, size int) int
+fn C.cudaMalloc(ptr &voidptr, size u64) int
 
 // cudaFree frees device memory.
 fn C.cudaFree(ptr voidptr) int
 
-// cudaMemcpy copies memory between host and device.
-// kind: 1=host-to-host, 2=host-to-device, 3=device-to-host, 4=device-to-device
-fn C.cudaMemcpy(dst voidptr, src voidptr, size int, kind int) int
+// cudaMallocHost allocates page-locked (pinned) host memory.
+fn C.cudaMallocHost(ptr &voidptr, size u64) int
 
-pub const cuda_memcpy_host_to_device = 2
-pub const cuda_memcpy_device_to_host = 3
-pub const cuda_memcpy_device_to_device = 4
+// cudaFreeHost frees page-locked (pinned) host memory.
+fn C.cudaFreeHost(ptr voidptr) int
+
+// cudaHostAlloc allocates page-locked host memory with allocation flags.
+fn C.cudaHostAlloc(ptr &voidptr, size u64, flags u32) int
+
+// cudaHostGetDevicePointer returns the device pointer mapped to pinned host memory.
+fn C.cudaHostGetDevicePointer(pDevice &voidptr, pHost voidptr, flags u32) int
+
+// cudaMemcpy copies memory between host and device.
+// kind: 0=host-to-host, 1=host-to-device, 2=device-to-host, 3=device-to-device, 4=default
+fn C.cudaMemcpy(dst voidptr, src voidptr, size u64, kind int) int
+
+// cudaMemcpyAsync copies memory asynchronously on the specified stream.
+fn C.cudaMemcpyAsync(dst voidptr, src voidptr, size u64, kind int, stream CudaStream) int
+
+// cudaStreamCreate creates a new asynchronous CUDA stream.
+fn C.cudaStreamCreate(stream &CudaStream) int
+
+// cudaStreamDestroy destroys an asynchronous CUDA stream.
+fn C.cudaStreamDestroy(stream CudaStream) int
+
+// cudaStreamSynchronize waits for all operations in a CUDA stream to complete.
+fn C.cudaStreamSynchronize(stream CudaStream) int
+
+// cudaMemGetInfo returns free and total device memory in bytes.
+fn C.cudaMemGetInfo(free &u64, total &u64) int
+
+// cudaGetDevice returns the active CUDA device ordinal for the current thread.
+fn C.cudaGetDevice(device &int) int
+
+// cudaGetErrorString returns the string representation of a CUDA runtime error code.
+fn C.cudaGetErrorString(err int) &char
+
+// cuda_memcpy_host_to_host indicates a host-to-host transfer (cudaMemcpyHostToHost).
+pub const cuda_memcpy_host_to_host = 0
+// cuda_memcpy_host_to_device indicates a host-to-device transfer (cudaMemcpyHostToDevice).
+pub const cuda_memcpy_host_to_device = 1
+// cuda_memcpy_device_to_host indicates a device-to-host transfer (cudaMemcpyDeviceToHost).
+pub const cuda_memcpy_device_to_host = 2
+// cuda_memcpy_device_to_device indicates a device-to-device transfer (cudaMemcpyDeviceToDevice).
+pub const cuda_memcpy_device_to_device = 3
+// cuda_memcpy_default infers transfer direction from unified virtual addressing (cudaMemcpyDefault).
+pub const cuda_memcpy_default = 4
 
 // ============================================================================
 // CUDA Runtime device management
@@ -101,6 +141,18 @@ fn C.cuCtxDestroy(ctx CudaContext) int
 
 // cuCtxSetCurrent sets the current context for the calling thread.
 fn C.cuCtxSetCurrent(ctx CudaContext) int
+
+// cuModuleLoadData loads a PTX/cubin image (NUL-terminated for PTX) into the current context.
+fn C.cuModuleLoadData(module_ &voidptr, image voidptr) int
+
+// cuModuleGetFunction looks up a kernel entry point in a loaded module.
+fn C.cuModuleGetFunction(hfunc &voidptr, module_ voidptr, name &char) int
+
+// cuModuleUnload unloads a module.
+fn C.cuModuleUnload(module_ voidptr) int
+
+// cuLaunchKernel launches a kernel on a stream.
+fn C.cuLaunchKernel(f voidptr, gx u32, gy u32, gz u32, bx u32, by u32, bz u32, shared_bytes u32, stream voidptr, params &voidptr, extra &voidptr) int
 
 // cudaSetDevice sets the active CUDA device for the runtime API.
 fn C.cudaSetDevice(device int) int
@@ -172,7 +224,7 @@ fn C.cudnnCreateConvolutionDescriptor(convDesc &&CudnnConvolutionDescriptor) Cud
 fn C.cudnnDestroyConvolutionDescriptor(convDesc CudnnConvolutionDescriptor) CudnnStatus
 
 // cudnnSetConvolution2dDescriptor sets a 2D convolution descriptor.
-fn C.cudnnSetConvolution2dDescriptor(convDesc CudnnConvolutionDescriptor, padH int, padW int, vertStride int, horizStride int, dilationH int, dilationW int, mode int) CudnnStatus
+fn C.cudnnSetConvolution2dDescriptor(convDesc CudnnConvolutionDescriptor, padH int, padW int, vertStride int, horizStride int, dilationH int, dilationW int, mode int, computeType CudnnDataType) CudnnStatus
 
 // cudnnGetConvolution2dDescriptor gets the parameters of a 2D convolution descriptor.
 fn C.cudnnGetConvolution2dDescriptor(convDesc CudnnConvolutionDescriptor, padH &int, padW &int, vertStride &int, horizStride &int, dilationH &int, dilationW &int, mode &int) CudnnStatus
@@ -217,7 +269,7 @@ fn C.cudnnLayerNormForward(handle CudnnHandle, normDesc CudnnTensorDescriptor, n
 // ============================================================================
 
 // CudaStream is an opaque CUDA stream handle.
-type CudaStream = voidptr
+pub type CudaStream = voidptr
 
 // CudnnConvolutionFwdAlgoPerf holds performance results for convolution algorithms.
 type CudnnConvolutionFwdAlgoPerf = voidptr

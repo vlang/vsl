@@ -72,6 +72,29 @@ config := compute.new_device_policy(.round_robin, 4, 0)!
 println(config.assignments(6)!)
 ```
 
+## Numerical stress fixtures
+
+`stress_test.v` shares deterministic, seeded fixtures across operation families
+instead of relying on a few small smoke inputs. It covers GEMM and GEMV at
+shapes up to `29x37` and `17x23x31`, elementwise activations over 4096 values,
+vector/scalar arithmetic over 1024 values, softmax and layer normalization over
+512 values, and a 1x1 convolution that has an analytic scaling result. Softmax
+and layer normalization are checked elementwise against a numerically stable
+shifted-softmax reference and a non-trivial `gamma`/`beta` layer-norm reference;
+an all-zero vector cannot pass. Each family uses an operation-specific tolerance
+(for example, GEMM scales with the inner dimension `k`).
+
+Every family dispatches through `new_context(backend)` for each entry in
+`available_backends()` instead of calling `new_cpu_backend()` directly. CPU is
+always verified; a compiled-in accelerator without a usable device, or a
+backend that does not implement an operation, is skipped with an explicit
+diagnostic rather than reported as a pass. Assertion messages include the
+fixture seed, shape, tolerance, backend name, and the list of compiled-in
+backends, so a failure identifies the exact input. Results observed locally are
+not a claim about hosted CI coverage; see
+[#527](https://github.com/vlang/vsl/issues/527) for the broader cross-backend
+matrix.
+
 Backend guides: [Vulkan](../vulkan/README.md), [VCL/OpenCL](../vcl/README.md),
 and [CUDA](../cuda/README.md). For the older low-level helpers, see
 [`gemm.v`](gemm.v) and [`elementwise.v`](elementwise.v).

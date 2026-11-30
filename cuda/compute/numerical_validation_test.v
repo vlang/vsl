@@ -138,9 +138,8 @@ fn test_layernorm_cuda_matches_cpu_reference() ! {
 		return
 	}
 	dev := cuda.get_default_device()!
-	if isnil(dev.cudnn) {
-		return
-	}
+	assert layernorm_cuda_gpu_available(dev)
+	assert new_cuda_backend_with_device(dev).supports('layernorm')
 	x := [1.0, 2.0, 3.0, 4.0]
 	gamma := [1.0, 1.0, 1.0, 1.0]
 	beta := [0.0, 0.0, 0.0, 0.0]
@@ -251,4 +250,106 @@ fn conv2d_cpu_same_pad_f64(input []f64, kernel []f64, batch int, in_h int, in_w 
 		}
 	}
 	return out
+}
+
+fn layernorm_test_data(n int, seed int) []f64 {
+	mut out := []f64{len: n}
+	for i in 0 .. n {
+		out[i] = math.sin(f64(i * 7 + seed) * 0.37) * 3.0 + f64((i + seed) % 5) - 1.5
+	}
+	return out
+}
+
+fn test_layernorm_rows_cuda_matches_cpu_reference_f64_and_f32() ! {
+	if os.getenv('VSL_TEST_CUDA') != '1' {
+		return
+	}
+	dev := cuda.get_default_device()!
+	assert layernorm_cuda_gpu_available(dev)
+	// Non-power-of-two widths, single column, wide rows (multi-pass per thread), several eps.
+	shapes := [[1, 1], [3, 7], [4, 33], [2, 100], [5, 257], [3, 1000], [2, 4099], [64, 768]]
+	for shape in shapes {
+		rows, cols := shape[0], shape[1]
+		for eps in [1e-5, 1e-12, 1e-2] {
+			x := layernorm_test_data(rows * cols, rows)
+			gamma := layernorm_test_data(cols, 11)
+			beta := layernorm_test_data(cols, 29)
+			opts := LayerNormOptions{
+				eps:                eps
+				allow_cpu_fallback: false
+			}
+			want := layernorm_rows_cpu_f64(x, gamma, beta, rows, cols, eps)!
+			got := layernorm_rows_cuda(dev, x, gamma, beta, rows, cols, opts)!
+			for i in 0 .. want.len {
+				assert math.abs(got[i] - want[i]) < 1e-12, 'f64 ${rows}x${cols} eps=${eps} idx ${i}: ${got[i]} vs ${want[i]}'
+			}
+			x32 := x.map(f32(it))
+			g32 := gamma.map(f32(it))
+			b32 := beta.map(f32(it))
+			want32 := layernorm_rows_cpu_f64(x32.map(f64(it)), g32.map(f64(it)), b32.map(f64(it)),
+				rows, cols, eps)!
+			got32 := layernorm_rows_f32_cuda(dev, x32, g32, b32, rows, cols, opts)!
+			for i in 0 .. want32.len {
+				tol := 1e-6 * (1.0 + math.abs(want32[i]))
+				assert math.abs(f64(got32[i]) - want32[i]) < tol, 'f32 ${rows}x${cols} eps=${eps} idx ${i}: ${got32[i]} vs ${want32[i]}'
+			}
+		}
+	}
+}
+
+fn test_layernorm_rows_cuda_reuses_device_pool() ! {
+	if os.getenv('VSL_TEST_CUDA') != '1' {
+		return
+	}
+	mut dev := cuda.get_default_device()!
+	defer {
+		dev.release() or {}
+	}
+	x := layernorm_test_data(8 * 64, 3)
+	gamma := layernorm_test_data(64, 5)
+	beta := layernorm_test_data(64, 9)
+	layernorm_rows_cuda(dev, x, gamma, beta, 8, 64, LayerNormOptions{})!
+	misses := dev.pool_stats().cache_misses
+	for _ in 0 .. 5 {
+		layernorm_rows_cuda(dev, x, gamma, beta, 8, 64, LayerNormOptions{})!
+	}
+	assert dev.pool_stats().cache_misses == misses
+	assert dev.pool_stats().active_bytes == 0
+}
+
+fn test_layernorm_rows_cuda_strict_mode_errors_without_gpu_kernel() {
+	dev := &cuda.CudaDevice{}
+	x := [1.0, 2.0, 3.0, 4.0]
+	g := [1.0, 1.0]
+	b := [0.0, 0.0]
+	if _ := layernorm_rows_cuda(dev, x, g, b, 2, 2, LayerNormOptions{ allow_cpu_fallback: false }) {
+		assert false, 'strict mode must not fall back to the CPU'
+	}
+	got := layernorm_rows_cuda(dev, x, g, b, 2, 2, LayerNormOptions{})!
+	assert got == layernorm_rows_cpu_f64(x, g, b, 2, 2, 1e-5)!
+}
+
+fn test_layernorm_rows_cuda_rejects_invalid_parameters() {
+	dev := &cuda.CudaDevice{}
+	x := [1.0, 2.0, 3.0, 4.0]
+	g := [1.0, 1.0]
+	b := [0.0, 0.0]
+	if _ := layernorm_rows_cuda(dev, x, g, b, 0, 2, LayerNormOptions{}) {
+		assert false, 'rows=0 must fail'
+	}
+	if _ := layernorm_rows_cuda(dev, x, g, b, 2, 3, LayerNormOptions{}) {
+		assert false, 'x length mismatch must fail'
+	}
+	if _ := layernorm_rows_cuda(dev, x, [1.0], b, 2, 2, LayerNormOptions{}) {
+		assert false, 'gamma length mismatch must fail'
+	}
+	if _ := layernorm_rows_cuda(dev, x, g, [0.0, 0.0, 0.0], 2, 2, LayerNormOptions{}) {
+		assert false, 'beta length mismatch must fail'
+	}
+	if _ := layernorm_rows_cuda(dev, x, g, b, 2, 2, LayerNormOptions{ eps: -1.0 }) {
+		assert false, 'negative eps must fail'
+	}
+	if _ := layernorm_rows_f32_cuda(dev, [f32(1), 2], [f32(1)], [f32(0), 0], 1, 2, LayerNormOptions{}) {
+		assert false, 'f32 gamma mismatch must fail'
+	}
 }

@@ -27,6 +27,16 @@ typedef struct {
 
 static vsl_sgemm_ws_slot vsl_sgemm_pool[VSL_SGEMM_POOL_SLOTS];
 
+// Allocates `floats` floats plus 64 bytes of alignment slack. The byte count is
+// overflow-checked before it reaches malloc, so a huge request fails cleanly (NULL)
+// instead of wrapping around to a small allocation.
+static void *vsl_sgemm_alloc_raw(size_t floats) {
+	if (floats > (SIZE_MAX - 64u) / sizeof(float)) {
+		return NULL;
+	}
+	return malloc(floats * sizeof(float) + 64u); // DevSkim: ignore DS161085 (size checked above)
+}
+
 static float *vsl_sgemm_acquire_ws(size_t needed_floats, int *out_slot, void **out_raw) {
 	*out_slot = -1;
 	*out_raw = NULL;
@@ -36,7 +46,7 @@ static float *vsl_sgemm_acquire_ws(size_t needed_floats, int *out_slot, void **o
 				size_t std_cap = (size_t)VSL_SGEMM_MC * (size_t)VSL_SGEMM_KC + 16u
 					+ (size_t)VSL_SGEMM_KC * (size_t)VSL_SGEMM_NC;
 				size_t alloc_floats = needed_floats > std_cap ? needed_floats : std_cap;
-				void *new_raw = malloc(alloc_floats * sizeof(float) + 64u);
+				void *new_raw = vsl_sgemm_alloc_raw(alloc_floats);
 				if (!new_raw) {
 					__atomic_store_n(&vsl_sgemm_pool[s].in_use, 0, __ATOMIC_RELEASE);
 					return NULL;
@@ -51,7 +61,7 @@ static float *vsl_sgemm_acquire_ws(size_t needed_floats, int *out_slot, void **o
 			return vsl_sgemm_pool[s].aligned_ptr;
 		}
 	}
-	void *raw = malloc(needed_floats * sizeof(float) + 64u);
+	void *raw = vsl_sgemm_alloc_raw(needed_floats);
 	if (!raw) {
 		return NULL;
 	}

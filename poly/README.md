@@ -48,6 +48,49 @@ error. See [`bspline_test.v`](./bspline_test.v) for reference values.
 - [`polynomial_roots`](./examples/polynomial_roots/) solves quadratic and cubic equations.
 - [`bspline_curve`](./examples/bspline_curve/) samples and refines a B-spline curve.
 
+## Interpolation of tabulated data
+
+`vsl.poly` also provides `LinearInterpolator`, `CubicSpline`, and
+`PchipInterpolator` for tabulated data. All three share the `Interpolator`
+interface:
+
+```v ignore
+pub interface Interpolator {
+	eval(x f64) !f64
+	derivative(x f64) !f64
+	integral(a f64, b f64) !f64
+}
+```
+
+Every implementation requires finite, strictly increasing `x` values and a
+matching `y` slice of length at least two. Evaluation and integration outside
+`[x[0], x[last]]` return an error; extrapolation is intentionally not
+supported, including NaN queries. Integrals are analytic, not numerical
+quadrature.
+
+`LinearInterpolator` uses straight segments, with `derivative` returning the
+slope of the segment containing the query point. `CubicSpline` supports
+`SplineBoundary.natural`, `.clamped`, and `.periodic` end conditions; clamped
+fits take explicit endpoint slopes, and periodic fits require
+`y[0] == y[last]`. Its tridiagonal system is solved in O(n) time with a
+scale-relative singularity check (periodic systems use Sherman-Morrison).
+`PchipInterpolator` uses Fritsch-Carlson slopes to preserve monotonicity and
+avoid overshoot around local extrema.
+
+```v
+import vsl.poly
+
+x := [f64(0.0), 1.0, 2.0, 3.0]
+y := [f64(0.0), 1.0, 4.0, 9.0]
+mut curve := poly.CubicSpline.new(x, y, .natural, 0.0, 0.0)!
+value := curve.eval(0.5)!
+slope := curve.derivative(0.5)!
+area := curve.integral(0.0, 3.0)!
+println('value=${value}, slope=${slope}, area=${area}')
+```
+
+See the [interpolation methods example](../examples/interpolate_methods/README.md).
+
 ```v ignore
 fn eval_derivs(c []f64, x f64, lenres u64) []f64
 ```

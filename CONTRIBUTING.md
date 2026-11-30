@@ -1,147 +1,214 @@
-## Example Workflow for Contributing
+# Contributing to VSL
 
-(provided by [@spytheman](https://github.com/spytheman))
+Thank you for contributing to `vlang/vsl`. Please read this guide before writing code or opening a
+pull request.
 
-(If you don't already have a GitHub account, please create one. Your GitHub
-username will be referred to later as 'YOUR_GITHUB_USERNAME'. Change it
-accordingly in the steps below.)
+---
 
-1. Fork <https://github.com/vlang/vsl> using GitHub's interface to your own account.
-   Let's say that the forked repository is at
-   `https://github.com/YOUR_GITHUB_USERNAME/vsl` .
-2. Clone the main vsl repository <https://github.com/vlang/vsl> to a local folder on
-   your computer (`git clone https://github.com/vlang/vsl`)
-3. `cd vsl`
-4. `git remote add pullrequest https://github.com/YOUR_GITHUB_USERNAME/vsl`
-   NB: the remote named `pullrequest` should point to YOUR own forked repo, not the
-   main v repository! After this, your local cloned repository is prepared for
-   making pullrequests, and you can just do normal git operations such as:
-   `git pull` `git status` and so on.
+## Step 0 — Issue First (Mandatory Policy)
 
-5. When finished with a feature/bugfix/change, you can:
-   `git checkout -b fix_alabala`
-6. `git push pullrequest` # (NOTE: the `pullrequest` remote was setup on step 4)
-7. On GitHub's web interface, go to: <https://github.com/vlang/vsl/pulls>
+**Every new feature, refactor, API addition, or module change must be discussed in a GitHub issue
+BEFORE you open a PR.**
 
-   Here the UI shows a dialog with a button to make a new pull request based on
-   the new pushed branch.
-   (Example dialog: <https://url4e.com/gyazo/images/364edc04.png>)
+1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can claim.
+2. If no issue exists, open one using
+   [`feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml) (or `bug-report.yml` /
+   `documentation.yml`) so maintainers can align on scope, API shape, and module placement.
+3. **Danger.js enforcement:** the PR description must contain a closing or reference keyword
+   followed by an issue, for example `Closes #123`, `Fixes #123`, `Resolves #123`, `Refs #123`,
+   `Part of #123`, `owner/repo#123`, or a full issue URL. A bare `#123` (or a PR number in the
+   title) does not count, and neither does text inside HTML comments. PRs without a linked issue
+   fail the Danger check.
 
-8. After making your pullrequest (aka, PR), you can continue to work on the
-   branch `fix_alabala` ... just do again `git push pullrequest` when you have more
-   commits.
+---
 
-9. If there are merge conflicts, or a branch lags too much behind VSL's main,
-   you can do the following:
+## Step 1 — Module Placement and Architecture
 
-   1. `git pull --rebase origin main` # solve conflicts and do
-      `git rebase --continue`
-   2. `git push pullrequest -f` # this will overwrite your current remote branch
-      with the updated version of your changes.
+Before creating any file, read [`AGENTS.md`](AGENTS.md) and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-The point of doing the above steps, is to never directly push to the main VSL
-repository, _only to your own fork_. Since your local `main` branch tracks the
-main VSL repository's main, then `git checkout main`, as well as
-`git pull --rebase origin main` will continue to work as expected
-(these are actually used by `v up`) and git can always do it cleanly.
+- VSL is the numerical foundation. Tensors, autograd, and neural networks belong in [`vlang/vtl`](https://github.com/vlang/vtl).
+- **Do not create new top-level directories or `v.mod` submodules** unless the linked issue
+  explicitly approves them. Danger.js warns on every PR that adds one.
+- Extend the canonical module: RNG and distributions in `dist/`, interpolation and splines in
+  `poly/`, sparse formats and solvers in `la/`, root finding in `roots/`, special functions in
+  `fun/`, GPU kernels in the existing backend (`cuda/`, `vulkan/`, `vcl/`) plus `compute/`
+  dispatch.
 
-Git is very flexible, so there are other ways to accomplish the same thing.
-See the [GitHub flow](https://guides.github.com/introduction/git-handbook/#github)
-for more information.
+---
 
-## Using Github's hub CLI tool
+## Step 2 — Fork and Branch Workflow (`git` + `gh`)
 
-You can download the `hub` tool from <https://hub.github.com/> . Using
-`hub`, you will not need to go through the (sometimes) slow website
-to make PRs. Most remote operations can be done through the `hub` CLI
-command.
+VSL uses `main` as its default branch.
 
-NB: You still need to have a GitHub account.
+1. Fork `vlang/vsl` and clone it:
 
-### Preparation
+```bash
+gh repo fork vlang/vsl --clone
+cd vsl
+git remote -v   # origin -> your fork, upstream -> https://github.com/vlang/vsl.git
+```
 
-(steps 1..3 need to be done just _once_):
+If you cloned `vlang/vsl` directly, rename the remotes instead:
 
-1. `hub clone vlang/vsl my_vsl`
-2. `cd my_vsl`
-3. `hub fork --remote-name pullrequest`
+```bash
+git remote rename origin upstream
+git remote add origin https://github.com/YOUR_GITHUB_USERNAME/vsl.git
+```
 
-4. `git checkout -b my_cool_feature` # Step 4 is better done _once per each new
-   feature/bugfix_ that you make.
+2. Create a topic branch from an up-to-date `upstream/main`:
 
-### Improve VSL by making commits
+```bash
+git fetch upstream
+git checkout -b feat/123-short-description upstream/main
+```
 
-5. `git commit -am "math: add a new function copysign"`
+3. Commit logical changes with Conventional Commit or area-prefixed subjects (`blas:`, `la:`,
+   `ml:`, `compute:`, `cuda:`, `docs:`, `ci:`, `tests:`, `bench:`):
 
-### Testing your commits locally
+```bash
+git commit -m "la: add sparse Cholesky factorization (#123)"
+```
 
-You can test locally whether your changes have not broken something by
-running: `./bin/test`. See `README.md` for more details.
+4. Rebase on `upstream/main`, push to your fork, and open a PR that references the issue:
 
-### Publishing your commits to GitHub
+```bash
+git pull --rebase upstream main
+git push -u origin HEAD
+gh pr create --repo vlang/vsl --title "la: add sparse Cholesky factorization" --body "Closes #123"
+```
 
-6. `git push pullrequest`
+Never push directly to `vlang/vsl`; push only to your fork. If your branch falls behind, rebase on
+`upstream/main` instead of merging, and use `--force-with-lease` for your own topic branch only.
 
-### Making a PR with `hub`
+---
 
-(so that your changes can be merged to the main VSL repository)
+## Step 3 — Coding, Doc, and Test Standards
 
-7. `hub pull-request`
+### Formatting and public documentation
 
-Optionally, you can track the status of your PR CI tests with:
+- Format V files before committing (`v fmt -w <files>`).
+- Every `pub fn`, `pub struct`, `pub interface`, `pub enum`, `pub type`, and `pub const` outside
+  tests, examples, benchmarks, and C bindings must have an immediate `//` doc comment on the line
+  directly above it (skipping `@[...]` attributes).
 
-8. `hub ci-status --verbose`
+```bash
+python3 tools/audit_public_docs.py --summary
+# Must print: missing_public_docs=0
+```
 
-### Fixing failing tests
+### Backends and layout
 
-If everything is OK, after some minutes, the CI tests should pass for
-all platforms. If not, visit the URLs for the failing CI jobs, see
-which tests have failed and then fix them by making more changes. Just use
-`git push pullrequest` to publish your changes. The CI tests will
-run with your updated code. Use `hub ci-status --verbose` to monitor
-their status.
+- Every `_d_<flag>.v` file called from shared code needs a paired `_notd_<flag>.v` stub with
+  identical signatures so default builds compile.
+- Public APIs are row-major; convert to column-major at the backend boundary (`row_to_col_major`,
+  `col_to_row_major`). Document the layout of any function that takes flat slices.
+- Return V errors (`!`) for invalid input instead of panicking, and validate dimensions and byte
+  counts before allocation.
+- Persistence and file-loading code must follow the safety bar in Section 7 of
+  [`AGENTS.md`](AGENTS.md).
+
+### Test conventions (avoid the `or { return }` trap)
+
+- Tests live next to the module as `*_test.v`. Use tolerances for floating-point assertions.
+- Register new test directories in `bin/test-windows` (`portable_packages` or
+  `excluded_test_dirs`), then run `./bin/test-windows --check` from the directory that contains
+  the `vsl` checkout.
+- **Never chain several `or { return }` blocks inside one `fn test_*`.** The first early `return`
+  silently skips every assertion after it:
+
+```v ignore
+// BAD: the second call is unreachable when the first one errors
+fn test_bad() {
+	_ = parse_shape([]) or { return }
+	_ = parse_shape([-1]) or { return }
+}
+
+// GOOD: one failure mode per test function
+fn test_parse_shape_rejects_empty() {
+	if _ := parse_shape([]) {
+		assert false, 'expected an error for an empty shape'
+	}
+}
+
+fn test_parse_shape_rejects_negative() {
+	if _ := parse_shape([-1]) {
+		assert false, 'expected an error for a negative dimension'
+	}
+}
+```
+
+### Benchmarks
+
+Never time `v run`. Compile with `-prod` (`-no-prod-options -cflags -O3 -cflags -fno-lto` on
+Linux), run the binary separately, pin `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, and `VJOBS`,
+warm up outside the timed loop, and include hardware, flags, and before/after numbers in your PR.
+
+---
+
+## Step 4 — Local Verification Before Opening a PR
+
+V compiler runs can use several GiB of memory. Check that no other V process is running, run
+commands one at a time, and cap resources with `systemd-run` from the directory that contains your
+`vsl` checkout (for example `~/.vmodules`):
+
+```bash
+# 1. Confirm no other V process is running
+pgrep -a -x v || true
+
+# 2. Run a targeted package test under a 2 GiB cap
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc test ./vsl/blas/
+
+# 3. Formatting and Markdown checks on files you changed
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc fmt -verify ./vsl/la/blas.v
+systemd-run --user --scope --quiet --working-directory="$HOME/.vmodules" \
+  -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=150% /usr/bin/env VJOBS=1 \
+  v -no-parallel -cc gcc check-md -hide-warnings ./vsl/CONTRIBUTING.md
+
+# 4. Repository gates
+cd "$HOME/.vmodules/vsl"
+python3 tools/audit_public_docs.py --summary
+./bin/test-windows --check
+bash -n bin/test bin/test-windows
+node --test .github/danger/dangerfile.test.mjs   # only when touching Danger files
+```
+
+On macOS or machines without `systemd-run`, run the same `v` commands directly, but still
+serialize them. `./bin/test` runs the full suite and examples (see [`README.md`](README.md));
+prefer targeted package tests locally and let CI run the matrix. Fix failing CI jobs by pushing
+more commits to your topic branch.
+
+---
 
 ## CUDA Backend Development
 
-VSL supports GPU acceleration via NVIDIA CUDA (cuBLAS + cuDNN). See
-[`cuda/README.md`](./cuda/README.md) for the full architecture and status.
-
-### Setup (Arch Linux)
-
-```sh
-# NVIDIA driver
-sudo pacman -S nvidia nvidia-utils
-
-# CUDA Toolkit (includes cuBLAS)
-sudo pacman -S cuda
-
-# cuDNN (must match CUDA version)
-sudo pacman -S cudnn
-
-# Verify
-nvcc --version
-nvidia-smi
-```
-
-### Building with CUDA support
+VSL supports GPU acceleration through NVIDIA CUDA (cuBLAS and cuDNN). See
+[`cuda/README.md`](cuda/README.md) for architecture and status, and
+[ADR-001](docs/adr/ADR-001-multi-backend-gpu-compute-vsl.md) for the decision record.
 
 ```sh
-# Compile with CUDA backend (activates $if cuda ? blocks)
+# Arch Linux setup: driver, CUDA Toolkit (includes cuBLAS) and cuDNN
+sudo pacman -S nvidia nvidia-utils cuda cudnn
+nvcc --version && nvidia-smi
+
+# Build and test with the CUDA backend
 v -d cuda run your_app.v
-
-# Run CUDA tests
 ./bin/test --use-cuda
-
-# Lint with CUDA
 v -d cuda vet .
 ```
 
-### Phase status
+New CUDA contributions must keep the CPU fallback working, provide paired `_d_cuda` / `_notd_cuda`
+files, and add scoped numerical validation.
 
-CUDA now has active cuBLAS/cuDNN kernels for the core ML path (GEMM/GEMV,
-activations, softmax, Conv2D, and optional LayerNorm). New CUDA contributions
-should keep CPU fallback behavior and add scoped numerical validation where
-possible.
+---
 
-See [ADR-001](./docs/adr/ADR-001-multi-backend-gpu-compute-vsl.md) for the
-architecture decision record.
+## Commit and PR Hygiene Summary
+
+- Write commits, PR titles and bodies, issues, and docs in English.
+- Keep PRs focused; Danger.js warns above 800 changed lines or 20 files, and when `.v` sources
+  change without a `*_test.v` file.
+- Fill in every section of [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
