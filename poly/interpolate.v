@@ -1,4 +1,4 @@
-module interpolate
+module poly
 
 import math
 
@@ -10,6 +10,7 @@ pub interface Interpolator {
 	integral(a f64, b f64) !f64
 }
 
+// SplineBoundary selects the end conditions used when fitting a CubicSpline.
 pub enum SplineBoundary {
 	natural
 	clamped
@@ -18,22 +19,23 @@ pub enum SplineBoundary {
 
 fn check_knots(x []f64, y []f64) ! {
 	if x.len != y.len || x.len < 2 {
-		return error('interpolate: x and y must have equal length of at least two')
+		return error('poly.interpolate: x and y must have equal length of at least two')
 	}
 	for i, value in x {
 		if math.is_nan(value) || math.is_inf(value, 0) || math.is_nan(y[i])
 			|| math.is_inf(y[i], 0) {
-			return error('interpolate: knots must be finite')
+			return error('poly.interpolate: knots must be finite')
 		}
 		if i > 0 && value <= x[i - 1] {
-			return error('interpolate: x values must be strictly increasing')
+			return error('poly.interpolate: x values must be strictly increasing')
 		}
 	}
 }
 
 fn find_interval(x []f64, target f64) !int {
-	if target < x[0] || target > x[x.len - 1] {
-		return error('interpolate: evaluation point is outside the sample range')
+	// NaN compares false against every bound, so it needs an explicit check.
+	if math.is_nan(target) || target < x[0] || target > x[x.len - 1] {
+		return error('poly.interpolate: evaluation point is outside the sample range')
 	}
 	mut low := 0
 	mut high := x.len - 1
@@ -51,62 +53,51 @@ fn find_interval(x []f64, target f64) !int {
 	return low
 }
 
-fn solve_dense(matrix [][]f64, rhs []f64) ![]f64 {
-	n := rhs.len
-	mut a := matrix.clone()
+// thomas_solve solves a tridiagonal system in O(n). Each row is normalized by
+// its own largest coefficient, so the 1e-12 pivot test is relative to the
+// system's scale and tiny knot spacings remain solvable. lower[0] and
+// upper[n-1] are ignored.
+fn thomas_solve(lower []f64, diag []f64, upper []f64, rhs []f64) ![]f64 {
+	n := diag.len
+	mut l := lower.clone()
+	mut d := diag.clone()
+	mut u := upper.clone()
 	mut b := rhs.clone()
-	// Normalise each row by its largest entry so the singularity threshold is
-	// relative to the system's own scale. A valid spline over very small knot
-	// spacings otherwise has pivots below any fixed absolute threshold.
-	for row in 0 .. n {
-		mut scale := 0.0
-		for entry in a[row] {
-			magnitude := math.abs(entry)
-			if magnitude > scale {
-				scale = magnitude
-			}
+	for i in 0 .. n {
+		mut row_scale := math.abs(d[i])
+		if i > 0 && math.abs(l[i]) > row_scale {
+			row_scale = math.abs(l[i])
 		}
-		if scale > 0.0 {
-			for column in 0 .. n {
-				a[row][column] /= scale
-			}
-			b[row] /= scale
+		if i < n - 1 && math.abs(u[i]) > row_scale {
+			row_scale = math.abs(u[i])
 		}
+		// The RHS is deliberately excluded: a large RHS must not shrink the
+		// coefficient pivots below the relative singularity threshold.
+		if row_scale == 0.0 {
+			return error('poly.interpolate: spline system is singular')
+		}
+		l[i] /= row_scale
+		d[i] /= row_scale
+		u[i] /= row_scale
+		b[i] /= row_scale
 	}
-	for column in 0 .. n {
-		mut pivot := column
-		for row in column + 1 .. n {
-			if math.abs(a[row][column]) > math.abs(a[pivot][column]) {
-				pivot = row
-			}
+	for i in 1 .. n {
+		if math.abs(d[i - 1]) < 1e-12 {
+			return error('poly.interpolate: spline system is singular')
 		}
-		if math.abs(a[pivot][column]) < 1e-12 {
-			return error('interpolate: spline system is singular')
-		}
-		if pivot != column {
-			tmp_row := a[pivot]
-			a[pivot] = a[column]
-			a[column] = tmp_row
-			tmp_value := b[pivot]
-			b[pivot] = b[column]
-			b[column] = tmp_value
-		}
-		for row in column + 1 .. n {
-			factor := a[row][column] / a[column][column]
-			a[row][column] = 0.0
-			for j in column + 1 .. n {
-				a[row][j] -= factor * a[column][j]
-			}
-			b[row] -= factor * b[column]
+		factor := l[i] / d[i - 1]
+		d[i] -= factor * u[i - 1]
+		b[i] -= factor * b[i - 1]
+	}
+	for value in d {
+		if math.abs(value) < 1e-12 {
+			return error('poly.interpolate: spline system is singular')
 		}
 	}
 	mut solution := []f64{len: n}
-	for i := n - 1; i >= 0; i-- {
-		mut total := b[i]
-		for j in i + 1 .. n {
-			total -= a[i][j] * solution[j]
-		}
-		solution[i] = total / a[i][i]
+	solution[n - 1] = b[n - 1] / d[n - 1]
+	for i := n - 2; i >= 0; i-- {
+		solution[i] = (b[i] - u[i] * solution[i + 1]) / d[i]
 	}
 	return solution
 }
@@ -116,8 +107,6 @@ pub struct LinearInterpolator {
 pub:
 	x []f64
 	y []f64
-mut:
-	cumulative []f64
 }
 
 // LinearInterpolator.new validates strictly increasing finite knots.
@@ -125,12 +114,7 @@ pub fn LinearInterpolator.new(x []f64, y []f64) !LinearInterpolator {
 	check_knots(x, y) or {
 		return err
 	}
-	mut cumulative := []f64{len: x.len}
-	for i in 0 .. x.len - 1 {
-		h := x[i + 1] - x[i]
-		cumulative[i + 1] = cumulative[i] + 0.5 * h * (y[i] + y[i + 1])
-	}
-	return LinearInterpolator{ x: x.clone(), y: y.clone(), cumulative: cumulative }
+	return LinearInterpolator{ x: x.clone(), y: y.clone() }
 }
 
 fn linear_partial_integral(model &LinearInterpolator, index int, t f64) f64 {
@@ -138,6 +122,7 @@ fn linear_partial_integral(model &LinearInterpolator, index int, t f64) f64 {
 	return h * (model.y[index] * t + 0.5 * (model.y[index + 1] - model.y[index]) * t * t)
 }
 
+// eval returns the linearly interpolated value at x.
 pub fn (model &LinearInterpolator) eval(x f64) !f64 {
 	i := find_interval(model.x, x) or {
 		return err
@@ -147,6 +132,7 @@ pub fn (model &LinearInterpolator) eval(x f64) !f64 {
 	return model.y[i] * (1.0 - t) + model.y[i + 1] * t
 }
 
+// derivative returns the constant slope of the segment containing x.
 pub fn (model &LinearInterpolator) derivative(x f64) !f64 {
 	return model.derivative_on(x)
 }
@@ -159,15 +145,17 @@ pub fn (model &LinearInterpolator) derivative_on(x f64) !f64 {
 	return (model.y[i + 1] - model.y[i]) / (model.x[i + 1] - model.x[i])
 }
 
+// integral returns the exact definite integral over [a, b]; bounds may be
+// reversed, in which case the negated forward integral is returned.
 pub fn (model &LinearInterpolator) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
 	left_index := find_interval(model.x, a) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	right_index := find_interval(model.x, b) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
 	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])
@@ -184,9 +172,9 @@ pub fn (model &LinearInterpolator) integral(a f64, b f64) !f64 {
 	return total
 }
 
-fn spline_interval_value(model &CubicSpline, value f64, order int) f64 {
+fn spline_interval_value(model &CubicSpline, value f64, order int) !f64 {
 	i := find_interval(model.x, value) or {
-		return math.nan()
+		return err
 	}
 	h := model.x[i + 1] - model.x[i]
 	t := (value - model.x[i]) / h
@@ -207,8 +195,88 @@ pub:
 	y        []f64
 	boundary SplineBoundary
 pub mut:
-	second     []f64
-	cumulative []f64
+	second []f64
+}
+
+fn cubic_periodic_second(h []f64, secant []f64) ![]f64 {
+	m := h.len
+	if m == 2 {
+		// Both wrap-around terms hit the same off-diagonal entry; solve the
+		// resulting 2x2 system directly.
+		width := h[0] + h[1]
+		mut a := [[f64(2.0 * width), width], [width, 2.0 * width]]
+		mut b := [f64(6.0 * (secant[0] - secant[1])), 6.0 * (secant[1] - secant[0])]
+		for row in 0 .. 2 {
+			mut scale := math.abs(a[row][0])
+			if math.abs(a[row][1]) > scale {
+				scale = math.abs(a[row][1])
+			}
+			if math.abs(b[row]) > scale {
+				scale = math.abs(b[row])
+			}
+			if scale == 0.0 {
+				return error('poly.interpolate: spline system is singular')
+			}
+			a[row][0] /= scale
+			a[row][1] /= scale
+			b[row] /= scale
+		}
+		det := a[0][0] * a[1][1] - a[0][1] * a[1][0]
+		if math.abs(det) < 1e-12 {
+			return error('poly.interpolate: spline system is singular')
+		}
+		return [
+			(b[0] * a[1][1] - a[0][1] * b[1]) / det,
+			(a[0][0] * b[1] - b[0] * a[1][0]) / det,
+		]
+	}
+	// A cyclic tridiagonal matrix is T + alpha * u u^T, where u has ones at
+	// both ends. T is tridiagonal with the wrap-around contributions removed
+	// from its end diagonals. Sherman-Morrison then solves it in O(n).
+	alpha := h[m - 1]
+	mut lower := []f64{len: m, init: 0.0}
+	mut diag := []f64{len: m, init: 0.0}
+	mut upper := []f64{len: m, init: 0.0}
+	mut rhs := []f64{len: m, init: 0.0}
+	mut u := []f64{len: m, init: 0.0}
+	u[0] = 1.0
+	u[m - 1] = 1.0
+	for i in 0 .. m {
+		previous := (i - 1 + m) % m
+		if i == 0 {
+			diag[i] = 2.0 * (h[m - 1] + h[0]) - alpha
+		} else if i == m - 1 {
+			diag[i] = 2.0 * (h[m - 2] + h[m - 1]) - alpha
+		} else {
+			diag[i] = 2.0 * (h[i - 1] + h[i])
+		}
+		if i > 0 {
+			lower[i] = h[i - 1]
+		}
+		if i < m - 1 {
+			upper[i] = h[i]
+		}
+		rhs[i] = 6.0 * (secant[i] - secant[previous])
+	}
+	y := thomas_solve(lower, diag, upper, rhs) or {
+		return err
+	}
+	z := thomas_solve(lower, diag, upper, u) or {
+		return err
+	}
+	denominator := 1.0 + alpha * (z[0] + z[m - 1])
+	if math.abs(denominator) < 1e-12 {
+		return error('poly.interpolate: spline system is singular')
+	}
+	factor := alpha * (y[0] + y[m - 1]) / denominator
+	mut result := []f64{len: m}
+	for i in 0 .. m {
+		// Sherman-Morrison subtracts the solved vector z, not the rank-one
+		// seed u: x = y - z * (alpha * u^T y) / (1 + alpha * u^T z).
+		result[i] = y[i] - z[i] * factor
+	}
+	result << result[0]
+	return result
 }
 
 fn cubic_spline_second(x []f64, y []f64, boundary SplineBoundary, left_slope f64, right_slope f64) ![]f64 {
@@ -220,50 +288,33 @@ fn cubic_spline_second(x []f64, y []f64, boundary SplineBoundary, left_slope f64
 		secant[i] = (y[i + 1] - y[i]) / h[i]
 	}
 	if boundary == .periodic && math.abs(y[0] - y[n - 1]) > 1e-10 {
-		return error('interpolate: periodic spline requires y[0] == y[last]')
-	}
-
-	count := if boundary == .periodic { n - 1 } else { n }
-	mut matrix := [][]f64{len: count, init: []f64{len: count}}
-	mut rhs := []f64{len: count}
-	for i in 0 .. count {
-		if boundary == .periodic {
-			previous := (i - 1 + count) % count
-			next := (i + 1) % count
-			h_previous := h[previous]
-			h_current := h[i]
-			matrix[i][i] = 2.0 * (h_previous + h_current)
-			matrix[i][previous] += h_previous
-			matrix[i][next] += h_current
-			rhs[i] = 6.0 * (secant[i] - secant[previous])
-		} else if i == 0 || i == n - 1 {
-			if boundary == .natural {
-				matrix[i][i] = 1.0
-			} else if i == 0 {
-				matrix[i][0] = 2.0 * h[0]
-				matrix[i][1] = h[0]
-				rhs[i] = 6.0 * (secant[0] - left_slope)
-			} else {
-				matrix[i][n - 1] = 2.0 * h[n - 2]
-				matrix[i][n - 2] = h[n - 2]
-				rhs[i] = 6.0 * (right_slope - secant[n - 2])
-			}
-		} else {
-			matrix[i][i - 1] = h[i - 1]
-			matrix[i][i] = 2.0 * (h[i - 1] + h[i])
-			matrix[i][i + 1] = h[i]
-			rhs[i] = 6.0 * (secant[i] - secant[i - 1])
-		}
-	}
-	values := solve_dense(matrix, rhs) or {
-		return err
+		return error('poly.interpolate: periodic spline requires y[0] == y[last]')
 	}
 	if boundary == .periodic {
-		mut extended := values.clone()
-		extended << values[0]
-		return extended
+		return cubic_periodic_second(h, secant)
 	}
-	return values
+	mut lower := []f64{len: n, init: 0.0}
+	mut diag := []f64{len: n, init: 0.0}
+	mut upper := []f64{len: n, init: 0.0}
+	mut rhs := []f64{len: n, init: 0.0}
+	if boundary == .natural {
+		diag[0] = 1.0
+		diag[n - 1] = 1.0
+	} else {
+		diag[0] = 2.0 * h[0]
+		upper[0] = h[0]
+		rhs[0] = 6.0 * (secant[0] - left_slope)
+		diag[n - 1] = 2.0 * h[n - 2]
+		lower[n - 1] = h[n - 2]
+		rhs[n - 1] = 6.0 * (right_slope - secant[n - 2])
+	}
+	for i in 1 .. n - 1 {
+		lower[i] = h[i - 1]
+		diag[i] = 2.0 * (h[i - 1] + h[i])
+		upper[i] = h[i]
+		rhs[i] = 6.0 * (secant[i] - secant[i - 1])
+	}
+	return thomas_solve(lower, diag, upper, rhs)
 }
 
 // CubicSpline.new fits a spline. Clamped boundaries require finite endpoint
@@ -273,26 +324,21 @@ pub fn CubicSpline.new(x []f64, y []f64, boundary SplineBoundary, left_slope f64
 		return err
 	}
 	if boundary == .periodic && x.len < 3 {
-		return error('interpolate: periodic spline requires at least three samples')
+		return error('poly.interpolate: periodic spline requires at least three samples')
 	}
 	if boundary == .clamped && (math.is_nan(left_slope) || math.is_inf(left_slope, 0)
 		|| math.is_nan(right_slope) || math.is_inf(right_slope, 0)) {
-		return error('interpolate: clamped slopes must be finite')
+		return error('poly.interpolate: clamped slopes must be finite')
 	}
 	second := cubic_spline_second(x, y, boundary, left_slope, right_slope) or {
 		return err
 	}
-	mut model := CubicSpline{
+	return CubicSpline{
 		x:        x.clone()
 		y:        y.clone()
 		boundary: boundary
+		second:   second
 	}
-	model.second = second
-	model.cumulative = []f64{len: x.len}
-	for i in 0 .. x.len - 1 {
-		model.cumulative[i + 1] = model.cumulative[i] + cubic_interval_integral(model, i, 1.0)
-	}
-	return model
 }
 
 fn cubic_interval_integral(model &CubicSpline, index int, t f64) f64 {
@@ -303,31 +349,27 @@ fn cubic_interval_integral(model &CubicSpline, index int, t f64) f64 {
 			(t * t * t * t / 4.0 - t * t / 2.0) * model.second[index + 1]))
 }
 
+// eval returns the cubic-spline value at x.
 pub fn (model &CubicSpline) eval(x f64) !f64 {
-	value := spline_interval_value(model, x, 0)
-	if math.is_nan(value) {
-		return error('interpolate: evaluation point is outside the sample range')
-	}
-	return value
+	return spline_interval_value(model, x, 0)
 }
 
+// derivative returns the cubic-spline first derivative at x.
 pub fn (model &CubicSpline) derivative(x f64) !f64 {
-	value := spline_interval_value(model, x, 1)
-	if math.is_nan(value) {
-		return error('interpolate: evaluation point is outside the sample range')
-	}
-	return value
+	return spline_interval_value(model, x, 1)
 }
 
+// integral returns the exact definite integral over [a, b]; bounds may be
+// reversed, in which case the negated forward integral is returned.
 pub fn (model &CubicSpline) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
 	left_index := find_interval(model.x, a) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	right_index := find_interval(model.x, b) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
 	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])
@@ -351,8 +393,7 @@ pub:
 	x []f64
 	y []f64
 mut:
-	slopes     []f64
-	cumulative []f64
+	slopes []f64
 }
 
 fn pchip_endpoint(h0 f64, h1 f64, d0 f64, d1 f64) f64 {
@@ -395,14 +436,7 @@ pub fn PchipInterpolator.new(x []f64, y []f64) !PchipInterpolator {
 			slopes[i] = (w1 + w2) / (w1 / secant[i - 1] + w2 / secant[i])
 		}
 	}
-	mut model := PchipInterpolator{ x: x.clone(), y: y.clone() }
-	model.slopes = slopes
-	model.cumulative = []f64{len: n}
-	for i in 0 .. n - 1 {
-		model.cumulative[i + 1] = model.cumulative[i] +
-			pchip_interval_integral(model, i, 1.0)
-	}
-	return model
+	return PchipInterpolator{ x: x.clone(), y: y.clone(), slopes: slopes }
 }
 
 fn pchip_interval_integral(model &PchipInterpolator, index int, t f64) f64 {
@@ -416,6 +450,7 @@ fn pchip_interval_integral(model &PchipInterpolator, index int, t f64) f64 {
 		h * (t4 / 4.0 - t3 / 3.0) * model.slopes[index + 1])
 }
 
+// eval returns the PCHIP value at x.
 pub fn (model &PchipInterpolator) eval(x f64) !f64 {
 	i := find_interval(model.x, x) or {
 		return err
@@ -431,6 +466,7 @@ pub fn (model &PchipInterpolator) eval(x f64) !f64 {
 	return value
 }
 
+// derivative returns the PCHIP first derivative at x.
 pub fn (model &PchipInterpolator) derivative(x f64) !f64 {
 	i := find_interval(model.x, x) or {
 		return err
@@ -445,15 +481,17 @@ pub fn (model &PchipInterpolator) derivative(x f64) !f64 {
 	return value
 }
 
+// integral returns the exact definite integral over [a, b]; bounds may be
+// reversed, in which case the negated forward integral is returned.
 pub fn (model &PchipInterpolator) integral(a f64, b f64) !f64 {
 	if b < a {
 		return -(model.integral(b, a) or { return err })
 	}
 	left_index := find_interval(model.x, a) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	right_index := find_interval(model.x, b) or {
-		return error('interpolate: integration bounds are outside the sample range')
+		return error('poly.interpolate: integration bounds are outside the sample range')
 	}
 	left_t := (a - model.x[left_index]) / (model.x[left_index + 1] - model.x[left_index])
 	right_t := (b - model.x[right_index]) / (model.x[right_index + 1] - model.x[right_index])

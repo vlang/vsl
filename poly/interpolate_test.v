@@ -1,4 +1,4 @@
-module interpolate
+module poly
 
 import math
 
@@ -195,11 +195,59 @@ fn test_pchip_preserves_tiny_affine_slopes() {
 	assert math.abs(model.eval(0.25)! / 1e-200 - 0.25) < 1e-9
 }
 
-fn test_solve_dense_still_rejects_singular_system() {
-	solve_dense([[f64(1.0), 1.0], [f64(1.0), 1.0]], [f64(1.0), 1.0]) or {
+fn test_thomas_solver_rejects_singular_system() {
+	thomas_solve(
+		[f64(0.0), 1.0],
+		[f64(1.0), 1.0],
+		[f64(1.0), 0.0],
+		[f64(1.0), 1.0],
+	) or {
 		return
 	}
 	assert false, 'expected a singular system to be rejected'
+}
+
+fn test_nan_queries_are_rejected() {
+	mut linear := LinearInterpolator.new([f64(0.0), 1.0], [f64(0.0), 1.0]) or {
+		assert false, 'linear construction failed'
+		return
+	}
+	mut spline := CubicSpline.new([f64(0.0), 1.0, 2.0], [f64(0.0), 1.0, 4.0], .natural, 0.0, 0.0) or {
+		assert false, 'spline construction failed'
+		return
+	}
+	mut pchip := PchipInterpolator.new([f64(0.0), 1.0], [f64(0.0), 1.0]) or {
+		assert false, 'pchip construction failed'
+		return
+	}
+	for curve in [Interpolator(&linear), Interpolator(&spline), Interpolator(&pchip)] {
+		if _ := curve.eval(math.nan()) {
+			assert false, 'expected a NaN evaluation point to be rejected'
+		}
+		if _ := curve.derivative(math.nan()) {
+			assert false, 'expected a NaN derivative point to be rejected'
+		}
+		if _ := curve.integral(math.nan(), 0.5) {
+			assert false, 'expected a NaN integration bound to be rejected'
+		}
+	}
+}
+
+fn test_spline_handles_large_knot_table() {
+	n := 2000
+	mut x := []f64{len: n}
+	mut y := []f64{len: n}
+	for i in 0 .. n {
+		x[i] = f64(i)
+		y[i] = f64(i) * 0.5
+	}
+	mut model := CubicSpline.new(x, y, .natural, 0.0, 0.0) or {
+		assert false, 'large spline fit failed: ${err}'
+		return
+	}
+	assert math.abs(model.eval(1000.5)! - 500.25) < 1e-10
+	assert math.abs(model.derivative(1000.5)! - 0.5) < 1e-10
+	assert math.abs(model.integral(0.0, 1999.0)! - 0.25 * 1999.0 * 1999.0) < 1e-6
 }
 
 fn assert_integral_reverses_bounds(curve Interpolator) {
@@ -216,14 +264,17 @@ fn assert_integral_reverses_bounds(curve Interpolator) {
 }
 
 fn assert_integral_rejects_out_of_range(curve Interpolator) {
+	// Do not return from the first rejection: both bounds must be checked.
+	mut lower_rejected := false
 	curve.integral(-1.0, 1.0) or {
-		return
+		lower_rejected = true
 	}
-	assert false, 'expected an out-of-range lower bound to be rejected'
+	assert lower_rejected, 'expected an out-of-range lower bound to be rejected'
+	mut upper_rejected := false
 	curve.integral(0.0, 5.0) or {
-		return
+		upper_rejected = true
 	}
-	assert false, 'expected an out-of-range upper bound to be rejected'
+	assert upper_rejected, 'expected an out-of-range upper bound to be rejected'
 }
 
 fn test_integral_contract_preserved_for_all_methods() {

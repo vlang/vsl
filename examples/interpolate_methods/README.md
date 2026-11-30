@@ -12,5 +12,5 @@ cd ~/.vmodules
 v run ./vsl/examples/interpolate_methods/main.v
 ```
 
-See the [`vsl.interpolate` API](../../interpolate/README.md) for boundary
-conditions, extrapolation policy, and numerical notes.
+See the [`vsl.poly` API](../../poly/README.md) for boundary conditions,
+extrapolation policy, and numerical notes.

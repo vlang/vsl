@@ -1,8 +1,8 @@
 module main
 
-import vsl.interpolate
+import vsl.poly
 
-fn report(name string, curve interpolate.Interpolator) {
+fn report(name string, curve poly.Interpolator) {
 	at_half := curve.eval(0.5) or {
 		eprintln('${name}: eval failed: ${err}')
 		return
@@ -22,25 +22,25 @@ fn main() {
 	x := [f64(0.0), 1.0, 2.0, 3.0]
 	y := [f64(0.0), 1.0, 4.0, 9.0]
 
-	mut linear := interpolate.LinearInterpolator.new(x, y) or {
+	mut linear := poly.LinearInterpolator.new(x, y) or {
 		eprintln('linear construction failed: ${err}')
 		return
 	}
 	report('linear', &linear)
 
-	mut natural := interpolate.CubicSpline.new(x, y, .natural, 0.0, 0.0) or {
+	mut natural := poly.CubicSpline.new(x, y, .natural, 0.0, 0.0) or {
 		eprintln('natural spline failed: ${err}')
 		return
 	}
 	report('natural spline', &natural)
 
-	mut clamped := interpolate.CubicSpline.new(x, y, .clamped, 0.0, 6.0) or {
+	mut clamped := poly.CubicSpline.new(x, y, .clamped, 0.0, 6.0) or {
 		eprintln('clamped spline failed: ${err}')
 		return
 	}
 	report('clamped spline', &clamped)
 
-	mut pchip := interpolate.PchipInterpolator.new(x, y) or {
+	mut pchip := poly.PchipInterpolator.new(x, y) or {
 		eprintln('PCHIP failed: ${err}')
 		return
 	}
