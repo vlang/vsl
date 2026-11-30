@@ -38,10 +38,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Only superseded PR runs are cancelled. Runs for pushes to main are keyed by commit so a
-  # burst of merges cannot cancel every full-codebase validation before it finishes.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   megalinter:
