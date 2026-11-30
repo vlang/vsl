@@ -15,6 +15,7 @@ on:
     paths:
       - '**.md'
       - '**.v'
+      - 'tools/audit_public_docs.py'
       - '.github/workflows/v-lint.yml'
 
   pull_request:
@@ -23,6 +24,7 @@ on:
     paths:
       - '**.md'
       - '**.v'
+      - 'tools/audit_public_docs.py'
       - '.github/workflows/v-lint.yml'
 
 permissions:
@@ -132,6 +134,12 @@ jobs:
         with:
           persist-credentials: false
           path: vsl
+      - name: Audit public documentation
+        if: ${{ success() && !cancelled() && steps.checkout_vsl.outcome == 'success' }}
+        run: python3 vsl/tools/audit_public_docs.py --root vsl --summary
+      - name: Check test runner syntax
+        if: ${{ success() && !cancelled() && steps.checkout_vsl.outcome == 'success' }}
+        run: bash -n vsl/bin/test vsl/bin/test-windows
       - name: Setup V
         id: setup_v
         if: ${{ success() && !cancelled() && steps.checkout_vsl.outcome == 'success' }}
