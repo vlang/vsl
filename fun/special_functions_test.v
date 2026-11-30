@@ -56,7 +56,12 @@ fn test_digamma_and_psi_functions() {
 	known := -0.5772156649015329
 	assert_close(digamma(1.0), known, 1e-14)
 	assert_close(psi(1.0), known, 1e-14)
-	assert_close(digamma(0.5), -1.9635100260214235, 2e-6)
+	assert_close(digamma(0.5), -1.9635100260214235, 1e-13)
+	assert_close(digamma(1.5), 0.03648997397857652, 1e-13)
+	// The recurrence psi(x + 1) - psi(x) = 1/x holds on both sides of the s >= 10 series switch.
+	for x in [0.5, 3.3, 7.3, 9.9, 10.5, 25.0] {
+		assert_close(digamma(x + 1.0) - digamma(x), 1.0 / x, 1e-13)
+	}
 }
 
 fn test_hypot_functions() {
