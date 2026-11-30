@@ -181,3 +181,23 @@ pub fn gemv_cuda(dev &cuda.CudaDevice, a_data []f64, x_data []f64, m int, n int)
 	a_col := row_to_col_major(a_data, m, n)
 	return gemv_cuda_impl(dev, a_col, x_data, m, n)
 }
+
+// gemm_device_cuda launches C = A * B with cuBLAS dgemm on device-resident, row-major
+// buffers (for example PooledBuffer.ptr values from dev.pool): A is [m x k], B is [k x n]
+// and C is [m x n]. No transfers or layout conversions happen. The launch is asynchronous
+// on dev's stream: call dev.synchronize() (or time it with cuda.StreamTimer) before reading C.
+pub fn gemm_device_cuda(dev &cuda.CudaDevice, d_a voidptr, d_b voidptr, d_c voidptr, m int, n int, k int) ! {
+	if m <= 0 || n <= 0 || k <= 0 {
+		return error('gemm_device_cuda: m, n and k must be positive')
+	}
+	alpha := f64(1.0)
+	beta := f64(0.0)
+	// Row-major C = A*B equals column-major C^T = B^T * A^T, so swap the operands.
+	status := unsafe {
+		C.cublasDgemm_v2(dev.cublas, 0, 0, n, m, k, &alpha, &f64(d_b), n, &f64(d_a), k, &beta,
+			&f64(d_c), n)
+	}
+	if status != cuda.cublas_status_success {
+		return error('gemm_device_cuda: cublasDgemm_v2 failed: ${cuda.cublas_error(status)}')
+	}
+}
