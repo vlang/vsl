@@ -52,16 +52,24 @@ export const VSL_DANGER_CONFIG = {
 	],
 };
 
-const ISSUE_REF_RE =
-	/(?:^|[\s([:])(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|references?|part\s+of|see|issue)\s*[:#]?\s*#\d+|#\d+|https:\/\/github\.com\/vlang\/(?:vsl|vtl)\/issues\/\d+)\b/i;
+const ISSUE_KEYWORDS =
+	'(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|part\\s+of)';
+const ISSUE_TARGET =
+	'(?:#\\d+|[\\w.-]+\\/[\\w.-]+#\\d+|https:\\/\\/github\\.com\\/[\\w.-]+\\/[\\w.-]+\\/issues\\/\\d+)';
+const ISSUE_REF_RE = new RegExp(
+	`(?:^|[^\\w])${ISSUE_KEYWORDS}\\s*:?\\s+${ISSUE_TARGET}(?![\\w/])`,
+	'i'
+);
 
 export function stripHtmlComments(text) {
 	return String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
 }
 
-export function hasLinkedIssue(title, strippedBody) {
-	const combined = `${String(title ?? '')}\n${String(strippedBody ?? '')}`;
-	return ISSUE_REF_RE.test(combined);
+// Only the PR body counts (with HTML comments already stripped). A bare `#123` in the
+// title or body is not enough: a closing/reference keyword must precede the issue.
+// The `title` parameter is kept for call-site compatibility and is intentionally ignored.
+export function hasLinkedIssue(_title, strippedBody) {
+	return ISSUE_REF_RE.test(String(strippedBody ?? ''));
 }
 
 export function detectNewTopLevelDirs(createdFiles, knownTopLevelDirs) {
@@ -119,7 +127,7 @@ export function evaluatePr({ pr, git, config = VSL_DANGER_CONFIG }, { fail, warn
 	// Rule 1: Linked GitHub issue required
 	if (!hasLinkedIssue(title, strippedBody)) {
 		fail(
-			`This PR does not reference a GitHub issue in its title or description. Every new contribution in \`${repoName}\` must be discussed in an issue before opening a PR (for example, \`Closes #123\` or \`Refs #123\`). Please review [\`CONTRIBUTING.md\`](CONTRIBUTING.md), check [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #8](https://github.com/orgs/vlang/projects/8), or open an issue first, then update this PR description.`
+			`This PR does not link an issue with a closing or reference keyword in its description. Every contribution in \`${repoName}\` must be discussed in an issue first. Add a line like \`Closes #123\` (or \`Fixes\`, \`Resolves\`, \`Refs\`, \`Part of\` followed by \`#123\`, \`owner/repo#123\`, or a full \`https://github.com/<owner>/<repo>/issues/123\` URL) to the PR body. A bare \`#123\`, a PR number in the title, or text inside an HTML comment does not count. See [\`CONTRIBUTING.md\`](CONTRIBUTING.md) (Step 0 - Issue First), [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #8](https://github.com/orgs/vlang/projects/8), or open an issue first, then update this PR description.`
 		);
 	}
 

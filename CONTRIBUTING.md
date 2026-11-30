@@ -14,9 +14,11 @@ BEFORE you open a PR.**
 2. If no issue exists, open one using
    [`feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml) (or `bug-report.yml` /
    `documentation.yml`) so maintainers can align on scope, API shape, and module placement.
-3. **Danger.js enforcement:** every PR must reference an issue in its title or description
-   (`Closes #123`, `Fixes #123`, `Resolves #123`, `Refs #123`, or an issue URL). PRs without a
-   linked issue fail the Danger check.
+3. **Danger.js enforcement:** the PR description must contain a closing or reference keyword
+   followed by an issue, for example `Closes #123`, `Fixes #123`, `Resolves #123`, `Refs #123`,
+   `Part of #123`, `owner/repo#123`, or a full issue URL. A bare `#123` (or a PR number in the
+   title) does not count, and neither does text inside HTML comments. PRs without a linked issue
+   fail the Danger check.
 
 ---
 

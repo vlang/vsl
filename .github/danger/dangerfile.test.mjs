@@ -74,19 +74,36 @@ Added a helper function and verified tests locally.`;
 	assert.equal(resCommented.fails.length, 1);
 });
 
-test('passes issue gate for Closes, Refs, title refs, and GitHub issue URLs', () => {
+test('passes issue gate for keyword + reference forms', () => {
+	for (const body of [
+		'Closes #123\n\nImplemented helper and ran local tests.',
+		'refs #456\n\nImplemented helper and ran local tests.',
+		'Part of #12\n\nImplemented helper and ran local tests.',
+		'Fixed: #9 and verified locally with the targeted tests.',
+		'Resolves vlang/vsl#77 after discussion, tests pass locally.',
+		'Closes https://github.com/vlang/vsl/issues/732 with local tests.',
+		'Fixes other-org/other-repo#5 as discussed; verified locally.',
+	]) {
+		const res = runEval({ title: 'nn: add helper', body });
+		assert.equal(res.fails.length, 0, `unexpected fail for ${body}`);
+	}
+});
+
+test('fails for bare issue numbers, title-only PR numbers and commented keywords', () => {
 	for (const [title, body] of [
-		['nn: add helper', 'Closes #123\n\nImplemented helper and ran local tests.'],
-		['nn: add helper', 'Refs #456\n\nImplemented helper and ran local tests.'],
+		['nn: add helper', 'See #123 for context. Implemented helper and ran tests.'],
+		['nn: add helper', 'Implemented helper (#123) and ran local tests cleanly.'],
 		['nn: add helper (#789)', 'Implemented helper and ran local tests cleanly.'],
-		['nn: add helper [#789]', 'Implemented helper and ran local tests cleanly.'],
-		[
-			'nn: add helper',
-			'See https://github.com/vlang/vsl/issues/732 for design context and notes.',
-		],
+		['Closes #789', 'Implemented helper and ran local tests cleanly.'],
+		['nn: add helper', 'Bare URL https://github.com/vlang/vsl/issues/732 only.'],
+		['nn: add helper', '<!-- Closes #999 -->\nImplemented helper and ran tests.'],
+		['nn: add helper', 'Closes #\n\nImplemented helper and ran local tests.'],
+		['nn: add helper', 'Disclosed #123 is unrelated; implemented helper and tests.'],
 	]) {
 		const res = runEval({ title, body });
-		assert.equal(res.fails.length, 0, `unexpected fail for ${title} / ${body}`);
+		assert.equal(res.fails.length, 1, `expected fail for ${title} / ${body}`);
+		assert.match(res.fails[0], /Closes #123/);
+		assert.match(res.fails[0], /CONTRIBUTING\.md/);
 	}
 });
 

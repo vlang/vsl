@@ -1,5 +1,9 @@
 ## Linked Issue
-<!-- Required by Danger.js: link the discussed issue (Closes #123 or Refs #123). -->
+<!--
+Required by Danger.js: a closing/reference keyword followed by the issue, on its own line.
+Accepted: Closes|Fixes|Resolves|Refs|Part of + #123, owner/repo#123, or a full issue URL.
+A bare #123 or a PR number in the title does not count. Text in HTML comments is ignored.
+-->
 Closes #
 
 ## Summary
