@@ -398,8 +398,13 @@ prediction := model.predict(scaled_new[0])
 Fitted `StandardScaler` and `MinMaxScaler` instances can be saved with
 `save_json(path)` and reloaded with `load_scaler_artifact(path)`. An artifact
 carries a schema name, version, scaler kind, feature count, and the fitted
-statistics. Loading rejects unknown schemas or versions, unknown scaler kinds,
-malformed state, zero scales/ranges, and files over 16 MiB.
+statistics. Loading uses strict JSON with exact field/type validation: missing,
+extra, or wrongly typed fields are rejected, and explicit numeric zeros are
+preserved. It rejects unknown schemas or versions, unknown scaler kinds,
+malformed state, non-positive scales/ranges, inverted min-max output ranges,
+non-regular files, and payloads over 16 MiB. Saving writes to a private sibling
+temporary directory, verifies the bytes by reading them back, and atomically
+replaces the destination (including Windows `MoveFileExW`).
 
 ```v
 import vsl.preprocessing

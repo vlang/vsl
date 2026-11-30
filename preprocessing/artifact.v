@@ -3,12 +3,18 @@ module preprocessing
 import json2
 import math
 import os
+import rand
+import strings
 import vsl.errors
 
 const scaler_artifact_schema = 'vsl.preprocessing.scaler'
 const scaler_artifact_version = 1
 const scaler_artifact_max_size = 16 * 1024 * 1024
+const scaler_artifact_read_buffer_size = 16 * 1024
+const scaler_artifact_fields = ['schema', 'version', 'kind', 'n_features', 'mean_', 'std_', 'min_',
+	'max_', 'data_range_', 'feature_min', 'feature_max']
 
+// ScalerKind identifies the estimator that produced a scaler artifact.
 pub enum ScalerKind {
 	standard
 	minmax
@@ -72,8 +78,8 @@ fn validate_scaler_artifact(raw ScalerJSONArtifact) !ScalerArtifact {
 			return errors.error('standard scaler artifact must be finite', .einval)
 		}
 		for value in raw.std_ {
-			if value == 0.0 {
-				return errors.error('standard scaler artifact has a zero scale', .einval)
+			if value <= 0.0 {
+				return errors.error('standard scaler artifact has a non-positive scale', .einval)
 			}
 		}
 		return ScalerArtifact{
@@ -95,15 +101,18 @@ fn validate_scaler_artifact(raw ScalerJSONArtifact) !ScalerArtifact {
 		}
 		if !artifact_finite(raw.min_) || !artifact_finite(raw.max_)
 			|| !artifact_finite(raw.data_range_) {
-			return errors.error('min-max scaler artifact must be finite', .einval)
+			return errors.error('min-max artifact must be finite', .einval)
 		}
 		if math.is_nan(raw.feature_min) || math.is_inf(raw.feature_min, 0)
 			|| math.is_nan(raw.feature_max) || math.is_inf(raw.feature_max, 0) {
 			return errors.error('min-max artifact range must be finite', .einval)
 		}
+		if raw.feature_max <= raw.feature_min {
+			return errors.error('min-max artifact feature_max must exceed feature_min', .einval)
+		}
 		for value in raw.data_range_ {
-			if value == 0.0 {
-				return errors.error('min-max scaler artifact has a zero range', .einval)
+			if value <= 0.0 {
+				return errors.error('min-max artifact has a non-positive range', .einval)
 			}
 		}
 		return ScalerArtifact{
@@ -128,8 +137,121 @@ fn write_scaler_artifact(path string, raw ScalerJSONArtifact) ! {
 	_ = validate_scaler_artifact(raw) or {
 		return err
 	}
-	os.write_file(path, json2.encode(raw, prettify: true)) or {
-		return errors.error('could not write scaler artifact: ${err}', .efailed)
+	// Encode all fields explicitly: json2's `omitempty` would drop the empty
+	// state arrays, but strict loading requires the full field set.
+	text := json2.encode({
+		'schema':      json2.Any(raw.schema)
+		'version':     json2.Any(raw.version)
+		'kind':        json2.Any(raw.kind)
+		'n_features':  json2.Any(raw.n_features)
+		'mean_':       json2.Any(raw.mean_)
+		'std_':        json2.Any(raw.std_)
+		'min_':        json2.Any(raw.min_)
+		'max_':        json2.Any(raw.max_)
+		'data_range_': json2.Any(raw.data_range_)
+		'feature_min': json2.Any(raw.feature_min)
+		'feature_max': json2.Any(raw.feature_max)
+	}, prettify: true)
+	validate_scaler_artifact_size(u64(text.len))!
+	validate_scaler_destination(path)!
+	temp_dir := os.join_path(os.dir(path), '.vsl-scaler-${rand.ulid()}')
+	os.mkdir(temp_dir) or {
+		return errors.error('cannot create temporary scaler artifact: ${err.msg()}', .efailed)
+	}
+	defer {
+		os.rmdir_all(temp_dir) or {
+			eprintln('cannot remove temporary scaler artifact directory `${temp_dir}`: ${err.msg()}')
+		}
+	}
+	temp_path := os.join_path(temp_dir, 'artifact.json')
+	mut temp_file := os.create(temp_path) or {
+		return errors.error('cannot create temporary scaler artifact: ${err.msg()}', .efailed)
+	}
+	defer {
+		temp_file.close()
+	}
+	bytes_written := temp_file.write_string(text) or {
+		return errors.error('cannot write temporary scaler artifact: ${err.msg()}', .efailed)
+	}
+	if bytes_written != text.len {
+		return errors.error('cannot write complete temporary scaler artifact', .efailed)
+	}
+	temp_file.flush()
+	temp_file.close()
+	written_text := os.read_file(temp_path) or {
+		return errors.error('cannot verify temporary scaler artifact: ${err.msg()}', .efailed)
+	}
+	if written_text != text {
+		return errors.error('temporary scaler artifact failed verification', .efailed)
+	}
+	replace_scaler_artifact(temp_path, path)!
+}
+
+fn validate_scaler_destination(path string) ! {
+	if !os.exists(path) {
+		return
+	}
+	file_stat := os.stat(path) or {
+		return errors.error('cannot inspect scaler artifact destination: ${err.msg()}', .efailed)
+	}
+	if file_stat.get_filetype() != .regular {
+		return errors.error('scaler artifact destination must be a regular file', .einval)
+	}
+}
+
+fn replace_scaler_artifact(source string, destination string) ! {
+	$if windows {
+		replace_scaler_artifact_windows(source, destination)!
+	} $else {
+		os.rename_dir(source, destination) or {
+			return errors.error('cannot replace scaler artifact: ${err.msg()}', .efailed)
+		}
+	}
+}
+
+fn read_scaler_artifact(path string) !string {
+	file_stat := os.stat(path) or {
+		return errors.error('cannot inspect scaler artifact: ${err.msg()}', .efailed)
+	}
+	if file_stat.get_filetype() != .regular {
+		return errors.error('scaler artifact must be a regular file', .einval)
+	}
+	validate_scaler_artifact_size(file_stat.size)!
+	initial_capacity := if file_stat.size < u64(scaler_artifact_read_buffer_size) {
+		int(file_stat.size)
+	} else {
+		scaler_artifact_read_buffer_size
+	}
+	mut file := os.open_file(path, 'rb') or {
+		return errors.error('cannot read scaler artifact: ${err.msg()}', .efailed)
+	}
+	defer {
+		file.close()
+	}
+	mut text := strings.new_builder(initial_capacity)
+	mut total_size := u64(0)
+	mut buffer := []u8{len: scaler_artifact_read_buffer_size}
+	for {
+		bytes_read := file.read(mut buffer) or {
+			if err is os.Eof {
+				break
+			}
+			return errors.error('cannot read scaler artifact: ${err.msg()}', .efailed)
+		}
+		if bytes_read == 0 {
+			break
+		}
+		total_size += u64(bytes_read)
+		validate_scaler_artifact_size(total_size)!
+		text.write(buffer[..bytes_read])!
+	}
+	return text.str()
+}
+
+fn validate_scaler_artifact_size(size u64) ! {
+	if size > u64(scaler_artifact_max_size) {
+		return errors.error('scaler artifact exceeds the ${scaler_artifact_max_size}-byte maximum',
+			.einval)
 	}
 }
 
@@ -177,35 +299,111 @@ pub fn (scaler &MinMaxScaler) save_json(path string) ! {
 	}
 }
 
-// from_json parses and validates a scaler artifact.
+// from_json parses and validates a scaler artifact. JSON is treated as data
+// only; extra, missing and wrongly typed fields are rejected.
 pub fn ScalerArtifact.from_json(text string) !ScalerArtifact {
 	if text.len == 0 {
 		return errors.error('scaler artifact text must not be empty', .einval)
 	}
-	decoded := json2.decode[ScalerJSONArtifact](text) or {
-		return errors.error('could not parse scaler artifact: ${err}', .einval)
+	validate_scaler_artifact_size(u64(text.len))!
+	fields := json2.decode[map[string]json2.Any](text, json2.DecoderOptions{
+		strict: true
+	}) or {
+		return errors.error('invalid scaler artifact JSON: ${err.msg()}', .einval)
 	}
-	return validate_scaler_artifact(decoded)
+	if fields.len != scaler_artifact_fields.len {
+		return errors.error('scaler artifact has an invalid field set', .einval)
+	}
+	for field in scaler_artifact_fields {
+		if field !in fields {
+			return errors.error('scaler artifact is missing `${field}`', .einval)
+		}
+	}
+	for field in fields.keys() {
+		if field !in scaler_artifact_fields {
+			return errors.error('scaler artifact contains unsupported field `${field}`', .einval)
+		}
+	}
+
+	raw := ScalerJSONArtifact{
+		schema:      scaler_json_string(fields, 'schema')!
+		version:     int(scaler_json_int(fields, 'version')!)
+		kind:        scaler_json_string(fields, 'kind')!
+		n_features:  int(scaler_json_int(fields, 'n_features')!)
+		mean_:       scaler_json_array(fields, 'mean_')!
+		std_:        scaler_json_array(fields, 'std_')!
+		min_:        scaler_json_array(fields, 'min_')!
+		max_:        scaler_json_array(fields, 'max_')!
+		data_range_: scaler_json_array(fields, 'data_range_')!
+		feature_min: scaler_json_number(fields, 'feature_min')!
+		feature_max: scaler_json_number(fields, 'feature_max')!
+	}
+	return validate_scaler_artifact(raw)
 }
 
-// load_scaler_artifact reads a scaler artifact from disk.
+fn scaler_json_string(fields map[string]json2.Any, name string) !string {
+	value := fields[name] or {
+		return errors.error('scaler artifact is missing `${name}`', .einval)
+	}
+	if value !is string {
+		return errors.error('scaler artifact `${name}` must be a string', .einval)
+	}
+	return value as string
+}
+
+fn scaler_json_number(fields map[string]json2.Any, name string) !f64 {
+	value := fields[name] or {
+		return errors.error('scaler artifact is missing `${name}`', .einval)
+	}
+	return scaler_json_number_value(value, name)
+}
+
+fn scaler_json_number_value(value json2.Any, name string) !f64 {
+	if value !is f64 {
+		return errors.error('scaler artifact `${name}` must be a number', .einval)
+	}
+	number := value as f64
+	if math.is_nan(number) || math.is_inf(number, 0) {
+		return errors.error('scaler artifact `${name}` must be finite', .einval)
+	}
+	return number
+}
+
+fn scaler_json_int(fields map[string]json2.Any, name string) !f64 {
+	number := scaler_json_number(fields, name)!
+	if math.floor(number) != number {
+		return errors.error('scaler artifact `${name}` must be an integer', .einval)
+	}
+	return number
+}
+
+fn scaler_json_array(fields map[string]json2.Any, name string) ![]f64 {
+	value := fields[name] or {
+		return errors.error('scaler artifact is missing `${name}`', .einval)
+	}
+	if value !is []json2.Any {
+		return errors.error('scaler artifact `${name}` must be an array', .einval)
+	}
+	items := value as []json2.Any
+	mut values := []f64{cap: items.len}
+	for index, item in items {
+		values << scaler_json_number_value(item, '${name}[${index}]')!
+	}
+	return values
+}
+
+// load_scaler_artifact reads a validated scaler artifact from a regular file.
 pub fn load_scaler_artifact(path string) !ScalerArtifact {
-	stat := os.stat(path) or {
-		return errors.error('could not stat scaler artifact: ${err}', .efailed)
-	}
-	if stat.size > scaler_artifact_max_size {
-		return errors.error('scaler artifact exceeds the size limit', .erange)
-	}
-	text := os.read_file(path) or {
-		return errors.error('could not read scaler artifact: ${err}', .efailed)
-	}
+	text := read_scaler_artifact(path)!
 	return ScalerArtifact.from_json(text)
 }
 
+// n_features returns the feature count expected by the loaded scaler.
 pub fn (artifact &ScalerArtifact) n_features() int {
 	return artifact.n_features
 }
 
+// kind returns the estimator kind that produced the artifact.
 pub fn (artifact &ScalerArtifact) kind() ScalerKind {
 	return artifact.kind
 }
