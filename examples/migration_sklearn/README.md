@@ -1,8 +1,9 @@
 # scikit-learn migration example
 
 A complete VSL workflow matching the common scikit-learn path: fit a scaler on
-training rows, fit a regression estimator, evaluate it, save and reload both
-artifacts, and verify that reloaded predictions match.
+training rows, fit a `LogReg` classifier, evaluate it, save and reload its JSON
+artifact with `ml.load_logreg_artifact`, and verify that reloaded predictions
+match.
 
 Run it from the V modules directory:
 

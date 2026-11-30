@@ -37,4 +37,5 @@ fn main() {
 		return
 	}
 	println('sqrt(2) approximation=${root.x:.12f}, iterations=${root.n_iter}, status=${root.status}')
+	println('J0(1)=${fun.bessel_j0(1.0):.12f}, erf(1)=${fun.erf(1.0):.12f}, gamma(5)=${fun.gamma(5.0):.12f}')
 }
