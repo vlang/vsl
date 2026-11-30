@@ -98,8 +98,8 @@ pub const cudnn_softmax_mode_instance = 0 // apply softmax per image (NCHW)
 pub const cudnn_softmax_mode_channel = 1 // apply softmax per spatial location (CHANNELS)
 
 // CudnnTensorFormat values.
-pub const cudnn_tensor_nhwc = 0 // NCHW format (row-major in VSL)
-pub const cudnn_tensor_nchw = 1 // NCHW format
+pub const cudnn_tensor_nchw = 0 // CUDNN_TENSOR_NCHW (row-major in VSL)
+pub const cudnn_tensor_nhwc = 1 // CUDNN_TENSOR_NHWC
 
 // CudnnDataType values.
 pub const cudnn_data_type_double = 1 // f64
