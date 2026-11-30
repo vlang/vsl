@@ -12,19 +12,24 @@ pub:
 	warmup_runs int = 3
 }
 
+// BenchmarkTimer accumulates elapsed monotonic time across timed iterations.
 pub struct BenchmarkTimer {
 mut:
 	elapsed_ns u64
 }
 
+// start returns the current monotonic timestamp in nanoseconds.
 pub fn (timer BenchmarkTimer) start() u64 {
 	return time.sys_mono_now()
 }
 
+// record adds the time elapsed since started_at to the accumulated total.
 pub fn (mut timer BenchmarkTimer) record(started_at u64) {
 	timer.elapsed_ns += time.sys_mono_now() - started_at
 }
 
+// mean_ns returns the mean elapsed nanoseconds per iteration. It panics when
+// iterations is not positive.
 pub fn (timer BenchmarkTimer) mean_ns(iterations int) f64 {
 	if iterations <= 0 {
 		panic('benchmark iterations must be positive')

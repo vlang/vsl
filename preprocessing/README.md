@@ -393,6 +393,40 @@ scaled_new := scaler.transform(new_data)!
 prediction := model.predict(scaled_new[0])
 ```
 
+## Sequential feature selection
+
+`SequentialForwardSelector` and `RFE` add features greedily or remove the least
+useful ones until `k` remain. Both take a `SubsetScoreFn` supplied by the caller:
+
+```v ignore
+pub type SubsetScoreFn = fn (data [][]f64, target []f64, features []int) !f64
+```
+
+Because the scorer receives the exact training matrix and feature indices, the
+caller can implement cross-validation inside it and keep validation rows out of
+fitting. Ties are broken by the lowest feature index, so repeated fits are
+identical. Both selectors expose `fit`, `transform`, `fit_transform`,
+`get_support`, and `get_feature_names_out`, and reject non-finite data, invalid
+`k`/`step`, and non-finite scorer results.
+
+```v
+import vsl.preprocessing
+
+fn score(data [][]f64, target []f64, features []int) !f64 {
+	// For example: cross-validated score of a model using only `features`.
+	return 0.0
+}
+
+data := [[f64(1.0), 2.0], [2.0, 3.0], [3.0, 1.0], [4.0, 4.0]]
+target := [f64(0.0), 1.0, 0.0, 1.0]
+mut selector := preprocessing.SequentialForwardSelector.new(2, score)
+selected := selector.fit_transform(data, target)!
+println(selector.get_support()!)
+```
+
+`RFE.new(k, step, score_fn)` removes up to one weakest feature per round (adjust
+`step` for batch removal) and records the score after each round in `scores_`.
+
 ## Scaler artifacts
 
 Fitted `StandardScaler` and `MinMaxScaler` instances can be saved with
