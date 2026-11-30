@@ -287,6 +287,20 @@ fn test_kaiser_large_beta_keeps_finite_center() {
 	}
 }
 
+fn test_kaiser_max_beta_keeps_finite_center() {
+	values := kaiser_window(3, 1e308) or {
+		assert false, 'unexpected error: ${err}'
+		return
+	}
+	assert values.len == 3
+	assert_close(values[1], 1.0, 1e-12)
+	assert_close(values[0], 0.0, 1e-12)
+	assert_close(values[2], 0.0, 1e-12)
+	for value in values {
+		assert !math.is_nan(value) && !math.is_inf(value, 0)
+	}
+}
+
 fn test_kaiser_large_beta_converges() {
 	values := kaiser_window(101, 1000.0) or {
 		assert false, 'unexpected error: ${err}'

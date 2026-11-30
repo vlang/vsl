@@ -19,6 +19,7 @@ fn filter_coefficients(values []f64, name string) ![]f64 {
 // FilterState holds the delay-line state of a transposed direct-form-II
 // digital filter. Coefficients follow the SciPy convention
 // a[0]*y[n] + ... + a[q]*y[n-q] = b[0]*x[n] + ... + b[p]*x[n-p].
+@[noinit]
 pub struct FilterState {
 pub:
 	b []f64

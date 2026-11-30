@@ -52,6 +52,7 @@ level. `haar_inverse(approximation, detail)` reconstructs `2 * len(approximation
 samples. Odd input lengths are extended by repeating the last sample, which is
 documented because the inverse cannot recover the original parity. Both
 entrypoints reject non-finite inputs. Parseval's identity holds across the
-transform.
+transform; for odd-length inputs it applies to the extended input described
+above, not to the original input.
 
 See the [spectral analysis and filtering example](../examples/signal_filtering/README.md).

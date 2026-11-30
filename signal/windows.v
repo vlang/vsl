@@ -94,7 +94,7 @@ fn log_bessel_i0(x f64) f64 {
 	poly := 1.0 + t * (1.0 / 8.0 + t * (9.0 / 128.0 + t * (225.0 / 3072.0 +
 		t * (11025.0 / 98304.0 + t * (893025.0 / 3932160.0 +
 			t * (108056025.0 / 188743680.0))))))
-	return x - 0.5 * math.log(2.0 * math.pi * x) + math.log(poly)
+	return x - 0.5 * (math.log(2.0 * math.pi) + math.log(x)) + math.log(poly)
 }
 
 // kaiser_window returns the Kaiser window for shape parameter beta. The
