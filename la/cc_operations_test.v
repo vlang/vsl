@@ -71,21 +71,65 @@ fn test_csc_handles_empty_rows_and_columns() {
 	assert result == [f64(14.0), 0.0, -6.0]
 }
 
-fn test_csc_rejects_invalid_inputs() {
+fn test_csc_rejects_wrong_length_vector() {
 	matrix := csc_reference_matrix()!
 	matrix.matvec([f64(1.0), 2.0]) or {
 		return
 	}
 	assert false, 'expected a wrong-length vector to be rejected'
+}
+
+fn test_csc_rejects_non_finite_vector() {
+	matrix := csc_reference_matrix()!
 	matrix.rmatvec([f64(1.0), math.nan(), 3.0]) or {
 		return
 	}
 	assert false, 'expected a non-finite vector to be rejected'
-	mut bad_entries := Triplet.new[f64](2, 2, 1)
-	bad_entries.put(5, 0, 1.0)!
-	bad_matrix := bad_entries.to_cc()
-	bad_matrix.matvec([f64(1.0), 2.0]) or {
+}
+
+fn test_csc_rejects_out_of_range_row_index() {
+	// Triplet.put validates its own indices, so a malformed CCMatrix has to be
+	// built directly to exercise validate_cc_storage.
+	matrix := &CCMatrix[f64]{
+		m:   2
+		n:   2
+		nnz: 1
+		p:   [0, 1, 1]
+		i:   [5]
+		x:   [f64(1.0)]
+	}
+	matrix.matvec([f64(1.0), 2.0]) or {
 		return
 	}
 	assert false, 'expected an out-of-range row index to be rejected'
+}
+
+fn test_csc_rejects_non_monotonic_column_pointers() {
+	matrix := &CCMatrix[f64]{
+		m:   2
+		n:   2
+		nnz: 2
+		p:   [0, 2, 1]
+		i:   [0, 1]
+		x:   [f64(1.0), 2.0]
+	}
+	matrix.rmatvec([f64(1.0), 2.0]) or {
+		return
+	}
+	assert false, 'expected non-monotonic column pointers to be rejected'
+}
+
+fn test_csc_rejects_non_finite_values() {
+	matrix := &CCMatrix[f64]{
+		m:   2
+		n:   2
+		nnz: 1
+		p:   [0, 1, 1]
+		i:   [0]
+		x:   [math.nan()]
+	}
+	matrix.matvec([f64(1.0), 2.0]) or {
+		return
+	}
+	assert false, 'expected a non-finite matrix value to be rejected'
 }
