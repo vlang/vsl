@@ -2,6 +2,7 @@ module la
 
 import vsl.errors
 import vsl.lapack
+import vsl.lapack.lapack64
 import math
 
 // det computes the determinant of matrix using the LU factorization
@@ -90,8 +91,14 @@ pub fn matrix_svd(mut s []f64, mut u Matrix[f64], mut vt Matrix[f64], mut a Matr
 	if copy_a {
 		acpy = a.clone()
 	}
-	lapack.dgesvd(.svd_all, .svd_all, a.m, a.n, mut acpy.data, a.n, s, mut u.data, a.m, mut vt.data,
-		a.n, superb)
+	info := lapack.dgesvd(.svd_all, .svd_all, a.m, a.n, mut acpy.data, a.n, s, mut u.data,
+		a.m, mut vt.data, a.n, superb)
+	if info == lapack64.info_not_implemented {
+		errors.vsl_panic(lapack64.not_implemented_message('dgesvd'), .efailed)
+	}
+	if info != 0 {
+		errors.vsl_panic('la.matrix_svd: dgesvd failed with info=${info}', .efailed)
+	}
 }
 
 // matrix_inv computes the inverse of a general matrix (square or not). It also computes the
@@ -120,6 +127,20 @@ pub fn matrix_inv(mut ai Matrix[f64], mut a Matrix[f64], calc_det bool) f64 {
 			}
 		}
 		lapack.dgetri(a.n, mut ai.data, a.m, mut ipiv)
+		return det
+	}
+	$if !vsl_lapack_lapacke ? {
+		// The pure-V LAPACK backend has no SVD; use the one-sided Jacobi SVD.
+		mut identity := Matrix.new[f64](a.m, a.m)
+		for i in 0 .. a.m {
+			identity.set(i, i, 1.0)
+		}
+		x, _, _, _ := lstsq_jacobi(a, identity, -1)
+		for i in 0 .. a.n {
+			for j in 0 .. a.m {
+				ai.set(i, j, x[i][j])
+			}
+		}
 		return det
 	}
 	// singular value decomposition

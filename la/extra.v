@@ -264,10 +264,15 @@ pub fn rank(a &Matrix[f64], tol f64) int {
 	n := a.n
 	min_mn := int_min(m, n)
 	mut s := []f64{len: min_mn}
-	mut u := Matrix.new[f64](m, m)
-	mut vt := Matrix.new[f64](n, n)
-	mut acpy := a.clone()
-	matrix_svd(mut s, mut u, mut vt, mut acpy, false)
+	$if vsl_lapack_lapacke ? {
+		mut u := Matrix.new[f64](m, m)
+		mut vt := Matrix.new[f64](n, n)
+		mut acpy := a.clone()
+		matrix_svd(mut s, mut u, mut vt, mut acpy, false)
+	} $else {
+		// The pure-V LAPACK backend has no SVD; use the one-sided Jacobi SVD.
+		_, _, _, s = lstsq_jacobi(a, Matrix.new[f64](m, 1), -1)
+	}
 	mut r := 0
 	for i := 0; i < min_mn; i++ {
 		if s[i] > tol {

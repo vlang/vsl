@@ -3,7 +3,7 @@ module lapack64
 import math
 
 // dgeev: minimal real 2x2 eigen solver (row-major input/output for this pure-V path).
-// For n>2, returns info=1 (not implemented).
+// For n>2, returns info_not_implemented.
 pub fn dgeev(jobvl LeftEigenVectorsJob, jobvr RightEigenVectorsJob, n int, mut a []f64, lda int, mut wr []f64, mut wi []f64, mut vl []f64, ldvl int, mut vr []f64, ldvr int) int {
 	if n == 0 {
 		return 0
@@ -26,7 +26,7 @@ pub fn dgeev(jobvl LeftEigenVectorsJob, jobvr RightEigenVectorsJob, n int, mut a
 		return info
 	}
 	if n > 2 {
-		return 1 // not implemented for larger sizes
+		return info_not_implemented // not implemented for larger sizes
 	}
 
 	// Row-major indexing: a[i*lda + j]

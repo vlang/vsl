@@ -333,3 +333,16 @@ pub const bad_inc_x = 'lapack: incx <= 0'
 pub const bad_inc_y = 'lapack: incy <= 0'
 // zero_inc_v is a public constant used by this module.
 pub const zero_inc_v = 'lapack: incv == 0'
+
+// info_not_implemented is the `info` value returned by pure-V routines that
+// validate their arguments but have no pure-V implementation yet. It is
+// non-zero so every caller that checks `info != 0` fails instead of reading
+// uncomputed output. Build with `-d vsl_lapack_lapacke` for the LAPACKE
+// implementation of these routines.
+pub const info_not_implemented = 1 << 30
+
+// not_implemented_message returns the error text for a routine that is not
+// implemented in the pure-V backend.
+pub fn not_implemented_message(routine string) string {
+	return 'lapack: ${routine} is not implemented in the pure-V backend; build with -d vsl_lapack_lapacke'
+}

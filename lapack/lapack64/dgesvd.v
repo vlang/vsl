@@ -3,6 +3,10 @@ module lapack64
 import math
 
 // dgesvd computes the singular value decomposition (SingularValueDecomposition) of a real matrix A.
+//
+// NOT IMPLEMENTED in the pure-V backend: after argument validation it returns
+// `info_not_implemented` and leaves s, u and vt untouched. Build with
+// `-d vsl_lapack_lapacke` to use LAPACKE.
 pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int, superb []f64) int {
 	if m == 0 || n == 0 {
 		return 0
@@ -35,7 +39,8 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 		return 0
 	}
 
-	// Placeholder for the actual LAPACK function calls
-	// Example: info = dgesvd(jobu, jobvt, m, n, a, lda, s, u, ldu, vt, ldvt, work, lwork)
-	return info
+	// There is no pure-V bidiagonalization/QR iteration yet (dgebrd, dorgbr
+	// and dbdsqr are missing). Report failure instead of success so callers
+	// never consume the uncomputed s, u and vt.
+	return info_not_implemented
 }

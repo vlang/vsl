@@ -302,6 +302,9 @@ pub fn geev(a [][]f64, jobvl LeftEigenVectorsJob, jobvr RightEigenVectorsJob) !(
 	// Call low-level dgeev function
 	info := dgeev(jobvl, jobvr, n, mut a_flat, n, mut wr, mut wi, mut vl, n, mut vr, n)
 	if info != 0 {
+		if info == lapack64.info_not_implemented {
+			return error(lapack64.not_implemented_message('geev'))
+		}
 		return error('geev failed with info=${info}')
 	}
 
@@ -517,6 +520,9 @@ pub fn gesvd(a [][]f64, jobu SVDJob, jobvt SVDJob) !([]f64, [][]f64, [][]f64) {
 
 	info := dgesvd(jobu, jobvt, m, n, mut a_flat, n, s, mut u, ldu, mut vt, ldvt, superb)
 	if info != 0 {
+		if info == lapack64.info_not_implemented {
+			return error(lapack64.not_implemented_message('gesvd'))
+		}
 		return error('gesvd failed with info=${info}')
 	}
 

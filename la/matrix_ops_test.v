@@ -105,3 +105,29 @@ fn test_matrix_inv_small() {
 	assert tolerance_equal(inv4.data, ex4.data)
 	assert math.abs(det4 - 14.0) <= matrix_tests_tol
 }
+
+// The pure-V LAPACK backend has no dgesvd, so rank and the pseudo-inverse of a
+// non-square matrix must not depend on it.
+fn test_rank_uses_an_implemented_svd_in_pure_v_build() {
+	$if !vsl_lapack_lapacke ? {
+		a := Matrix.raw(3, 3, [1.0, 0, 0, 0, 1.0, 0, 0, 0, 0])
+		assert rank(a, 1e-10) == 2
+		b := Matrix.raw(3, 2, [1.0, 2.0, 2.0, 4.0, 3.0, 6.0])
+		assert rank(b, 1e-10) == 1
+	}
+}
+
+fn test_matrix_inv_pseudo_inverse_is_computed_in_pure_v_build() {
+	$if !vsl_lapack_lapacke ? {
+		mut a := Matrix.raw(3, 2, [1.0, 0, 0, 1.0, 0, 0])
+		mut ai := Matrix.new[f64](2, 3)
+		matrix_inv(mut ai, mut a, false)
+		// pinv([[1,0],[0,1],[0,0]]) = [[1,0,0],[0,1,0]]
+		expected := [1.0, 0, 0, 0, 1.0, 0]
+		for i in 0 .. 2 {
+			for j in 0 .. 3 {
+				assert math.abs(ai.get(i, j) - expected[i * 3 + j]) < 1e-12
+			}
+		}
+	}
+}

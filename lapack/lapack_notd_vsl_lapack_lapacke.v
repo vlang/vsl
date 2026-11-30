@@ -384,15 +384,19 @@ pub fn dgeev_standardized(jobvl LeftEigenVectorsJob, jobvr RightEigenVectorsJob,
 	return if info == 0 { 0 } else { info }
 }
 
-// dgeqrf_standardized - Standardized dgeqrf wrapper (placeholder until implemented)
+// dgeqrf_standardized - Standardized dgeqrf wrapper 
 
 // dgeqrf_standardized exposes this operation as part of the public API.
 
 // dgeqrf_standardized exposes this operation as part of the public API.
 @[inline]
 pub fn dgeqrf_standardized(m int, n int, mut a []f64, lda int, mut tau []f64) int {
-	// Placeholder - not implemented in lapack64 yet
-	return -1 // Indicate not implemented
+	mut work_query := []f64{len: 1}
+	lapack64.dgeqrf(m, n, mut a, lda, mut tau, mut work_query, -1)
+	lwork := int(work_query[0])
+	mut work := []f64{len: math.max(1, lwork)}
+	lapack64.dgeqrf(m, n, mut a, lda, mut tau, mut work, lwork)
+	return 0
 }
 
 // dorgqr_standardized - Standardized dorgqr wrapper

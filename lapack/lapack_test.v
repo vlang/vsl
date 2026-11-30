@@ -5,6 +5,7 @@ module lapack
 
 import math
 import vsl.blas
+import vsl.lapack.lapack64
 import vsl.float.float64
 import rand
 
@@ -671,4 +672,56 @@ fn test_lapack_advanced_functionality() {
 fn test_lapack_integration() {
 	test_integration_linear_system_methods()
 	test_cholesky_vs_lu()
+}
+
+// The pure-V backend has no SVD, Hessenberg reduction or general eigensolver
+// beyond 2x2: those routines must report failure rather than success with
+// uncomputed output.
+fn test_unimplemented_pure_v_routines_fail_loudly() {
+	$if !vsl_lapack_lapacke ? {
+		a := [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
+		gesvd(a, .svd_all, .svd_all) or {
+			assert err.msg().contains('not implemented in the pure-V backend')
+			assert err.msg().contains('-d vsl_lapack_lapacke')
+			return
+		}
+		assert false, 'gesvd must fail in the pure-V backend'
+	}
+}
+
+fn test_unimplemented_pure_v_dgesvd_returns_nonzero_info() {
+	$if !vsl_lapack_lapacke ? {
+		mut a := [1.0, 2.0, 3.0, 4.0]
+		mut s := []f64{len: 2, init: -1.0}
+		mut u := []f64{len: 4}
+		mut vt := []f64{len: 4}
+		superb := []f64{len: 2}
+		info := dgesvd(.svd_all, .svd_all, 2, 2, mut a, 2, s, mut u, 2, mut vt, 2, superb)
+		assert info != 0
+		assert info == lapack64.info_not_implemented
+		// empty matrices are still a valid quick return
+		assert dgesvd(.svd_all, .svd_all, 0, 0, mut a, 1, s, mut u, 1, mut vt, 1, superb) == 0
+	}
+}
+
+fn test_unimplemented_pure_v_dgehrd_returns_nonzero_info() {
+	$if !vsl_lapack_lapacke ? {
+		mut a := []f64{len: 9, init: 1.0}
+		tau := []f64{len: 2}
+		assert lapack64.dgehrd(3, 1, 3, mut a, 3, tau) == lapack64.info_not_implemented
+		// a single active row is already Hessenberg
+		assert lapack64.dgehrd(3, 2, 2, mut a, 3, tau) == 0
+		assert lapack64.dgehrd(0, 1, 0, mut a, 1, tau) == 0
+	}
+}
+
+fn test_unimplemented_pure_v_dgeev_larger_than_2x2_fails_loudly() {
+	$if !vsl_lapack_lapacke ? {
+		a := [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]]
+		geev(a, .left_ev_none, .right_ev_none) or {
+			assert err.msg().contains('not implemented in the pure-V backend')
+			return
+		}
+		assert false, 'geev n>2 must fail in the pure-V backend'
+	}
 }
