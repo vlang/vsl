@@ -10,28 +10,51 @@ NumPy kernel benchmarks.
 
 Both programs generate the **same** `512x8` samples with a splitmix64-style
 stream seeded at `20261129`, and use the same coefficient rule
-`beta[j] = (j % 5) - 2` with bias `1.25`.
+`beta[j] = (j % 5) - 2` with bias `1.25`. The NumPy baseline adds an explicit
+ones column because VSL's `LinReg` fits its own intercept.
 
 Both programs **verify before timing**: they refuse to report if the fitted
-mean squared error exceeds `1e-18`. The timed region contains only repeated
-fits (20 by default); fixture construction and verification are outside it.
-The NumPy baseline adds an explicit ones column because VSL's `LinReg` fits its
-own intercept.
+mean squared error exceeds `1e-18`. Fixture construction, `ml.Data` copying,
+model creation, and the NumPy design matrix are built once **outside** the
+timed region; their cost is reported separately as `setup_ms`. Both sides run
+three warmup iterations and then time twenty repetitions of the solve only:
+`LinReg.train()` on the V side and `np.linalg.lstsq` on the NumPy side.
 
-Run from the V modules directory:
+The algorithms are not identical: `LinReg.train()` forms the covariance and
+right-hand side and solves the normal equations with
+`la.den_solve`, while `numpy.linalg.lstsq` uses the SVD driver `dgelsd`.
+This compares these two public solve paths on the same data, not two
+implementations of the same algorithm.
+
+## Prerequisites and commands
+
+Use a pinned, single-threaded NumPy build to match the pure-V side. Run from
+the V modules directory (`~/.vmodules`), compile the V benchmark with `-prod`,
+and execute the resulting binary separately so compiler time is excluded;
+do not use `v run` for measurements.
 
 ```sh
 python3 -m pip install numpy==2.5.4
 cd ~/.vmodules
-v run ./vsl/benchmarks/vs_numpy/linear_fit_bench.v
-python3 ./vsl/benchmarks/vs_numpy/linear_fit_baseline.py
+v -prod -cc gcc -o /tmp/vsl-linear-fit-bench ./vsl/benchmarks/vs_numpy/linear_fit_bench.v
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/vsl-linear-fit-bench
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+	python3 ./vsl/benchmarks/vs_numpy/linear_fit_baseline.py
 ```
+
+The V binary prints `backend` from the active build flags: `pure-v` for the
+default build, `generic-cblas` for `-d vsl_blas_generic_cblas`, and
+`openblas-cblas` for `-d vsl_blas_cblas`. Do not compare a C-backend build
+against the pure-V numbers without recording the flag and backend. Add
+`-cflags "-march=native"` only for local, CPU-specific results.
 
 ## Local sample result
 
-Recorded on the development host (Windows, Python 3.14.6, NumPy 2.5.4, V 0.5.2,
-VSL built in debug mode with the default compiler). These are local numbers,
-not CI coverage.
+Recorded on this development host (AMD Ryzen 7 5800HS with Radeon Graphics,
+Windows, V 0.5.2 `9882064`, GCC 15.2.0, Python 3.13.12, NumPy 2.5.4,
+`OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, 3 warmups and 20 repetitions).
+The V binary was built with `-prod -cc gcc` and used the pure-V backend. These
+are local numbers, not CI coverage.
 
 ```text
 # VSL
@@ -39,25 +62,31 @@ implementation=vsl.ml.LinReg
 backend=pure-v
 fixture_seed=20261129
 shape=512x8
+warmups=3
 repetitions=20
-verification_mse=3.088e-30
-mean_fit_ms=1.330075
+setup_ms=0.640000
+verification_mse=2.862e-30
+mean_fit_ms=0.066575
 
 # NumPy
 implementation=numpy.linalg.lstsq
 numpy_version=2.5.4
-python_version=3.14.6
+python_version=3.13.12
 backend=native-BLAS-via-numpy
 fixture_seed=20261129
 shape=512x8
+warmups=3
 repetitions=20
-verification_mse=5.921e-30
-mean_fit_ms=0.048690
+setup_ms=4.982000
+verification_mse=4.804e-30
+mean_fit_ms=0.072665
 ```
 
-The fitted coefficients agree to round-off. The VSL pure-V fit is roughly 27x
-slower on this host and this workload; no conclusion about other shapes, thread
-counts, or backends is implied.
+The fitted coefficients agree to round-off. On this host the VSL normal-equation
+solve was slightly faster than NumPy's SVD solve for this single shape; that
+does not generalize to other shapes, CPUs, thread counts, or backends. The
+NumPy timing uses its wheel-provided native BLAS/LAPACK with one thread; the
+V run has no BLAS threads.
 
 ## Limitations and missing comparisons
 
@@ -66,7 +95,9 @@ counts, or backends is implied.
 - Only one estimator kernel and one shape are covered. Model-level workflows
   (preprocessing, cross-validation, metrics, serialization) are not timed
   here.
-- The NumPy timing includes the LAPACK call through NumPy's native library;
-  hardware and BLAS implementation are not pinned by this script. Report them
-  manually when publishing results.
+- The two solves use different algorithms (normal equations via `la.den_solve`
+  versus SVD via `dgelsd`), so the timing is a matched-workload comparison,
+  not a like-for-like algorithm comparison.
+- CPU model, C compiler, build flags, backend label, and both thread counts
+  are recorded above; reproduce them before publishing new numbers.
 - GSL comparisons remain open under #529.

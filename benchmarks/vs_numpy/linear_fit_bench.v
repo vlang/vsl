@@ -8,6 +8,7 @@ const fixture_seed = u64(20261129)
 const samples = 512
 const features = 8
 const repetitions = 20
+const warmups = 3
 
 struct Fixture {
 mut:
@@ -43,23 +44,26 @@ fn build_fixture() ([][]f64, []f64) {
 	return x, y
 }
 
-fn fit_once(x [][]f64, y []f64) !&ml.LinReg {
+// build_model copies the fixture into ml.Data and builds the observer once;
+// both are outside the timed region, matching the NumPy baseline's design.
+fn build_model(x [][]f64, y []f64) !&ml.LinReg {
 	mut data := ml.Data.from_raw_xy_sep(x, y)!
-	mut model := ml.LinReg.new(mut data, 'benchmark')
-	model.train()
-	return model
+	return ml.LinReg.new(mut data, 'benchmark')
 }
 
 fn main() {
+	setup_start := time.sys_mono_now()
 	x, y := build_fixture()
-	// Verify comparable outputs before timing, as required by the benchmark methodology.
-	verified := fit_once(x, y) or {
+	mut model := build_model(x, y) or {
 		eprintln('fit failed: ${err}')
 		exit(1)
 	}
+	setup_ms := f64(time.sys_mono_now() - setup_start) / 1e6
+	// Verify comparable outputs before timing, as required by the benchmark methodology.
+	model.train()
 	mut predictions := []f64{len: samples}
 	for i, row in x {
-		predictions[i] = verified.predict(row)
+		predictions[i] = model.predict(row)
 	}
 	mse := metrics.mean_squared_error(y, predictions) or {
 		eprintln('metric failed: ${err}')
@@ -69,13 +73,13 @@ fn main() {
 		eprintln('fixture verification failed: mse=${mse}')
 		exit(1)
 	}
-
+	for _ in 0 .. warmups {
+		model.train()
+	}
+	// Only the solve is timed: setup, verification, and warmups are excluded.
 	start := time.sys_mono_now()
 	for _ in 0 .. repetitions {
-		_ = fit_once(x, y) or {
-			eprintln('timed fit failed: ${err}')
-			exit(1)
-		}
+		model.train()
 	}
 	elapsed_ms := f64(time.sys_mono_now() - start) / 1e6
 
@@ -90,8 +94,10 @@ fn main() {
 	println('backend=${backend}')
 	println('fixture_seed=${fixture_seed}')
 	println('shape=${samples}x${features}')
+	println('warmups=${warmups}')
 	println('repetitions=${repetitions}')
+	println('setup_ms=${setup_ms:.6f}')
 	println('verification_mse=${mse:.3e}')
 	println('mean_fit_ms=${elapsed_ms / f64(repetitions):.6f}')
-	println('theta=${verified.params.access_thetas()}')
+	println('theta=${model.params.access_thetas()}')
 }
