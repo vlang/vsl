@@ -284,6 +284,41 @@ The 64×64 output tile reduces workgroups for larger matrices. These kernel-only
 timings must not be presented as end-to-end GPU performance or compared
 directly with CPU timings that include allocation or different thread counts.
 
+### CUDA Buffer Pool and Zero-Copy Storage
+
+`cuda_pool_bench.v` compares pooled vs unpooled repeated `gemm_cuda` and
+`conv2d_cuda` execution, pageable `cudaMemcpy` vs pinned `cudaMallocHost` +
+`cudaMemcpyAsync` transfer bandwidth, `ResidencyBuffer` zero-redundant-copy
+telemetry, peak active/total pool bytes, `cudaMemGetInfo` VRAM delta, and host
+RSS. Compile and run from `~/.vmodules`:
+
+```sh
+cd ~/.vmodules
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 \
+	-p CPUQuota=150% -- /usr/bin/env VJOBS=1 \
+	v -no-parallel -cc gcc -prod -cflags "-fno-lto" -d cuda \
+	-o ./cuda_pool_bench.bin ./vsl/benchmarks/cuda_pool_bench.v
+systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 \
+	-p CPUQuota=150% -- /usr/bin/env VJOBS=1 ./cuda_pool_bench.bin
+rm -f ./cuda_pool_bench.bin
+```
+
+Recorded `-prod -d cuda` baseline on NVIDIA GeForce RTX 3060 (11928 MiB VRAM,
+CUDA 13.5, GCC, `VJOBS=1`):
+
+- **GEMM (`gemm_cuda`, 50 iters)**: `256×256` `8.349 ms` unpooled vs
+  `5.078 ms` pooled (`1.64x`, `cache_misses=3`, `reuse_hits=162`,
+  `peak_total_kib=1536`); `512×512` `15.366 ms` unpooled vs `10.009 ms`–`11.155 ms`
+  pooled (`1.38x`, `cache_misses=3`, `reuse_hits=162`, `peak_total_kib=6144`).
+- **Conv2D (`conv2d_cuda`, `4×16×32×32 -> 16×3×3`, 50 iters)**: `0.557 ms`
+  unpooled vs `0.525 ms` pooled (`1.06x`, `cache_misses=3`, `reuse_hits=162`,
+  `peak_total_kib=1056`, `vram_delta_kib=0`).
+- **H2D / D2H bandwidth (16 MiB, 20 iters)**: pageable `6.27 GB/s` H2D /
+  `4.99 GB/s` D2H vs pinned async `12.59 GB/s` H2D (`2.01x`) / `13.45 GB/s`
+  D2H (`2.70x`), host RSS `762996 KiB`.
+- **`ResidencyBuffer` (10 `to_device` + 10 `to_host` after stage)**:
+  `to_device_calls=1`, `to_host_calls=0`, `skipped_transfers=19`.
+
 ### Run All Benchmarks
 
 ```sh
@@ -321,6 +356,8 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tm
 ## Benchmark Structure
 
 - **`blas_bench.v`**: Comprehensive BLAS Level 1, 2, and 3 benchmarks
+- **`cuda_pool_bench.v`**: CUDA `GpuBufferPool`, `PinnedHostBuffer` async
+  transfer bandwidth, and `ResidencyBuffer` zero-copy benchmark
 - **`sgemm_f32_bench.v`**: Single-precision `512×512` SGEMM benchmark paired
   with `vs_numpy/numpy_sgemm_f32_baseline.py`
 - **`sgemm_avx2_bench.v`**: Multi-size (`128`–`1024`) and multi-transpose

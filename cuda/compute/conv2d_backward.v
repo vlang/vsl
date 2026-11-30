@@ -51,7 +51,8 @@ pub fn conv2d_backward_cuda(dev &cuda.CudaDevice, grad_out []f64, input []f64, k
 	}
 	pad_h := (k_h - 1) / 2
 	pad_w := (k_w - 1) / 2
-	s2b := C.cudnnSetConvolution2dDescriptor(conv_desc, pad_h, pad_w, stride_h, stride_w, 1, 1, 0)
+	s2b := C.cudnnSetConvolution2dDescriptor(conv_desc, pad_h, pad_w, stride_h, stride_w, 1, 1, 1,
+		cuda.cudnn_data_type_double)
 	if s2b != cuda.cudnn_status_success {
 		C.cudnnDestroyConvolutionDescriptor(conv_desc)
 		return error('conv2d_backward_cuda: cudnnSetConvolution2dDescriptor: ${cuda.cudnn_error(s2b)}')
@@ -102,20 +103,20 @@ pub fn conv2d_backward_cuda(dev &cuda.CudaDevice, grad_out []f64, input []f64, k
 	k_size := out_ch * in_ch * k_h * k_w
 	dy_size := out_n * out_c * out_h_res * out_w_res
 
-	mut d_x := gpu_buf_new[f64](in_size)!
+	mut d_x := gpu_buf_from_pool[f64](dev, in_size)!
 	defer { d_x.release() }
-	mut d_w := gpu_buf_new[f64](k_size)!
+	mut d_w := gpu_buf_from_pool[f64](dev, k_size)!
 	defer { d_w.release() }
-	mut d_dy := gpu_buf_new[f64](dy_size)!
+	mut d_dy := gpu_buf_from_pool[f64](dev, dy_size)!
 	defer { d_dy.release() }
-	mut d_dx := gpu_buf_new[f64](in_size)!
+	mut d_dx := gpu_buf_from_pool[f64](dev, in_size)!
 	defer { d_dx.release() }
-	mut d_dw := gpu_buf_new[f64](k_size)!
+	mut d_dw := gpu_buf_from_pool[f64](dev, k_size)!
 	defer { d_dw.release() }
 
 	mut d_ws := GpuBuf{}
 	if ws_bytes > 0 {
-		d_ws = gpu_buf_new[u8](int(ws_bytes))!
+		d_ws = gpu_buf_from_pool[u8](dev, int(ws_bytes))!
 		defer { d_ws.release() }
 	}
 

@@ -2,6 +2,8 @@ module lapack
 
 import vsl.lapack.lapack64
 
+// dlange returns the selected norm of the m x n matrix a (`M`, `1`/`O`, `I`,
+// `F`/`E`) using the LAPACK64 pure-V fallback. It panics on an invalid norm.
 pub fn dlange(norm rune, m int, n int, a []f64, lda int, work []f64) f64 {
 	selected_norm := match norm {
 		`M` { lapack64.MatrixNorm.max_abs }

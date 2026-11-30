@@ -206,6 +206,52 @@ println('status=${result.status} x=${result.x} f(x)=${result.fx}')
 println('interval=[${result.lower}, ${result.upper}] evaluations=${result.n_calls}')
 ```
 
+## Multivariate systems
+
+`solve_multivariate_newton` finds a root of a square nonlinear system
+`r(x) = 0` with a finite-difference Jacobian, a pivoted linear solve, and
+backtracking on the residual norm. It accepts `NewtonSystemParams` with an
+initial state, absolute/relative/step tolerances, an iteration cap, and an
+evaluation cap. The result reports the solution, residual norm, iteration and
+evaluation counts, and a status such as `.converged`, `.max_iterations`,
+`.singular_jacobian`, `.non_finite_value`, or `.precision_limit`.
+`.converged` always means the residual met the absolute/relative tolerance
+criterion. Termination because the step became smaller than `step_tol` while
+the residual is still large reports `.precision_limit`, so callers should
+inspect `residual_norm` on non-converged results. The residual norm is scaled
+by the largest residual component before summing squares, which keeps very
+large and very small finite residuals from overflowing or underflowing.
+Non-finite Jacobian entries, pivots, elimination results, and candidate norms
+are reported as `.non_finite_value`, not mislabeled `.precision_limit`.
+
+`MultivariateNewton` exposes the same solver in the struct-based shape used by
+`BFGS` and `NelderMead`. Use `new` and set `params.initial_state` first, or
+build a fully configured solver with `new_with_params`, then call `solve()`.
+
+```v
+import vsl.roots
+
+fn residual(x []f64) []f64 {
+	return [x[0] * x[0] + x[1] * x[1] - 5.0, x[0] * x[1] - 2.0]
+}
+
+result := roots.solve_multivariate_newton(residual,
+	initial_state: [f64(1.2), 1.8]
+)!
+println('x=${result.x}, norm=${result.residual_norm}, status=${result.status}')
+
+mut solver := roots.MultivariateNewton.new_with_params(residual,
+	initial_state: [f64(1.2), 1.8]
+)
+struct_result := solver.solve()!
+println('struct x=${struct_result.x}, status=${struct_result.status}')
+```
+
+Callbacks must return a finite vector whose length matches the state; bad
+lengths and non-finite values are reported through the status rather than
+panicking. A symmetric starting point can make this system's Jacobian singular.
+See the [multivariate Newton example](../examples/roots_multivariate_newton/README.md).
+
 See the [bisection example](../examples/roots_bisection_solver/README.md),
 the [Brent example](../examples/roots_brent_solver/README.md),
 the [Nelder-Mead example](../examples/roots_nelder_mead/README.md),
