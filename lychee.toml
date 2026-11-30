@@ -10,9 +10,10 @@ exclude = [
 ]
 
 # Keep retries bounded without accepting timeouts or rate limits as success.
+# GitHub intermittently answers 503 under load, so retry with a generous backoff.
 timeout = 30
-max_retries = 2
-retry_wait_time = 2
+max_retries = 5
+retry_wait_time = 10
 
 # Keep any other GNU links serialized.
 [hosts."www.gnu.org"]

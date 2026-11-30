@@ -37,6 +37,11 @@ SHOW_ELAPSED_TIME: true
 ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
   - GITHUB_TOKEN
 
+# lychee reads GITHUB_TOKEN to use authenticated GitHub API limits instead of throttled
+# anonymous requests (the cause of the intermittent 503 failures on github.com links).
+SPELL_LYCHEE_UNSECURED_ENV_VARIABLES:
+  - GITHUB_TOKEN
+
 # File filtering
 FILTER_REGEX_EXCLUDE: |
   (megalinter-reports/|\.git/|\.vscode/|node_modules/|examples/.*/.*\.png|examples/.*/.*\.jpg|examples/.*/.*\.jpeg|examples/.*/.*\.gif|\.svg$)
