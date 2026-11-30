@@ -36,6 +36,15 @@ the CPU fallback. Strict compute contexts reject that fallback. Numerical
 parity tests: `cuda/compute/numerical_validation_test.v`
 ([#281](https://github.com/vlang/vsl/issues/281)).
 
+The V-owned LayerNorm PTX (`cuda/kernels/layernorm.cu`, rebuilt with
+`cuda/kernels/build_ptx.sh`) uses one warp per row with the row in registers
+for `cols <= 1024` (f32) / `512` (f64), and one block per row with the row
+staged in shared memory for wider rows; loads are `float4`/`double2` when
+`cols` is a multiple of the vector width and pointers are 16-byte aligned
+(coalesced scalar path otherwise). On an RTX 3060 (~360 GB/s peak) kernel-only
+time for 4096x768 f32 dropped from 1.49 ms to 0.084 ms (~300 GB/s effective,
+read + write of x/y only); see `cuda/examples/layernorm_bench.v`.
+
 `gemm_i8_i64_cuda` accepts row-major signed INT8 matrices and returns exact
 INT64 dot accumulators. It pads dimensions for cuBLAS alignment and splits
 large reductions into INT32-safe chunks before accumulating the partial

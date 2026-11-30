@@ -56,8 +56,9 @@ pub fn layernorm_rows_cuda(dev &cuda.CudaDevice, x []f64, gamma []f64, beta []f6
 	return layernorm_rows_cuda_impl[f64](dev, x, gamma, beta, rows, cols, opts.eps)
 }
 
-// layernorm_rows_f32_cuda is the f32 variant of layernorm_rows_cuda. Row statistics are
-// accumulated in f64 on both the GPU and the CPU fallback.
+// layernorm_rows_f32_cuda is the f32 variant of layernorm_rows_cuda. Row math runs in f32
+// on the GPU (corrected two-pass, f64 recompute when the row risks f32 overflow) and in f64 on
+// the CPU fallback.
 pub fn layernorm_rows_f32_cuda(dev &cuda.CudaDevice, x []f32, gamma []f32, beta []f32, rows int, cols int, opts LayerNormOptions) ![]f32 {
 	layernorm_check_shape('layernorm_rows_f32_cuda', x.len, gamma.len, beta.len, rows, cols,
 		opts.eps)!

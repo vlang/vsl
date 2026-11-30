@@ -297,6 +297,54 @@ fn test_layernorm_rows_cuda_matches_cpu_reference_f64_and_f32() ! {
 	}
 }
 
+// Widths around the warp (<= 32*NE) / block-kernel cut-overs, non-multiples of the vector
+// width, and large-magnitude inputs (offset >> std, huge scale) that break E[x^2]-E[x]^2.
+fn test_layernorm_rows_cuda_widths_and_large_magnitude() ! {
+	if os.getenv('VSL_TEST_CUDA') != '1' {
+		return
+	}
+	dev := cuda.get_default_device()!
+	assert layernorm_cuda_gpu_available(dev)
+	widths := [1, 2, 3, 4, 31, 32, 33, 64, 65, 127, 128, 129, 255, 256, 512, 513, 1023, 1024, 1025,
+		2048, 4099, 12289]
+	for cols in widths {
+		for mode in 0 .. 4 {
+			rows := 9
+			mut x := layernorm_test_data(rows * cols, cols)
+			for i in 0 .. x.len {
+				match mode {
+					1 { x[i] = 1e5 + x[i] }
+					2 { x[i] = x[i] * 1e12 }
+					3 { x[i] = x[i] * 1e17 } // f32 squares overflow: f64 fallback path
+					else {}
+				}
+			}
+			gamma := layernorm_test_data(cols, 11)
+			beta := layernorm_test_data(cols, 29)
+			opts := LayerNormOptions{
+				allow_cpu_fallback: false
+			}
+			// mode 1: the naive CPU reference itself carries ~1e-10 mean error at offset 1e5.
+			tol64 := if mode == 1 { 1e-9 } else { 1e-12 }
+			want := layernorm_rows_cpu_f64(x, gamma, beta, rows, cols, opts.eps)!
+			got := layernorm_rows_cuda(dev, x, gamma, beta, rows, cols, opts)!
+			for i in 0 .. want.len {
+				assert math.abs(got[i] - want[i]) < tol64 * (1.0 + math.abs(want[i])), 'f64 ${rows}x${cols} mode=${mode} idx ${i}: ${got[i]} vs ${want[i]}'
+			}
+			x32 := x.map(f32(it))
+			g32 := gamma.map(f32(it))
+			b32 := beta.map(f32(it))
+			want32 := layernorm_rows_cpu_f64(x32.map(f64(it)), g32.map(f64(it)), b32.map(f64(it)),
+				rows, cols, opts.eps)!
+			got32 := layernorm_rows_f32_cuda(dev, x32, g32, b32, rows, cols, opts)!
+			for i in 0 .. want32.len {
+				tol := 1e-6 * (1.0 + math.abs(want32[i]))
+				assert math.abs(f64(got32[i]) - want32[i]) < tol, 'f32 ${rows}x${cols} mode=${mode} idx ${i}: ${got32[i]} vs ${want32[i]}'
+			}
+		}
+	}
+}
+
 fn test_layernorm_rows_cuda_reuses_device_pool() ! {
 	if os.getenv('VSL_TEST_CUDA') != '1' {
 		return

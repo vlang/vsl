@@ -480,7 +480,11 @@ fn bench_layernorm_inner[T](dev &cuda.CudaDevice, info cuda.RuntimeInfo, rows in
 	describe(mut r, info, free_bytes, total_bytes)
 	r.set_str('op', 'layernorm')
 	r.set_str('dtype', dtype)
-	r.set_str('precision', '${dtype} (row statistics accumulated in f64)')
+	r.set_str('precision', if dtype == 'f64' {
+		'f64'
+	} else {
+		'f32 (f32 row math, f64 cross-lane fallback on overflow risk)'
+	})
 	r.set_str('shape', '${rows}x${cols}')
 	r.set_str('backend', 'v-owned-ptx-kernel')
 	r.set_str('timing_method', 'median_ms is steady-state kernel time from CUDA events on resident buffers')
