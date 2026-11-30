@@ -117,4 +117,35 @@ $if cuda ? {
 			assert err.msg().contains('strict CUDA execution requested')
 		}
 	}
+
+	fn test_cuda_pool_helpers_with_attached_device() ! {
+		unattached := new_context(.cuda)
+		if _ := cuda_pool_stats(unattached) {
+			assert false, 'expected unattached CUDA context to fail'
+		}
+		dev := &cuda.CudaDevice{}
+		mut ctx := new_context(.cuda)
+		ctx.with_cuda_device(unsafe { voidptr(dev) })
+		st := cuda_pool_stats(ctx)!
+		assert st.alloc_calls == 0
+		assert cuda_trim_pool(ctx, 0)! == 0
+		cuda_clear_pool(ctx)!
+	}
+}
+
+$if !cuda ? {
+	fn test_cuda_pool_helpers_require_cuda_build() {
+		ctx := new_context(.cuda)
+		if _ := cuda_pool_stats(ctx) {
+			assert false, 'expected cuda_pool_stats to require -d cuda'
+		} else {
+			assert err.msg().contains('build with -d cuda')
+		}
+		if _ := cuda_trim_pool(ctx, 0) {
+			assert false, 'expected cuda_trim_pool to require -d cuda'
+		}
+		if _ := cuda_clear_pool(ctx) {
+			assert false, 'expected cuda_clear_pool to require -d cuda'
+		}
+	}
 }

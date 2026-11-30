@@ -21,3 +21,6 @@ reference
 # Python bytecode
 __pycache__/
 *.py[cod]
+
+# Node dependencies (Danger.js local runs)
+node_modules/
