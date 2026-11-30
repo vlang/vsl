@@ -41,6 +41,7 @@ portable_packages=(
 	vsl/prime
 	vsl/quaternion
 	vsl/roots
+	vsl/signal
 	vsl/stats
 	vsl/util
 )
