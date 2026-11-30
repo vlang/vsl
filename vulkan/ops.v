@@ -33,6 +33,7 @@ enum PipelineType {
 	reduce_sum
 	relu
 	sigmoid
+	tanh
 	softplus
 	selu
 	hardswish
@@ -191,6 +192,14 @@ pub fn relu(dev &Device, dst &GpuBuffer, src &GpuBuffer) ! {
 // sigmoid computes dst[i] = 1/(1+exp(-src[i]))
 pub fn sigmoid(dev &Device, dst &GpuBuffer, src &GpuBuffer) ! {
 	pl := pipeline_get(dev, .sigmoid)!
+	pl.update_buffer(0, src)!
+	pl.update_buffer(1, dst)!
+	dispatch_sync(dev, pl, u32(src.size / 4), 1, 1)!
+}
+
+// tanh computes dst[i] = tanh(src[i]) with overflow-safe saturation.
+pub fn tanh(dev &Device, dst &GpuBuffer, src &GpuBuffer) ! {
+	pl := pipeline_get(dev, .tanh)!
 	pl.update_buffer(0, src)!
 	pl.update_buffer(1, dst)!
 	dispatch_sync(dev, pl, u32(src.size / 4), 1, 1)!
@@ -562,6 +571,7 @@ fn pipeline_get(d &Device, t PipelineType) !&ComputePipeline {
 		.reduce_sum { pl = d.create_pipeline(reduce_sum_spv, 'main')! }
 		.relu { pl = d.create_pipeline(relu_spv, 'main')! }
 		.sigmoid { pl = d.create_pipeline(sigmoid_spv, 'main')! }
+		.tanh { pl = d.create_pipeline(tanh_spv, 'main')! }
 		.softplus { pl = d.create_pipeline(softplus_spv, 'main')! }
 		.selu { pl = d.create_pipeline(selu_spv, 'main')! }
 		.hardswish { pl = d.create_pipeline(hardswish_spv, 'main')! }

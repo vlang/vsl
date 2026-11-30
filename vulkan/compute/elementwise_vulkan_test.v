@@ -11,11 +11,14 @@ fn test_elementwise_vulkan_f64_paths_match_cpu() ! {
 	dev := vulkan.new_device()!
 	defer { dev.release() or {} }
 
-	input := [-2.0, -0.5, 0.0, 1.5]
+	input := [-1000.0, -50.0, -2.0, -0.5, -1e-5, 0.0, 1e-5, 1.5, 50.0, 1000.0]
 	tanh := tanh_vulkan(dev, input)!
 	for i, value in input {
-		assert math.abs(tanh[i] - math.tanh(value)) < 1e-12
+		assert !math.is_nan(tanh[i])
+		assert math.abs(tanh[i] - math.tanh(value)) < 1e-5
 	}
+	empty_tanh := tanh_vulkan(dev, []f64{})!
+	assert empty_tanh.len == 0
 
 	scaled := mul_scalar_vulkan(dev, [1.5, -2.0, 0.25], -3.0)!
 	for i, value in [1.5, -2.0, 0.25] {

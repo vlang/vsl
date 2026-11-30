@@ -3,9 +3,11 @@
 module compute
 
 import vsl.vulkan
-import math
 
 fn run_unary_f32(dev &vulkan.Device, x_data []f32, op fn (&vulkan.Device, &vulkan.GpuBuffer, &vulkan.GpuBuffer) !) ![]f32 {
+	if x_data.len == 0 {
+		return []f32{}
+	}
 	size := vulkan.DeviceSize(x_data.len * 4)
 	mut src := dev.buffer(size)!
 	defer {
@@ -41,6 +43,11 @@ pub fn relu_vulkan_f32(dev &vulkan.Device, x_data []f32) ![]f32 {
 // sigmoid_vulkan_f32 exposes this operation as part of the public API.
 pub fn sigmoid_vulkan_f32(dev &vulkan.Device, x_data []f32) ![]f32 {
 	return run_unary_f32(dev, x_data, vulkan.sigmoid)
+}
+
+// tanh_vulkan_f32 applies overflow-safe tanh element-wise on the GPU.
+pub fn tanh_vulkan_f32(dev &vulkan.Device, x_data []f32) ![]f32 {
+	return run_unary_f32(dev, x_data, vulkan.tanh)
 }
 
 // softplus_vulkan_f32 applies stable Softplus element-wise on the GPU.
@@ -86,12 +93,19 @@ pub fn sigmoid_vulkan(dev &vulkan.Device, x_data []f64) ![]f64 {
 	return out
 }
 
-// tanh_vulkan applies tanh element-wise using the CPU fallback until a forward
-// Vulkan tanh kernel is available.
+// tanh_vulkan applies overflow-safe tanh element-wise on the GPU using f32 compute.
 pub fn tanh_vulkan(dev &vulkan.Device, x_data []f64) ![]f64 {
-	mut out := []f64{len: x_data.len}
+	if x_data.len == 0 {
+		return []f64{}
+	}
+	mut x_f32 := []f32{len: x_data.len}
 	for i, v in x_data {
-		out[i] = math.tanh(v)
+		x_f32[i] = f32(v)
+	}
+	y_f32 := tanh_vulkan_f32(dev, x_f32)!
+	mut out := []f64{len: y_f32.len}
+	for i, v in y_f32 {
+		out[i] = f64(v)
 	}
 	return out
 }
