@@ -104,8 +104,8 @@ fn sgemm_pure_no_trans(m int, n int, k int, alpha f32, a []f32, lda int, b []f32
 	mut wg := sync.new_waitgroup()
 	wg.add(worker_count)
 	for worker_index in 0 .. worker_count {
-		start_row := (worker_index * row_blocks / worker_count) * 8
-		end_row := math.min(m, ((worker_index + 1) * row_blocks / worker_count) * 8)
+		start_row := int(((i64(worker_index) * i64(row_blocks)) / i64(worker_count)) * 8)
+		end_row := int(math.min(i64(m), ((i64(worker_index + 1) * i64(row_blocks)) / i64(worker_count)) * 8))
 		go fn (start_row int, end_row int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int, mut wg sync.WaitGroup) {
 			defer {
 				wg.done()

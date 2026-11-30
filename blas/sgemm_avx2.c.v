@@ -30,8 +30,8 @@ fn sgemm_avx2_dispatch(trans_a Transpose, trans_b Transpose, m int, n int, k int
 		mut wg := sync.new_waitgroup()
 		wg.add(worker_count - 1)
 		for worker_idx in 1 .. worker_count {
-			row_start := (worker_idx * row_blocks / worker_count) * 6
-			row_end := math.min(m, ((worker_idx + 1) * row_blocks / worker_count) * 6)
+			row_start := int(((i64(worker_idx) * i64(row_blocks)) / i64(worker_count)) * 6)
+			row_end := int(math.min(i64(m), ((i64(worker_idx + 1) * i64(row_blocks)) / i64(worker_count)) * 6))
 			go fn (row_start int, row_end int, a_trans bool, a_trans_flag int, b_trans_flag int, n int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int, mut wg sync.WaitGroup) {
 				defer {
 					wg.done()
@@ -60,8 +60,8 @@ fn sgemm_avx2_dispatch(trans_a Transpose, trans_b Transpose, m int, n int, k int
 		mut wg := sync.new_waitgroup()
 		wg.add(worker_count - 1)
 		for worker_idx in 1 .. worker_count {
-			col_start := (worker_idx * col_blocks / worker_count) * 16
-			col_end := math.min(n, ((worker_idx + 1) * col_blocks / worker_count) * 16)
+			col_start := int(((i64(worker_idx) * i64(col_blocks)) / i64(worker_count)) * 16)
+			col_end := int(math.min(i64(n), ((i64(worker_idx + 1) * i64(col_blocks)) / i64(worker_count)) * 16))
 			go fn (col_start int, col_end int, b_trans bool, a_trans_flag int, b_trans_flag int, m int, k int, alpha f32, a []f32, lda int, b []f32, ldb int, beta f32, mut c []f32, ldc int, mut wg sync.WaitGroup) {
 				defer {
 					wg.done()
