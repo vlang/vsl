@@ -21,6 +21,7 @@ mut:
 	e              []f64 // vector e = b⋅o + x⋅theta - y [nb_samples]
 	sample_weights []f64
 	weight_sum     f64
+	fitted         bool // set only after a successful fit; params exist from new()
 pub mut:
 	stat   &Stat[f64]      = unsafe { nil } // statistics
 	params &ParamsReg[f64] = unsafe { nil }
@@ -50,6 +51,8 @@ pub fn (o &LinReg) name() string {
 	return o.name
 }
 
+// update resets stale cached sample weights so the Observer interface stays
+// consistent after the training data changes.
 pub fn (mut o LinReg) update() {
 	o.reset_stale_sample_weights()
 }
@@ -175,6 +178,7 @@ pub fn (mut o LinReg) train() {
 	la.den_solve(mut theta, k, r, false)
 	b_ := (t - la.vector_dot(s, theta)) * m_1
 	o.params.set_bias(b_)
+	o.fitted = true
 }
 
 // train_with_sample_weights fits the model using one finite, non-negative
@@ -293,6 +297,7 @@ pub fn (mut o LinReg) train_with_sample_weights(sample_weights []f64) ! {
 	}
 	o.sample_weights = if sample_weights.len == 0 { []f64{} } else { weights }
 	o.weight_sum = total_weight
+	o.fitted = true
 }
 
 // calce calculates e vector (save into o.e)

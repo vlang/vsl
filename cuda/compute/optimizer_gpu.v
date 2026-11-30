@@ -9,15 +9,18 @@ import vsl.cuda
 // GpuBufF64 is a reusable f64 device buffer (element count tracked separately).
 pub struct GpuBufF64 {
 mut:
-	ptr   voidptr
-	bytes int
+	ptr       voidptr
+	bytes     int
+	pool      &cuda.GpuBufferPool = unsafe { nil }
+	pooled    cuda.PooledBuffer
+	is_pooled bool
 }
 
 // gpu_buf_f64_new exposes this operation as part of the public API.
 pub fn gpu_buf_f64_new(count int) !GpuBufF64 {
 	mut ptr := unsafe { nil }
 	sz := int(sizeof(f64)) * count
-	status := C.cudaMalloc(&ptr, sz)
+	status := C.cudaMalloc(&ptr, u64(sz))
 	if status != 0 {
 		return error('gpu_buf_f64_new: cudaMalloc status ${status}')
 	}
@@ -27,6 +30,23 @@ pub fn gpu_buf_f64_new(count int) !GpuBufF64 {
 	}
 }
 
+// gpu_buf_f64_from_pool acquires a reusable f64 buffer backed by dev.pool when available.
+pub fn gpu_buf_f64_from_pool(dev &cuda.CudaDevice, count int) !GpuBufF64 {
+	sz := int(sizeof(f64)) * count
+	if !isnil(dev) && !isnil(dev.pool) {
+		mut p := unsafe { dev.pool }
+		pooled := p.acquire(u64(sz))!
+		return GpuBufF64{
+			ptr:       pooled.ptr
+			bytes:     int(pooled.capacity_bytes)
+			pool:      dev.pool
+			pooled:    pooled
+			is_pooled: true
+		}
+	}
+	return gpu_buf_f64_new(count)
+}
+
 // ensure exposes this operation as part of the public API.
 pub fn (mut b GpuBufF64) ensure(count int) ! {
 	sz := int(sizeof(f64)) * count
@@ -34,8 +54,17 @@ pub fn (mut b GpuBufF64) ensure(count int) ! {
 		return
 	}
 	b.release()
+	if !isnil(b.pool) {
+		mut p := unsafe { b.pool }
+		pooled := p.acquire(u64(sz))!
+		b.ptr = pooled.ptr
+		b.bytes = int(pooled.capacity_bytes)
+		b.pooled = pooled
+		b.is_pooled = true
+		return
+	}
 	mut ptr := unsafe { nil }
-	status := C.cudaMalloc(&ptr, sz)
+	status := C.cudaMalloc(&ptr, u64(sz))
 	if status != 0 {
 		return error('gpu_buf_f64_ensure: cudaMalloc status ${status}')
 	}
@@ -45,8 +74,15 @@ pub fn (mut b GpuBufF64) ensure(count int) ! {
 
 // upload exposes this operation as part of the public API.
 pub fn (mut b GpuBufF64) upload(data []f64) ! {
-	status := C.cudaMemcpy(b.ptr, data.data, int(sizeof(f64)) * data.len,
-		C.cuda_memcpy_host_to_device)
+	if data.len == 0 {
+		return
+	}
+	sz := u64(int(sizeof(f64)) * data.len)
+	if b.is_pooled {
+		b.pooled.upload_sync(data.data, sz)!
+		return
+	}
+	status := C.cudaMemcpy(b.ptr, data.data, sz, cuda.cuda_memcpy_host_to_device)
 	if status != 0 {
 		return error('gpu_buf_f64.upload: cudaMemcpy H→D ${status}')
 	}
@@ -54,8 +90,15 @@ pub fn (mut b GpuBufF64) upload(data []f64) ! {
 
 // download exposes this operation as part of the public API.
 pub fn (b &GpuBufF64) download(mut out []f64) ! {
-	status := C.cudaMemcpy(out.data, b.ptr, int(sizeof(f64)) * out.len,
-		C.cuda_memcpy_device_to_host)
+	if out.len == 0 {
+		return
+	}
+	sz := u64(int(sizeof(f64)) * out.len)
+	if b.is_pooled {
+		b.pooled.download_sync(out.data, sz)!
+		return
+	}
+	status := C.cudaMemcpy(out.data, b.ptr, sz, cuda.cuda_memcpy_device_to_host)
 	if status != 0 {
 		return error('gpu_buf_f64.download: cudaMemcpy D→H ${status}')
 	}
@@ -63,8 +106,19 @@ pub fn (b &GpuBufF64) download(mut out []f64) ! {
 
 // release exposes this operation as part of the public API.
 pub fn (b &GpuBufF64) release() {
+	if b.is_pooled {
+		mut mb := unsafe { b }
+		mb.pooled.release()
+		mb.ptr = unsafe { nil }
+		mb.bytes = 0
+		mb.is_pooled = false
+		return
+	}
 	if !isnil(b.ptr) {
 		C.cudaFree(b.ptr)
+		mut mb := unsafe { b }
+		mb.ptr = unsafe { nil }
+		mb.bytes = 0
 	}
 }
 
