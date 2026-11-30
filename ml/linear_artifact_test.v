@@ -187,6 +187,10 @@ fn test_linear_artifact_rejects_directory_destination() {
 		return
 	}
 	assert false, 'a directory destination must be rejected'
+}
+
+fn test_linear_artifact_rejects_directory_source() {
+	directory := os.vtmp_dir()
 	load_linear_artifact(directory) or {
 		return
 	}
