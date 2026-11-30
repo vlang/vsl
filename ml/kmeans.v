@@ -171,57 +171,135 @@ fn kmeans_next_random(state u64) (u64, u64) {
 
 // find_closest_centroids finds closest centroids to each sample
 pub fn (mut o Kmeans) find_closest_centroids() {
+	o.assign_closest()
+}
+
+// assign_closest assigns every sample to its nearest centroid (first index wins
+// ties) and reports whether any assignment changed. Centroids are transposed to
+// feature-major order so the k running squared distances of a sample advance
+// together as independent accumulations; each distance still sums its terms in
+// feature order, so the result is identical to evaluating them one at a time.
+fn (mut o Kmeans) assign_closest() bool {
 	if o.nb_classes == 0 || o.data.nb_features == 0 {
-		return
+		return false
 	}
-	for i := 0; i < o.data.nb_samples; i++ {
+	nf := o.data.nb_features
+	k := o.nb_classes
+	xs := o.data.x.data
+	mut ct := []f64{len: nf * k}
+	for j in 0 .. k {
+		for feature in 0 .. nf {
+			ct[feature * k + j] = o.centroids[j][feature]
+		}
+	}
+	mut changed := false
+	for i in 0 .. o.data.nb_samples {
+		base_row := i * nf
 		mut dist_min := math.max_f64
 		mut closest := 0
-		for j := 0; j < o.nb_classes; j++ {
-			mut dist := 0.0
-			for feature in 0 .. o.data.nb_features {
-				delta := o.data.x.get(i, feature) - o.centroids[j][feature]
-				dist += delta * delta
+		mut j := 0
+		unsafe {
+			for j + 4 <= k {
+				mut d0 := 0.0
+				mut d1 := 0.0
+				mut d2 := 0.0
+				mut d3 := 0.0
+				for feature in 0 .. nf {
+					x := xs[base_row + feature]
+					at := feature * k + j
+					e0 := x - ct[at]
+					e1 := x - ct[at + 1]
+					e2 := x - ct[at + 2]
+					e3 := x - ct[at + 3]
+					d0 += e0 * e0
+					d1 += e1 * e1
+					d2 += e2 * e2
+					d3 += e3 * e3
+				}
+				if d0 < dist_min {
+					dist_min = d0
+					closest = j
+				}
+				if d1 < dist_min {
+					dist_min = d1
+					closest = j + 1
+				}
+				if d2 < dist_min {
+					dist_min = d2
+					closest = j + 2
+				}
+				if d3 < dist_min {
+					dist_min = d3
+					closest = j + 3
+				}
+				j += 4
 			}
-			if dist < dist_min {
-				dist_min = dist
-				closest = j
+			for j < k {
+				mut d0 := 0.0
+				for feature in 0 .. nf {
+					e0 := xs[base_row + feature] - ct[feature * k + j]
+					d0 += e0 * e0
+				}
+				if d0 < dist_min {
+					dist_min = d0
+					closest = j
+				}
+				j++
 			}
 		}
-		o.classes[i] = closest
+		if o.classes[i] != closest {
+			changed = true
+			o.classes[i] = closest
+		}
 	}
+	return changed
 }
 
 // compute_centroids update centroids based on new classes information (from find_closest_centroids)
 pub fn (mut o Kmeans) compute_centroids() {
-	previous_centroids := o.centroids.map(it.clone())
-	// Clear sums and member counts before accumulating the new assignment.
-	for k := 0; k < o.nb_classes; k++ {
-		o.centroids[k] = []f64{len: o.centroids[k].len}
+	o.update_centroids()
+}
+
+// update_centroids recomputes the centroids as the mean of their members, in
+// place, and returns the squared Euclidean norm of the centroid update.
+fn (mut o Kmeans) update_centroids() f64 {
+	nf := o.data.nb_features
+	xs := o.data.x.data
+	mut sums := []f64{len: o.nb_classes * nf}
+	for k in 0 .. o.nb_classes {
 		o.nb_members[k] = 0
 	}
 	// add contributions to centroids and nb_members
-	for i := 0; i < o.data.nb_samples; i++ {
+	for i in 0 .. o.data.nb_samples {
 		k := o.classes[i]
 		if k < 0 || k >= o.nb_classes {
 			continue
 		}
-		for feature in 0 .. o.data.nb_features {
-			o.centroids[k][feature] += o.data.x.get(i, feature)
+		row := unsafe { xs[i * nf..(i + 1) * nf] }
+		acc := unsafe { sums[k * nf..(k + 1) * nf] }
+		for feature in 0 .. nf {
+			unsafe {
+				acc[feature] += row[feature]
+			}
 		}
 		o.nb_members[k]++
 	}
 	// Keep the previous centroid for empty clusters instead of producing NaNs.
-	for k := 0; k < o.nb_classes; k++ {
+	mut squared_change := 0.0
+	for k in 0 .. o.nb_classes {
 		if o.nb_members[k] == 0 {
-			o.centroids[k] = previous_centroids[k]
 			continue
 		}
 		den := f64(o.nb_members[k])
-		for j := 0; j < o.data.nb_features; j++ {
-			o.centroids[k][j] /= den
+		mut centroid := unsafe { o.centroids[k] }
+		for j in 0 .. nf {
+			value := sums[k * nf + j] / den
+			delta := value - centroid[j]
+			squared_change += delta * delta
+			centroid[j] = value
 		}
 	}
+	return squared_change
 }
 
 // TrainConfig defines a public data structure for this module.
@@ -236,21 +314,17 @@ pub:
 pub fn (mut o Kmeans) train(config TrainConfig) {
 	mut nb_iter := 0
 	for nb_iter < config.epochs {
-		previous_centroids := o.centroids.map(it.clone())
-		o.find_closest_centroids()
-		o.compute_centroids()
+		changed := o.assign_closest()
+		if !changed && nb_iter > 0 {
+			// The assignment equals the one that produced the current centroids, so
+			// recomputing them is a no-op and every further iteration is as well.
+			nb_iter = if config.tol_norm_change > 0 { nb_iter + 1 } else { config.epochs }
+			break
+		}
+		squared_change := o.update_centroids()
 		nb_iter++
-		if config.tol_norm_change > 0 {
-			mut squared_change := 0.0
-			for cluster, centroid in o.centroids {
-				for feature, value in centroid {
-					delta := value - previous_centroids[cluster][feature]
-					squared_change += delta * delta
-				}
-			}
-			if math.sqrt(squared_change) <= config.tol_norm_change {
-				break
-			}
+		if config.tol_norm_change > 0 && math.sqrt(squared_change) <= config.tol_norm_change {
+			break
 		}
 	}
 	o.nb_iter = o.nb_iter + nb_iter
@@ -260,12 +334,16 @@ pub fn (mut o Kmeans) train(config TrainConfig) {
 // centroids. Call find_closest_centroids after changing centroids or data.
 pub fn (o &Kmeans) inertia() f64 {
 	mut total := 0.0
+	nf := o.data.nb_features
+	xs := o.data.x.data
 	for sample, cluster in o.classes {
 		if cluster < 0 || cluster >= o.centroids.len {
 			continue
 		}
-		for feature in 0 .. o.data.nb_features {
-			delta := o.data.x.get(sample, feature) - o.centroids[cluster][feature]
+		row := unsafe { xs[sample * nf..(sample + 1) * nf] }
+		centroid := unsafe { o.centroids[cluster] }
+		for feature in 0 .. nf {
+			delta := row[feature] - centroid[feature]
 			total += delta * delta
 		}
 	}
