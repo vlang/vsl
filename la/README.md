@@ -20,6 +20,8 @@ an MPI implementation and exposes `SparseConfig.with_comm`. Without the flag,
 - **CSC Operations**: Matrix-vector and transpose matvec directly on
   column-compressed f64 storage, plus `nnz()` and `size()`
 - **Sparse LU**: Reusable partial-pivoted LU factorization for f64 CSR matrices
+- **Sparse Cholesky**: Reusable Cholesky factorization for symmetric
+  positive-definite f64 CSR matrices, with single and multiple right-hand sides
 - **BLAS Integration**: Optional high-performance BLAS backend
 
 ### Vector Example
@@ -139,6 +141,31 @@ a.set(0, 1, 1.0)
 // Solve system (simplified example)
 // mut x := la.solve_linear_system(a, b)
 ```
+
+### Sparse Cholesky
+
+`CSRMatrix.factorize_cholesky()` validates symmetry and positive definiteness,
+then returns a reusable `SparseCholesky` factor. `solve(b)` performs forward and
+backward substitution; `solve_many(rows)` reuses the factor for several
+right-hand sides. The factorization is pure V and does not select a system
+backend, so behavior is identical across platforms.
+
+```v
+import vsl.la
+
+mut entries := la.Triplet.new[f64](2, 2, 4)
+entries.put(0, 0, 2.0)!
+entries.put(0, 1, -1.0)!
+entries.put(1, 0, -1.0)!
+entries.put(1, 1, 2.0)!
+matrix := entries.to_csr()!
+factor := matrix.factorize_cholesky()!
+x := factor.solve([f64(1.0), 2.0])!
+println(x)
+```
+
+Non-square, malformed, non-finite, non-symmetric, and indefinite inputs return
+errors rather than a partial factor.
 
 ### Least Squares
 
