@@ -73,6 +73,34 @@ fn test_sequential_forward_selection_picks_predictive_features() {
 	assert selector.get_feature_names_out(['a', 'b', 'c', 'd'])! == ['a', 'b']
 }
 
+fn prefer_two_scorer(_ [][]f64, _ []f64, features []int) !f64 {
+	mut total := 0.0
+	for feature in features {
+		if feature == 2 {
+			total += 10.0
+		}
+		if feature == 0 {
+			total += 1.0
+		}
+	}
+	return total
+}
+
+fn test_sfs_support_keeps_original_column_order() {
+	data, target := selection_data()
+	mut selector := SequentialForwardSelector.new(2, prefer_two_scorer)
+	selector.fit(data, target) or {
+		assert false, 'SFS fit failed: ${err}'
+		return
+	}
+	// Feature 2 is chosen first, but support_ must be sorted for transform.
+	assert selector.scores_ == [f64(10.0), 11.0]
+	assert selector.get_support()! == [0, 2]
+	transformed := selector.transform(data)!
+	assert transformed[0] == [data[0][0], data[0][2]]
+	assert selector.get_feature_names_out(['a', 'b', 'c', 'd'])! == ['a', 'c']
+}
+
 fn test_rfe_removes_weak_features() {
 	data, target := selection_data()
 	mut selector := RFE.new(2, 1, subset_correlation)
@@ -107,38 +135,107 @@ fn test_sequential_selectors_are_deterministic() {
 	assert first_rfe.get_support()! == second_rfe.get_support()!
 }
 
-fn test_sequential_selectors_reject_invalid_parameters() {
+fn test_rfe_step_removes_multiple_features_per_round() {
 	data, target := selection_data()
-	mut bad_k := SequentialForwardSelector.new(0, subset_correlation)
-	bad_k.fit(data, target) or {
+	mut selector := RFE.new(2, 4, subset_correlation)
+	selector.fit(data, target) or {
+		assert false, 'RFE step fit failed: ${err}'
+		return
+	}
+	assert selector.get_support()! == [0, 1]
+	assert selector.scores_.len == 3
+	// Batch removal ranks all four leave-one-out scores at once: the first two
+	// recorded scores must be the two largest scores of the initial round.
+	mut expected := []f64{len: 4}
+	for removed in 0 .. 4 {
+		mut trial := []int{}
+		for feature in 0 .. 4 {
+			if feature != removed {
+				trial << feature
+			}
+		}
+		expected[removed] = subset_correlation(data, target, trial)!
+	}
+	expected.sort()
+	assert selector.scores_[0] == expected[3]
+	assert selector.scores_[1] == expected[2]
+	assert selector.scores_[2] == subset_correlation(data, target, [0, 1])!
+}
+
+fn test_rfe_step_larger_than_remaining_features_is_clamped() {
+	data, target := selection_data()
+	mut selector := RFE.new(3, 10, subset_correlation)
+	selector.fit(data, target) or {
+		assert false, 'RFE clamped step fit failed: ${err}'
+		return
+	}
+	assert selector.get_support()! == [0, 1, 2]
+	assert selector.scores_.len == 2
+}
+
+fn test_rfe_rejects_non_finite_final_score() {
+	data, target := selection_data()
+	mut selector := RFE.new(4, 1, nan_scorer)
+	selector.fit(data, target) or {
+		assert err.msg().contains('final score is not finite')
+		return
+	}
+	assert false, 'expected the non-finite final score to be rejected'
+}
+
+fn test_sfs_rejects_zero_k() {
+	data, target := selection_data()
+	mut selector := SequentialForwardSelector.new(0, subset_correlation)
+	selector.fit(data, target) or {
+		assert err.msg().contains('positive')
 		return
 	}
 	assert false, 'expected k=0 to be rejected'
-	mut too_many := SequentialForwardSelector.new(5, subset_correlation)
-	too_many.fit(data, target) or {
+}
+
+fn test_sfs_rejects_k_above_feature_count() {
+	data, target := selection_data()
+	mut selector := SequentialForwardSelector.new(5, subset_correlation)
+	selector.fit(data, target) or {
+		assert err.msg().contains('exceeds the feature count')
 		return
 	}
 	assert false, 'expected k greater than feature count to be rejected'
-	mut bad_step := RFE.new(2, 0, subset_correlation)
-	bad_step.fit(data, target) or {
+}
+
+fn test_rfe_rejects_zero_step() {
+	data, target := selection_data()
+	mut selector := RFE.new(2, 0, subset_correlation)
+	selector.fit(data, target) or {
+		assert err.msg().contains('positive')
 		return
 	}
 	assert false, 'expected step=0 to be rejected'
-	mut non_finite := SequentialForwardSelector.new(1, nan_scorer)
-	non_finite.fit(data, target) or {
+}
+
+fn test_sfs_rejects_non_finite_scorer() {
+	data, target := selection_data()
+	mut selector := SequentialForwardSelector.new(1, nan_scorer)
+	selector.fit(data, target) or {
+		assert err.msg().contains('non-finite')
 		return
 	}
 	assert false, 'expected a non-finite scorer result to be rejected'
 }
 
-fn test_sequential_selectors_reject_invalid_data() {
+fn test_sfs_rejects_non_finite_features() {
 	mut selector := SequentialForwardSelector.new(1, subset_correlation)
 	selector.fit([[f64(1.0), math.nan()]], [f64(1.0)]) or {
+		assert err.msg().contains('non-finite')
 		return
 	}
 	assert false, 'expected non-finite features to be rejected'
-	mut rfe := RFE.new(1, 1, subset_correlation)
-	rfe.fit([[f64(1.0), 2.0]], [f64(1.0)]) or {
+}
+
+fn test_rfe_rejects_target_length_mismatch() {
+	mut selector := RFE.new(1, 1, subset_correlation)
+	selector.fit([[f64(1.0), 2.0]], [f64(1.0), 2.0]) or {
+		assert err.msg().contains('one value per data row')
 		return
 	}
 	assert false, 'expected a mismatched target length to be rejected'
