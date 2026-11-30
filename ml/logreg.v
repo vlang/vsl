@@ -313,55 +313,97 @@ fn (mut o LogReg) train_gradient_descent(config LogRegTrainConfig) {
 	}
 }
 
-// train_newton trains model using Newton's method
+// train_newton trains model using Newton's method.
+//
+// Each iteration makes a single pass over the contiguous row-major sample
+// matrix that fuses the linear predictor, the logistic evaluation, the gradient
+// and the upper triangle of the full (n+1)x(n+1) Hessian. This is numerically
+// the same system that gradients() and hessian() assemble (the logistic value
+// is shared between h(l) - y and h(l)(1 - h(l))), without per-iteration
+// matrix allocations or generic element access.
 fn (mut o LogReg) train_newton(config LogRegTrainConfig) {
+	m := o.data.nb_samples
 	n := o.data.nb_features
-	d, v, mut dm, mut hm := o.allocate_hessian()
+	if m == 0 {
+		return
+	}
+	weight_sum := o.sample_weight_sum()
+	lambda := o.params.get_lambda()
+	mut reg_scale := 0.0
+	if lambda > 0 {
+		reg_scale, _ = logreg_regularization_scales(lambda, weight_sum)
+	}
+	xs := o.data.x.data
+	ys := o.data.y
+	dim := n + 1
+	mut h_full := la.Matrix.new[f64](dim, dim)
+	mut grad := []f64{len: dim}
+	mut theta := o.params.access_thetas().clone()
+	mut bias := o.params.get_bias()
+	mut updated := false
 
 	for epoch := 0; epoch < config.epochs; epoch++ {
-		dcdtheta, dcdb := o.gradients()
-		mut d_mut := d.clone()
-		mut v_mut := v.clone()
-		w := o.hessian(mut d_mut, mut v_mut, mut dm, mut hm)
-
-		// build full Hessian matrix H = [hm v; vᵀ w]
-		mut h_full := la.Matrix.new[f64](n + 1, n + 1)
-		for i in 0 .. n {
+		for i in 0 .. h_full.data.len {
+			h_full.data[i] = 0.0
+		}
+		for j in 0 .. dim {
+			grad[j] = 0.0
+		}
+		for i in 0 .. m {
+			row := unsafe { xs[i * n..(i + 1) * n] }
+			mut l := 0.0
 			for j in 0 .. n {
-				h_full.set(i, j, hm.get(i, j))
+				l += row[j] * theta[j]
 			}
-			h_full.set(i, n, v[i])
-			h_full.set(n, i, v[i])
+			l += bias
+			p := fun.logistic(l)
+			weight_fraction := o.sample_weight(i) / weight_sum
+			wh := weight_fraction * (p - ys[i])
+			wd := weight_fraction * (p * (1.0 - p))
+			for j in 0 .. n {
+				xj := row[j]
+				grad[j] += xj * wh
+				scaled := wd * xj
+				base := j * dim
+				for k in j .. n {
+					h_full.data[base + k] += scaled * row[k]
+				}
+				h_full.data[base + n] += scaled
+			}
+			grad[n] += wh
+			h_full.data[n * dim + n] += wd
 		}
-		h_full.set(n, n, w)
-
-		// build gradient vector [dcdtheta; dcdb]
-		mut grad := []f64{len: n + 1}
-		theta := o.params.access_thetas()
-		for i in 0 .. n {
-			grad[i] = dcdtheta[i]
+		for j in 0 .. n {
+			if lambda > 0 {
+				grad[j] += reg_scale * theta[j]
+				h_full.data[j * dim + j] += reg_scale
+			}
+			for k in 0 .. j {
+				h_full.data[j * dim + k] = h_full.data[k * dim + j]
+			}
+			h_full.data[n * dim + j] = h_full.data[j * dim + n]
 		}
-		grad[n] = dcdb
 
 		// solve H * delta = -grad
-		mut delta := []f64{len: n + 1}
-		for i in 0 .. n + 1 {
+		mut delta := []f64{len: dim}
+		for i in 0 .. dim {
 			delta[i] = -grad[i]
 		}
 		la.den_solve(mut delta, h_full, delta, false)
 
-		// update parameters
-		mut new_theta := []f64{len: n}
 		for i in 0 .. n {
-			new_theta[i] = theta[i] + delta[i]
+			theta[i] += delta[i]
 		}
-		o.params.set_thetas(new_theta)
-		o.params.set_bias(o.params.get_bias() + delta[n])
+		bias += delta[n]
+		updated = true
 
-		// check convergence
 		if la.vector_norm(delta) < config.tolerance {
 			break
 		}
+	}
+	if updated {
+		o.params.set_thetas(theta)
+		o.params.set_bias(bias)
 	}
 }
 
