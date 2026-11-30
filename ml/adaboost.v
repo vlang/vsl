@@ -31,6 +31,8 @@ pub mut:
 	classes_       []f64
 }
 
+// new constructs an unfitted classifier with at least one estimator and a
+// positive, finite learning rate.
 pub fn AdaBoostClassifier.new(n_estimators int, learning_rate f64) !&AdaBoostClassifier {
 	if n_estimators < 1 {
 		return errors.error('AdaBoost requires at least one estimator', .einval)
@@ -62,6 +64,9 @@ fn fit_stump(data [][]f64, encoded []f64, weights []f64) DecisionStump {
 		}
 		values.sort()
 		for i in 1 .. values.len {
+			if values[i] == values[i - 1] {
+				continue
+			}
 			threshold := values[i - 1] * 0.5 + values[i] * 0.5
 			for polarity in [1, -1] {
 				mut weighted_error := 0.0
@@ -286,6 +291,8 @@ pub fn (model &AdaBoostClassifier) predict_proba(x []f64) ![]f64 {
 	return [1.0 - probability, probability]
 }
 
+// predict_many returns the predicted class label for every row, rejecting an
+// unfitted model even when the batch is empty.
 pub fn (model &AdaBoostClassifier) predict_many(data [][]f64) ![]f64 {
 	ensure_fitted(model) or {
 		return err

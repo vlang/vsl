@@ -130,6 +130,15 @@ fn test_adaboost_midpoint_does_not_overflow() {
 	assert predictions == target
 }
 
+fn test_adaboost_skips_tied_thresholds_on_constant_feature() {
+	data := [[f64(0.0), 1.0], [0.0, 2.0], [0.0, 3.0], [0.0, 4.0]]
+	target := [f64(1.0), 1.0, 0.0, 1.0]
+	mut model := AdaBoostClassifier.new(3, 1.0)!
+	model.fit(data, target)!
+	assert model.learners.len > 0
+	assert model.learners[0].stump.feature == 1, 'a constant feature must not supply a stump'
+}
+
 fn test_adaboost_failed_refit_preserves_metadata() {
 	mut model := AdaBoostClassifier.new(2, 1.0)!
 	model.fit([[f64(0.0), 0.0], [0.0, 1.0]], [f64(10.0), 20.0])!
