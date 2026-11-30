@@ -1,4 +1,4 @@
-module random
+module dist
 
 import math
 
@@ -114,6 +114,18 @@ fn test_gamma_and_beta_moments() {
 	}
 	assert math.abs(gamma_total / f64(count) - 6.0) < 0.15
 	assert math.abs(beta_total / f64(count) - 0.4) < 0.02
+}
+
+fn test_beta_sample_handles_small_and_large_shapes() {
+	mut rng := RNG.new(1234)
+	for _ in 0 .. 1000 {
+		value := beta_sample(mut rng, 0.001, 0.001)!
+		assert value > 0.0 && value < 1.0
+		other := beta_sample(mut rng, 0.05, 0.5)!
+		assert other > 0.0 && other < 1.0
+	}
+	large := beta_sample(mut rng, 1e300, 1e300)!
+	assert large > 0.0 && large < 1.0
 }
 
 fn test_binomial_and_poisson_moments() {

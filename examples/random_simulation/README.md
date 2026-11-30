@@ -11,5 +11,5 @@ cd ~/.vmodules
 v run ./vsl/examples/random_simulation/main.v
 ```
 
-See the [`vsl.random` API](../../random/README.md) for reproducibility,
+See the [`vsl.dist` API](../../dist/README.md) for reproducibility,
 samplers, and numerical limitations.

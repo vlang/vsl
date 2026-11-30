@@ -1,4 +1,4 @@
-module random
+module dist
 
 import math
 
@@ -48,14 +48,13 @@ pub fn (mut rng RNG) next_u64() u64 {
 	return (u64(rng.next_u32()) << 32) | u64(rng.next_u32())
 }
 
-// uniform returns a value strictly inside (0, 1) using 53 bits of precision.
+// uniform returns a value strictly inside (0, 1) using 52 bits of precision.
+// The +0.5 offset is exact at this width, so even the largest draw rounds to
+// 1 - 2^-53 instead of 1.0; logarithms of results are always finite.
 pub fn (mut rng RNG) uniform() f64 {
 	high := u64(rng.next_u32() >> 6)
-	low := u64(rng.next_u32() >> 5)
-	value := (f64((high << 27) | low) + 0.5) / 9007199254740992.0
-	// At x = 2^53 - 1 the .5 ties to even and rounds up to 2^53, giving 1.0.
-	// Return the largest representable draw below 1 for that one state.
-	return if value >= 1.0 { 9007199254740991.0 / 9007199254740992.0 } else { value }
+	low := u64(rng.next_u32() >> 6)
+	return (f64((high << 26) | low) + 0.5) / 4503599627370496.0
 }
 
 // normal returns a standard normal draw using Box-Muller with a cached spare.
@@ -84,10 +83,11 @@ pub fn (mut rng RNG) normal() f64 {
 // integer returns a uniform integer in the inclusive range [low, high].
 pub fn (mut rng RNG) integer(low int, high int) !int {
 	if low > high {
-		return error('random.integer: low must not exceed high')
+		return error('dist.integer: low must not exceed high')
 	}
-	// u64 wraps the inclusive width of the full int range to 0; that case maps
-	// every 64-bit candidate to an int bit pattern and needs no rejection.
+	// Widen before subtracting: high - low overflows int for wide ranges.
+	// u64 arithmetic gives the exact inclusive width, wrapping to 0 only for
+	// the full int range, where every 64-bit pattern is already in range.
 	span := u64(high) - u64(low) + 1
 	for {
 		candidate := rng.next_u64()
@@ -96,7 +96,8 @@ pub fn (mut rng RNG) integer(low int, high int) !int {
 		}
 		limit := u64(0xffffffffffffffff) - u64(0xffffffffffffffff) % span
 		if candidate < limit {
-			return int(u64(low) + candidate % span)
+			// Add the offset in 64 bits before narrowing to int.
+			return int(i64(low) + i64(candidate % span))
 		}
 	}
 }
@@ -109,6 +110,6 @@ pub fn (mut rng RNG) split() &RNG {
 
 // fork returns an independent generator seeded from a fixed seed without
 // advancing the caller. Useful when many streams must be reproducible.
-pub fn (mut rng RNG) fork(index u64) &RNG {
+pub fn (rng &RNG) fork(index u64) &RNG {
 	return RNG.new(mix64(rng.seed ^ mix64(index)))
 }

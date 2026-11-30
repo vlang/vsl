@@ -1,4 +1,4 @@
-module random
+module dist
 
 fn test_integer_accepts_full_int_range() {
 	mut rng := RNG.new(5)
