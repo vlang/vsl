@@ -35,7 +35,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
 | Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 FIR/IIR design and further wavelets |
-| Multidimensional image processing and morphology | Missing | — | #585 |
+| Multidimensional image processing and morphology | Partial | [ndimage][vsl-ndimage] | #585 additional filters and connectivity options |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
 | Device selection and accelerator backends | Partial | [compute][vsl-compute], [CUDA][vsl-cuda], [VCL][vsl-vcl], [Vulkan][vsl-vulkan] | #525–#528 |
@@ -81,7 +81,10 @@ linear-fit benchmark with identical seeded fixtures and pre-timing verification
 is available; broader scikit-learn and GSL comparisons remain in
 [#529](https://github.com/vlang/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
 partitioning layer; real multi-device execution remains in
-[#525](https://github.com/vlang/vsl/issues/525). Authoritative API
+[#525](https://github.com/vlang/vsl/issues/525). `vsl.ndimage` now provides N-dimensional arrays with five boundary modes,
+Gaussian and median filters, Sobel gradients, binary morphology, and
+face-connected component labeling; additional filter families and connectivity
+options remain in [#585](https://github.com/vlang/vsl/issues/585). Authoritative API
 references for each domain follow:
 
 ### Dense and sparse linear algebra
@@ -254,6 +257,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-statistics]: ../la/statistics.v
 [vsl-dist]: ../dist/README.md
 [vsl-poly]: ../poly/README.md
+[vsl-ndimage]: ../ndimage/README.md
 [vsl-roots]: ../roots/README.md
 [vsl-ode]: ../ode/README.md
 [vsl-integrate]: ../integrate/README.md

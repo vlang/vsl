@@ -33,6 +33,7 @@ portable_packages=(
 	vsl/metrics
 	vsl/ml
 	vsl/model_selection
+	vsl/ndimage
 	vsl/noise
 	vsl/ode
 	vsl/plot
