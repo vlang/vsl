@@ -16,6 +16,14 @@ mut:
 // DecisionTreeRegressor is a CART regression tree with squared-error splits.
 // Splits are deterministic: features and midpoint thresholds are scanned in
 // ascending order, and ties keep the first candidate.
+//
+// This is the standalone `fit`/`predict` `!`-Result API for numeric matrices,
+// matching KNNRegressor and LinReg. It is intentionally separate from the
+// observer-based `DecisionTree` (which binds to `Data[f64]`, retrains on data
+// changes and selects `CriterionType.mse` for regression) and from
+// `RandomForest`, which ensembles observer `DecisionTree` instances. Sharing
+// their node/splitting internals would couple two different ownership and
+// error-handling models, so the two implementations stay separate.
 @[heap]
 pub struct DecisionTreeRegressor {
 mut:
@@ -29,6 +37,9 @@ pub mut:
 	fitted         bool
 }
 
+// DecisionTreeRegressor.new validates the tree limits and returns an unfitted
+// regressor. max_depth must be non-negative, min_samples_leaf at least one,
+// and min_split_gain finite and non-negative.
 pub fn DecisionTreeRegressor.new(max_depth int, min_samples_leaf int, min_split_gain f64) !&DecisionTreeRegressor {
 	if max_depth < 0 || min_samples_leaf < 1 {
 		return errors.error('regression tree parameters must be non-negative', .einval)
@@ -89,7 +100,8 @@ fn find_best_split(data [][]f64, target []f64, indices []int, min_leaf int) ?Spl
 			if current == previous {
 				continue
 			}
-			threshold := (previous + current) * 0.5
+			// Halve before adding so large finite values cannot overflow to +Inf.
+			threshold := previous * 0.5 + current * 0.5
 			mut left_count := 0
 			mut right_count := 0
 			mut left_sum := 0.0
@@ -238,7 +250,12 @@ pub fn (model &DecisionTreeRegressor) predict(x []f64) !f64 {
 	return node.value
 }
 
+// predict_many returns one prediction per row, validating the fitted state
+// before the batch so even an empty batch is rejected for an unfitted model.
 pub fn (model &DecisionTreeRegressor) predict_many(data [][]f64) ![]f64 {
+	if !model.fitted || model.root == none {
+		return errors.error('regression tree must be fitted before predict', .efailed)
+	}
 	mut predictions := []f64{len: data.len}
 	for i, row in data {
 		predictions[i] = model.predict(row) or {

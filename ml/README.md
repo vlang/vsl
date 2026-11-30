@@ -225,7 +225,26 @@ println(model.predict([f64(3.5)])!)
 ```
 
 `fit` requires finite rectangular data and a matching finite target. `predict`
-and `predict_many` validate feature counts and reject non-finite inputs.
+and `predict_many` validate feature counts and reject non-finite inputs;
+`predict_many` also rejects an unfitted model for an empty batch.
 SVR and boosting regressors remain open in #517.
+
+### How this relates to `DecisionTree` and `RandomForest`
+
+`vsl.ml` keeps two tree APIs with an intentional boundary:
+
+- `DecisionTree` is an observer of `Data[f64]`: it retrains when the data
+  changes, uses setters for its limits, and can split with gini, entropy, or
+  `CriterionType.mse`. `RandomForest` ensembles these observer trees with
+  bootstrap sampling and a per-split feature limit.
+- `DecisionTreeRegressor` is a plain numeric-matrix model with the standalone
+  `fit`/`predict` `!`-Result convention used by `KNNRegressor` and `LinReg`.
+  It always minimizes squared error, validates every input explicitly, and
+  does not observe mutable data.
+
+They therefore do not share node or splitting internals: merging them would
+couple an observer/panic-based API to an explicit-error API and change both.
+For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
+deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
