@@ -68,7 +68,9 @@ positive-definite CSR matrices with multiple right-hand sides;
 backend-dispatched sparse direct solvers remain in
 [#567](https://github.com/vlang/vsl/issues/567). `vsl.fun.bessel_jv` and
 `bessel_iv` add real-order J and I; fractional Y and K remain open in
-[#541](https://github.com/vlang/vsl/issues/541). Authoritative API references
+[#541](https://github.com/vlang/vsl/issues/541). `vsl.la.CCMatrix` now supports
+validated matvec and transpose matvec; broader sparse formats and solvers remain
+in [#524](https://github.com/vlang/vsl/issues/524). Authoritative API references
 for each domain follow:
 
 ### Dense and sparse linear algebra

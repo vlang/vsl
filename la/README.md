@@ -17,6 +17,8 @@ an MPI implementation and exposes `SparseConfig.with_comm`. Without the flag,
   remainder, matrix multiplication, and transposition
 - **Advanced Operations**: Decompositions (LU, QR, SVD), eigenvalue analysis
 - **Sparse Matrices**: Efficient storage and operations for sparse data
+- **CSC Operations**: Matrix-vector and transpose matvec directly on
+  column-compressed f64 storage, plus `nnz()` and `size()`
 - **Sparse LU**: Reusable partial-pivoted LU factorization for f64 CSR matrices
 - **Sparse Cholesky**: Reusable Cholesky factorization for symmetric
   positive-definite f64 CSR matrices, with single and multiple right-hand sides
@@ -100,6 +102,26 @@ mut v2 := [4.0, 5.0, 6.0]
 // Calculate dot product
 dot := la.vector_dot(v1, v2)
 println('Dot product: ${dot}')
+```
+
+### Column-compressed operations
+
+`CCMatrix` (column-compressed/CSC) supports `matvec(vector)` for `A * x`,
+`rmatvec(vector)` for `A^T * x`, `nnz()`, and `size()`. Storage is validated on
+every call: column pointers must be monotone and bracket the stored values, row
+indices must be in range, and matrix and vector values must be finite. Results
+are checked for non-finite values before they are returned.
+
+```v
+import vsl.la
+
+mut entries := la.Triplet.new[f64](2, 2, 3)
+entries.put(0, 0, 2.0)!
+entries.put(1, 0, -1.0)!
+entries.put(1, 1, 3.0)!
+matrix := entries.to_cc()
+y := matrix.matvec([f64(1.0), 2.0])!
+println(y)
 ```
 
 ### Solving Linear Systems
