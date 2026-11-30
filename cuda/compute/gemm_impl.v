@@ -8,8 +8,10 @@ import vsl.cuda
 // It mirrors the role of vcl.Vector / vulkan.GpuBuffer in those backends.
 struct GpuBuf {
 mut:
-	ptr  voidptr
-	size int
+	ptr       voidptr
+	size      int
+	pooled    cuda.PooledBuffer
+	is_pooled bool
 }
 
 // CudaI8Matrix owns an aligned signed-INT8 matrix uploaded to a CUDA device.
@@ -24,11 +26,28 @@ mut:
 	data        GpuBuf
 }
 
+// gpu_buf_from_pool acquires count * sizeof(T) bytes from dev.pool when available,
+// falling back to direct cudaMalloc for uninitialized CudaDevice{} handles.
+fn gpu_buf_from_pool[T](dev &cuda.CudaDevice, count int) !GpuBuf {
+	sz := int(sizeof(T)) * count
+	if !isnil(dev) && !isnil(dev.pool) {
+		mut p := unsafe { dev.pool }
+		pooled := p.acquire(u64(sz))!
+		return GpuBuf{
+			ptr:       pooled.ptr
+			size:      sz
+			pooled:    pooled
+			is_pooled: true
+		}
+	}
+	return gpu_buf_new[T](count)
+}
+
 // gpu_buf_new allocates count * sizeof(T) bytes on the GPU.
 fn gpu_buf_new[T](count int) !GpuBuf {
 	mut ptr := unsafe { nil }
 	sz := int(sizeof(T)) * count
-	status := C.cudaMalloc(&ptr, sz)
+	status := C.cudaMalloc(&ptr, u64(sz))
 	if status != 0 {
 		return error('gpu_buf_new: cudaMalloc failed (status ${status})')
 	}
@@ -38,29 +57,53 @@ fn gpu_buf_new[T](count int) !GpuBuf {
 	}
 }
 
-// upload copies host slice → GPU buffer.
+// upload copies host slice -> GPU buffer.
 fn (mut b GpuBuf) upload[T](data []T) ! {
-	status := C.cudaMemcpy(b.ptr, data.data, int(sizeof(T)) * data.len,
-		C.cuda_memcpy_host_to_device)
+	if data.len == 0 {
+		return
+	}
+	sz := u64(int(sizeof(T)) * data.len)
+	if b.is_pooled {
+		b.pooled.upload_sync(data.data, sz)!
+		return
+	}
+	status := C.cudaMemcpy(b.ptr, data.data, sz, cuda.cuda_memcpy_host_to_device)
 	if status != 0 {
-		return error('GpuBuf.upload: cudaMemcpy H→D failed (status ${status})')
+		return error('GpuBuf.upload: cudaMemcpy H->D failed (status ${status})')
 	}
 }
 
-// download copies GPU buffer → host slice.
+// download copies GPU buffer -> host slice.
 fn (b &GpuBuf) download[T](mut out []T) ! {
-	status := C.cudaMemcpy(out.data, b.ptr, int(sizeof(T)) * out.len, C.cuda_memcpy_device_to_host)
+	if out.len == 0 {
+		return
+	}
+	sz := u64(int(sizeof(T)) * out.len)
+	if b.is_pooled {
+		b.pooled.download_sync(out.data, sz)!
+		return
+	}
+	status := C.cudaMemcpy(out.data, b.ptr, sz, cuda.cuda_memcpy_device_to_host)
 	if status != 0 {
-		return error('GpuBuf.download: cudaMemcpy D→H failed (status ${status})')
+		return error('GpuBuf.download: cudaMemcpy D->H failed (status ${status})')
 	}
 }
 
 const max_i8_gemm_reduction = 131068
 
-// release frees the GPU buffer.
-fn (b &GpuBuf) release() {
+// release returns the GPU buffer to its pool or frees it directly.
+fn (mut b GpuBuf) release() {
+	if b.is_pooled {
+		b.pooled.release()
+		b.ptr = unsafe { nil }
+		b.size = 0
+		b.is_pooled = false
+		return
+	}
 	if !isnil(b.ptr) {
 		C.cudaFree(b.ptr)
+		b.ptr = unsafe { nil }
+		b.size = 0
 	}
 }
 
@@ -70,11 +113,11 @@ pub fn gemm_cuda_impl(dev &cuda.CudaDevice, a_col []f64, b_col []f64, m int, n i
 	alpha := f64(1.0)
 	beta := f64(0.0)
 
-	mut d_a := gpu_buf_new[f64](m * k)!
+	mut d_a := gpu_buf_from_pool[f64](dev, m * k)!
 	defer { d_a.release() }
-	mut d_b := gpu_buf_new[f64](k * n)!
+	mut d_b := gpu_buf_from_pool[f64](dev, k * n)!
 	defer { d_b.release() }
-	mut d_c := gpu_buf_new[f64](m * n)!
+	mut d_c := gpu_buf_from_pool[f64](dev, m * n)!
 	defer { d_c.release() }
 
 	d_a.upload[f64](a_col)!
@@ -96,14 +139,14 @@ pub fn gemm_cuda_impl(dev &cuda.CudaDevice, a_col []f64, b_col []f64, m int, n i
 // gemm_i8_i64_cuda_impl computes row-major A[M,K] * B[K,N] with cuBLAS.
 // Each device reduction is bounded so its exact INT32 result cannot overflow.
 fn gemm_i8_i64_cuda_impl(dev &cuda.CudaDevice, a_data []i8, b_data []i8, m int, n int, k int) ![]i64 {
-	mut d_b := gpu_buf_new[i8](b_data.len)!
+	mut d_b := gpu_buf_from_pool[i8](dev, b_data.len)!
 	defer { d_b.release() }
 	d_b.upload[i8](b_data)!
 	return gemm_i8_i64_cuda_preuploaded_b_impl(dev, a_data, d_b.ptr, m, n, k)
 }
 
-fn upload_i8_matrix_cuda_impl(data []i8) !GpuBuf {
-	mut device_data := gpu_buf_new[i8](data.len)!
+fn upload_i8_matrix_cuda_impl(dev &cuda.CudaDevice, data []i8) !GpuBuf {
+	mut device_data := gpu_buf_from_pool[i8](dev, data.len)!
 	device_data.upload[i8](data) or {
 		device_data.release()
 		return err
@@ -112,9 +155,9 @@ fn upload_i8_matrix_cuda_impl(data []i8) !GpuBuf {
 }
 
 fn gemm_i8_i64_cuda_preuploaded_b_impl(dev &cuda.CudaDevice, a_data []i8, b_ptr voidptr, m int, n int, k int) ![]i64 {
-	mut d_a := gpu_buf_new[i8](a_data.len)!
+	mut d_a := gpu_buf_from_pool[i8](dev, a_data.len)!
 	defer { d_a.release() }
-	mut d_c := gpu_buf_new[i32](m * n)!
+	mut d_c := gpu_buf_from_pool[i32](dev, m * n)!
 	defer { d_c.release() }
 	d_a.upload[i8](a_data)!
 	alpha := i32(1)
@@ -152,11 +195,11 @@ pub fn gemv_cuda_impl(dev &cuda.CudaDevice, a_col []f64, x_data []f64, m int, n 
 	alpha := f64(1.0)
 	beta := f64(0.0)
 
-	mut d_a := gpu_buf_new[f64](m * n)!
+	mut d_a := gpu_buf_from_pool[f64](dev, m * n)!
 	defer { d_a.release() }
-	mut d_x := gpu_buf_new[f64](n)!
+	mut d_x := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_x.release() }
-	mut d_y := gpu_buf_new[f64](m)!
+	mut d_y := gpu_buf_from_pool[f64](dev, m)!
 	defer { d_y.release() }
 
 	d_a.upload[f64](a_col)!
@@ -175,7 +218,7 @@ pub fn gemv_cuda_impl(dev &cuda.CudaDevice, a_col []f64, x_data []f64, m int, n 
 
 // mul_scalar_cuda_impl scales a vector: y = s * x using cuBLAS dscal.
 pub fn mul_scalar_cuda_impl(dev &cuda.CudaDevice, x_data []f64, s f64) ![]f64 {
-	mut d_x := gpu_buf_new[f64](x_data.len)!
+	mut d_x := gpu_buf_from_pool[f64](dev, x_data.len)!
 	defer { d_x.release() }
 
 	d_x.upload[f64](x_data)!

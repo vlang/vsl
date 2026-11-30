@@ -29,12 +29,12 @@ API. Recheck upstream documentation when updating this tracker.
 | Dense linear algebra and BLAS/LAPACK | Partial | [blas][vsl-blas], [la][vsl-la], [lapack][vsl-lapack] | #65, #529 |
 | Sparse formats and solvers | Partial | [sparse APIs][vsl-sparse] | #524 more formats/preconditioners; #567 dtypes and backend coverage |
 | Special functions | Partial | [fun][vsl-fun] | #540–#543, #556–#558 |
-| Statistics and probability | Partial | [statistics][vsl-statistics], [dist][vsl-dist] | #523, #559, #572 |
-| Interpolation and splines | Partial | [fun][vsl-fun], [poly][vsl-poly] | #522 |
+| Statistics and probability | Partial | [statistics][vsl-statistics], [dist][vsl-dist] | #523 broader distribution families, #559, #572 |
+| Interpolation and splines | Partial | [fun][vsl-fun], [poly][vsl-poly] | #522 higher dimensions |
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
-| Signal processing and wavelets | Missing | [fft][vsl-fft] only | #560 |
+| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 FIR/IIR design and further wavelets |
 | Multidimensional image processing and morphology | Missing | — | #585 |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
@@ -43,8 +43,38 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). Details and
-authoritative API references for each domain follow:
+open in [#558](https://github.com/vlang/vsl/issues/558). In ML, `vsl.ml.PCA` now
+provides a portable fit/transform/inverse-transform implementation using the
+symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
+mixtures remain open in [#518](https://github.com/vlang/vsl/issues/518). In
+`vsl.metrics`, sigmoid and isotonic calibration plus caller-partitioned
+cross-fitted calibration are available; multiclass calibration remains open in
+[#589](https://github.com/vlang/vsl/issues/589). `vsl.preprocessing` offers
+variance, univariate, sequential-forward, and recursive feature-elimination
+selectors; caller-supplied subset scoring keeps cross-validation inside the
+scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
+and `LinReg`; other estimators, ONNX export, and cross-version compatibility
+matrices remain open in [#580](https://github.com/vlang/vsl/issues/580).
+`vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
+and boosting regressors remain open in
+[#517](https://github.com/vlang/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
+adds a deterministic discrete AdaBoost ensemble with weighted stumps,
+`decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
+and stacking remain open in [#516](https://github.com/vlang/vsl/issues/516).
+`vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
+Newton solver for square systems, with iteration/evaluation diagnostics.
+`vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
+positive-definite CSR matrices with multiple right-hand sides;
+backend-dispatched sparse direct solvers remain in
+[#567](https://github.com/vlang/vsl/issues/567). `vsl.fun.bessel_jv` and
+`bessel_iv` add real-order J and I; fractional Y and K remain open in
+[#541](https://github.com/vlang/vsl/issues/541). `vsl.la.CCMatrix` now supports
+validated matvec and transpose matvec; broader sparse formats and solvers remain
+in [#524](https://github.com/vlang/vsl/issues/524). `vsl.preprocessing` now has
+versioned, validated scaler artifacts for train/inference parity; artifacts for
+the remaining transformers stay in
+[#514](https://github.com/vlang/vsl/issues/514). Authoritative API references
+for each domain follow:
 
 ### Dense and sparse linear algebra
 
@@ -91,6 +121,10 @@ selection using NumPy's `auto`, `fd`, `doane`, `scott`, `stone`, `rice`,
 now provides one-pass mean, variance, standard deviation, and extrema for
 finite samples; `vsl.stats.quantile` and `percentile` implement linear Type 7
 interpolation, and weighted quantiles use NumPy's inverted-CDF method.
+`vsl.dist` also provides a seeded, global-state-free PCG32 generator with
+`split`/`fork` streams, core samplers (uniform, normal, exponential, gamma,
+beta, binomial, Poisson), and PDF/CDF helpers; supported parameter bounds are
+documented in its README.
 Weighted histogram summaries support non-uniform bin widths and normalize
 against total observation weight, including observations outside the range.
 See the runnable [descriptive statistics example](../examples/stats_descriptive/README.md).
@@ -107,7 +141,10 @@ and [#572](https://github.com/vlang/vsl/issues/572).
 
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
-VSL has selected interpolation helpers, B-spline curves, Newton, bisection, a
+VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
+together with linear, natural/clamped/periodic cubic-spline, and
+shape-preserving PCHIP interpolators (each with value, derivative, and exact
+integral APIs), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
@@ -132,11 +169,17 @@ The existing VSL integration guide is not evidence of an implementation.
 
 ### FFT and signal processing
 
-VSL wraps PocketFFT for common real and complex f32/f64 transforms. No
-comparable public filtering, windowing, resampling, or wavelet API was found.
+VSL wraps PocketFFT for common real and complex f32/f64 transforms. The
+`vsl.signal` module adds symmetric/periodic windows (Hann, Hamming, Blackman,
+Bartlett, boxcar, Kaiser), direct convolution and correlation with
+`full`/`same`/`valid` output conventions, transposed direct-form-II FIR/IIR
+filtering with reusable streaming state, and one-level orthonormal Haar
+forward/inverse transforms. FIR/IIR design routines, resampling, filter-design
+fixtures beyond hand-checked coefficients, and wavelet families other than
+Haar are intentionally omitted; see [#560](https://github.com/vlang/vsl/issues/560).
 See SciPy [`fft`][scipy-fft] and [`signal`][scipy-signal], and GSL [`FFT`][gsl-fft]
-and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang/vsl/issues/527),
-[#528](https://github.com/vlang/vsl/issues/528), and [#560](https://github.com/vlang/vsl/issues/560).
+and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang/vsl/issues/527)
+and [#528](https://github.com/vlang/vsl/issues/528).
 
 ### Multidimensional image processing
 
@@ -207,6 +250,7 @@ estimates; continued coverage, including boundary-aware methods, is tracked in
 [vsl-ode]: ../ode/README.md
 [vsl-integrate]: ../integrate/README.md
 [vsl-fft]: ../fft/README.md
+[vsl-signal]: ../signal/README.md
 [vsl-ml]: ../ml/README.md
 [vsl-preprocessing]: ../preprocessing/README.md
 [vsl-model-selection]: ../model_selection/README.md

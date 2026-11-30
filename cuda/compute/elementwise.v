@@ -44,9 +44,9 @@ fn activation_forward_cuda(dev &cuda.CudaDevice, mode cuda.CudnnActivationMode, 
 	}
 	defer { C.cudnnDestroyTensorDescriptor(tensor_desc) }
 
-	mut d_x := gpu_buf_new[f64](n)!
+	mut d_x := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_x.release() }
-	mut d_y := gpu_buf_new[f64](n)!
+	mut d_y := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_y.release() }
 
 	d_x.upload[f64](x_data)!
@@ -101,9 +101,9 @@ pub fn add_vec_cuda(dev &cuda.CudaDevice, a_data []f64, b_data []f64) ![]f64 {
 		return add_vec_cpu_f64(a_data, b_data)
 	}
 	n := a_data.len
-	mut d_a := gpu_buf_new[f64](n)!
+	mut d_a := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_a.release() }
-	mut d_b := gpu_buf_new[f64](n)!
+	mut d_b := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_b.release() }
 
 	d_a.upload[f64](a_data)!
@@ -142,7 +142,7 @@ pub fn add_scalar_cuda(dev &cuda.CudaDevice, x_data []f64, s f64) ![]f64 {
 	}
 	n := x_data.len
 
-	mut d_y := gpu_buf_new[f64](n)!
+	mut d_y := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_y.release() }
 	d_y.upload[f64](x_data)!
 
@@ -191,9 +191,9 @@ pub fn softmax_cuda(dev &cuda.CudaDevice, x_data []f64) ![]f64 {
 	}
 	defer { C.cudnnDestroyTensorDescriptor(tensor_desc) }
 
-	mut d_x := gpu_buf_new[f64](n)!
+	mut d_x := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_x.release() }
-	mut d_y := gpu_buf_new[f64](n)!
+	mut d_y := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_y.release() }
 
 	d_x.upload[f64](x_data)!
@@ -279,7 +279,8 @@ pub fn conv2d_cuda(dev &cuda.CudaDevice, input []f64, kernel []f64, batch int, i
 	// For general stride, we use explicit padding
 	pad_h := (k_h - 1) / 2
 	pad_w := (k_w - 1) / 2
-	s2b := C.cudnnSetConvolution2dDescriptor(conv_desc, pad_h, pad_w, stride_h, stride_w, 1, 1, 0)
+	s2b := C.cudnnSetConvolution2dDescriptor(conv_desc, pad_h, pad_w, stride_h, stride_w, 1, 1, 1,
+		cuda.cudnn_data_type_double)
 	if s2b != cuda.cudnn_status_success {
 		C.cudnnDestroyConvolutionDescriptor(conv_desc)
 		return error('conv2d_cuda: cudnnSetConvolution2dDescriptor: ${cuda.cudnn_error(s2b)}')
@@ -325,16 +326,16 @@ pub fn conv2d_cuda(dev &cuda.CudaDevice, input []f64, kernel []f64, batch int, i
 	k_size := out_ch * in_ch * k_h * k_w
 	out_size := out_n * out_c * out_h_res * out_w_res
 
-	mut d_in := gpu_buf_new[f64](in_size)!
+	mut d_in := gpu_buf_from_pool[f64](dev, in_size)!
 	defer { d_in.release() }
-	mut d_kernel := gpu_buf_new[f64](k_size)!
+	mut d_kernel := gpu_buf_from_pool[f64](dev, k_size)!
 	defer { d_kernel.release() }
-	mut d_out := gpu_buf_new[f64](out_size)!
+	mut d_out := gpu_buf_from_pool[f64](dev, out_size)!
 	defer { d_out.release() }
 
 	mut d_ws := GpuBuf{}
 	if ws_bytes > 0 {
-		d_ws = gpu_buf_new[u8](int(ws_bytes))!
+		d_ws = gpu_buf_from_pool[u8](dev, int(ws_bytes))!
 		defer { d_ws.release() }
 	}
 
