@@ -55,17 +55,17 @@ pub fn layernorm_cuda_impl(dev &cuda.CudaDevice, x_data []f64, gamma []f64, beta
 		return error('layernorm_cuda_impl: cudnnSetTensor4dDescriptor(y): ${cuda.cudnn_error(sty)}')
 	}
 
-	mut d_x := gpu_buf_new[f64](n)!
+	mut d_x := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_x.release() }
-	mut d_gamma := gpu_buf_new[f64](n)!
+	mut d_gamma := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_gamma.release() }
-	mut d_beta := gpu_buf_new[f64](n)!
+	mut d_beta := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_beta.release() }
-	mut d_y := gpu_buf_new[f64](n)!
+	mut d_y := gpu_buf_from_pool[f64](dev, n)!
 	defer { d_y.release() }
-	mut d_mean := gpu_buf_new[f64](1)!
+	mut d_mean := gpu_buf_from_pool[f64](dev, 1)!
 	defer { d_mean.release() }
-	mut d_inv_var := gpu_buf_new[f64](1)!
+	mut d_inv_var := gpu_buf_from_pool[f64](dev, 1)!
 	defer { d_inv_var.release() }
 
 	d_x.upload[f64](x_data)!

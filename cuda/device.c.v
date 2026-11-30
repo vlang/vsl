@@ -30,10 +30,20 @@ pub mut:
 	cudnn CudnnHandle
 	// stream is the CUDA stream used for operations.
 	stream CudaStream
+	// pool is the reusable device-memory buffer pool owned by this device.
+	pool &GpuBufferPool = unsafe { nil }
 }
 
-// release releases all CUDA resources (context, cuBLAS, cuDNN, stream).
+// release releases all CUDA resources (stream, buffer pool, cuBLAS, cuDNN, context).
 pub fn (mut d CudaDevice) release() ! {
+	if !isnil(d.stream) {
+		C.cudaStreamSynchronize(d.stream)
+	}
+	if !isnil(d.pool) {
+		mut p := unsafe { d.pool }
+		p.destroy()
+		d.pool = unsafe { nil }
+	}
 	if d.cublas != 0 {
 		status := C.cublasDestroy_v2(d.cublas)
 		if status != cublas_status_success {
@@ -48,13 +58,20 @@ pub fn (mut d CudaDevice) release() ! {
 		}
 		d.cudnn = 0
 	}
+	if !isnil(d.stream) {
+		stream_status := C.cudaStreamDestroy(d.stream)
+		if stream_status != 0 {
+			return error('cuda: failed to destroy CUDA stream: ${cuda_error(stream_status)}')
+		}
+		d.stream = CudaStream(unsafe { nil })
+	}
 	if d.ctx != CudaContext(0) {
 		C.cuCtxDestroy(d.ctx)
 		d.ctx = CudaContext(0)
 	}
 }
 
-// init initializes cuBLAS and cuDNN handles for this device.
+// init initializes CUDA stream, cuBLAS/cuDNN handles, and buffer pool for this device.
 pub fn (mut d CudaDevice) init() ! {
 	// Set the runtime API device — this creates a runtime context on the GPU.
 	// cuBLAS and cuDNN use the runtime API, so this is the only context needed.
@@ -62,25 +79,113 @@ pub fn (mut d CudaDevice) init() ! {
 	// mixing in the driver API context creation, which can conflict.
 	cuda_set_dev_status := C.cudaSetDevice(d.device_id)
 	if cuda_set_dev_status != 0 {
-		return error('cuda: cudaSetDevice(${d.device_id}) failed (status ${cuda_set_dev_status})')
+		return error('cuda: cudaSetDevice(${d.device_id}) failed: ${cuda_error(cuda_set_dev_status)}')
 	}
 
-	// Create cuBLAS handle — uses runtime's current context.
+	// Create dedicated CUDA stream for this device.
+	mut stream := CudaStream(unsafe { nil })
+	stream_status := C.cudaStreamCreate(&stream)
+	if stream_status != 0 {
+		return error('cuda: cudaStreamCreate failed: ${cuda_error(stream_status)}')
+	}
+	d.stream = stream
+
+	// Create cuBLAS handle and bind it to the device stream.
 	mut cublas := CublasHandle(0)
 	status := C.cublasCreate_v2(&cublas)
 	if status != cublas_status_success {
+		C.cudaStreamDestroy(d.stream)
+		d.stream = CudaStream(unsafe { nil })
 		return error('cuda: failed to create cuBLAS handle: ${cublas_error(status)}')
 	}
 	d.cublas = cublas
+	cublas_stream_status := C.cublasSetStream_v2(d.cublas, d.stream)
+	if cublas_stream_status != cublas_status_success {
+		C.cublasDestroy_v2(d.cublas)
+		d.cublas = 0
+		C.cudaStreamDestroy(d.stream)
+		d.stream = CudaStream(unsafe { nil })
+		return error('cuda: failed to bind cuBLAS stream: ${cublas_error(cublas_stream_status)}')
+	}
 
-	// Create cuDNN handle
+	// Create cuDNN handle and bind it to the device stream.
 	mut cudnn := CudnnHandle(0)
 	cudnn_status := C.cudnnCreate(&cudnn)
 	if cudnn_status != cudnn_status_success {
 		C.cublasDestroy_v2(d.cublas)
+		d.cublas = 0
+		C.cudaStreamDestroy(d.stream)
+		d.stream = CudaStream(unsafe { nil })
 		return error('cuda: failed to create cuDNN handle: ${cudnn_error(cudnn_status)}')
 	}
 	d.cudnn = cudnn
+	cudnn_stream_status := C.cudnnSetStream(d.cudnn, d.stream)
+	if cudnn_stream_status != cudnn_status_success {
+		C.cudnnDestroy(d.cudnn)
+		d.cudnn = 0
+		C.cublasDestroy_v2(d.cublas)
+		d.cublas = 0
+		C.cudaStreamDestroy(d.stream)
+		d.stream = CudaStream(unsafe { nil })
+		return error('cuda: failed to bind cuDNN stream: ${cudnn_error(cudnn_stream_status)}')
+	}
+
+	d.pool = new_buffer_pool(d.device_id, PoolConfig{})
+}
+
+// synchronize blocks until all queued operations on this device's stream complete.
+pub fn (d &CudaDevice) synchronize() ! {
+	if isnil(d.stream) {
+		return
+	}
+	status := C.cudaStreamSynchronize(d.stream)
+	if status != 0 {
+		return error('cuda: cudaStreamSynchronize failed: ${cuda_error(status)}')
+	}
+}
+
+// pool_stats returns a snapshot of buffer pool telemetry for this device.
+pub fn (d &CudaDevice) pool_stats() PoolStats {
+	if isnil(d.pool) {
+		return PoolStats{}
+	}
+	mut p := unsafe { d.pool }
+	return p.stats()
+}
+
+// trim_pool synchronizes the device stream and evicts cached pool buffers down to target_bytes.
+pub fn (d &CudaDevice) trim_pool(target_bytes u64) int {
+	if isnil(d.pool) {
+		return 0
+	}
+	d.synchronize() or {}
+	mut p := unsafe { d.pool }
+	return p.trim(target_bytes)
+}
+
+// clear_pool synchronizes the device stream and frees all cached buffers in the device pool.
+pub fn (d &CudaDevice) clear_pool() {
+	if isnil(d.pool) {
+		return
+	}
+	d.synchronize() or {}
+	mut p := unsafe { d.pool }
+	p.clear()
+}
+
+// device_mem_info returns (free_bytes, total_bytes) of VRAM on the specified CUDA device.
+pub fn device_mem_info(device_id int) !(u64, u64) {
+	set_status := C.cudaSetDevice(device_id)
+	if set_status != 0 {
+		return error('cuda: cudaSetDevice(${device_id}) failed: ${cuda_error(set_status)}')
+	}
+	mut free_bytes := u64(0)
+	mut total_bytes := u64(0)
+	status := C.cudaMemGetInfo(&free_bytes, &total_bytes)
+	if status != 0 {
+		return error('cuda: cudaMemGetInfo failed: ${cuda_error(status)}')
+	}
+	return free_bytes, total_bytes
 }
 
 // get_device_count returns the number of available CUDA devices.
