@@ -58,6 +58,14 @@ Programs print machine-readable lines `VSLBENCH {json}` (helpers in
 suites keep their text output and are parsed. A missing GPU, CUDA headers, GSL, SciPy or
 scikit-learn yields an explicit `skipped` record with a reason, never a number.
 
+### Pinned competitor versions and CI
+
+Reference libraries are pinned in [`requirements-bench.txt`](requirements-bench.txt)
+(`python3 -m pip install -r benchmarks/requirements-bench.txt`). CI runs the CPU suites via
+`.github/workflows/benchmark-matrix.yml` (manual and weekly) and the CUDA suite via
+`.github/workflows/benchmark-gpu.yml` on a self-hosted runner, see
+[`docs/SELF_HOSTED_GPU_RUNNER.md`](../docs/SELF_HOSTED_GPU_RUNNER.md).
+
 ### Result schema
 
 `environment` records OS, CPU, V version and flags, C compiler, pinned thread count, GPU

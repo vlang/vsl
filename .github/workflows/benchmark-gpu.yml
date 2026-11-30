@@ -1,0 +1,86 @@
+name: Benchmark Matrix (GPU)
+
+# CUDA benchmark suite on the owner's self-hosted runner (vlang/vsl#528).
+# SECURITY: workflow_dispatch ONLY. Never add pull_request, pull_request_target,
+# push or schedule triggers: a self-hosted runner must never execute untrusted
+# code. See docs/SELF_HOSTED_GPU_RUNNER.md.
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Use smaller problem sizes"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-gpu
+  cancel-in-progress: false
+
+env:
+  VJOBS: "2"
+
+jobs:
+  cuda:
+    runs-on: [self-hosted, linux, x64, gpu, cuda]
+    timeout-minutes: 60
+    steps:
+      - name: Require an NVIDIA GPU
+        run: |
+          if ! command -v nvidia-smi >/dev/null 2>&1 || ! nvidia-smi -L; then
+            echo "::error::nvidia-smi is unavailable or reports no GPU on this runner." \
+              "Check the driver and the CUDA toolkit; see docs/SELF_HOSTED_GPU_RUNNER.md."
+            exit 1
+          fi
+
+      - name: Checkout VSL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: vsl
+
+      - name: Setup V
+        uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a # v1.7
+        with:
+          version: 7f5b9a3ddedafcfa86a88a4697c12c10e5901168
+
+      - name: Link VSL into V Modules
+        run: |
+          mkdir -p ~/.vmodules
+          rm -rf ~/.vmodules/vsl
+          ln -s "$GITHUB_WORKSPACE/vsl" ~/.vmodules/vsl
+
+      - name: Install Python competitors (pinned)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bench-venv"
+          "$RUNNER_TEMP/bench-venv/bin/python" -m pip install \
+            -r "$GITHUB_WORKSPACE/vsl/benchmarks/requirements-bench.txt"
+
+      - name: Run CUDA suite
+        working-directory: ${{ github.workspace }}/vsl
+        env:
+          QUICK: ${{ inputs.quick && '--quick' || '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench-out"
+          "$RUNNER_TEMP/bench-venv/bin/python" benchmarks/run_matrix.py \
+            --suite cuda $QUICK \
+            --json-out "$RUNNER_TEMP/bench-out/benchmark-matrix-cuda.json" \
+            --md-out "$RUNNER_TEMP/bench-out/benchmark-matrix-cuda.md"
+
+      - name: Publish summary
+        if: ${{ !cancelled() }}
+        run: |
+          f="$RUNNER_TEMP/bench-out/benchmark-matrix-cuda.md"
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload matrix
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: benchmark-matrix-cuda
+          path: |
+            ${{ runner.temp }}/bench-out/benchmark-matrix-cuda.json
+            ${{ runner.temp }}/bench-out/benchmark-matrix-cuda.md
+          if-no-files-found: error

@@ -1,0 +1,7 @@
+# Pinned competitor versions for benchmarks/run_matrix.py (vlang/vsl#528, #529).
+# Used by .github/workflows/benchmark-matrix.yml and for local reference runs:
+#   python3 -m pip install -r benchmarks/requirements-bench.txt
+# All three versions were verified on PyPI on 2026-11-30.
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.0

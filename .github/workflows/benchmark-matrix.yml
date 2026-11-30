@@ -1,0 +1,86 @@
+name: Benchmark Matrix (CPU)
+
+# CPU benchmark matrix (vlang/vsl#528, #529). Manual and weekly only: never on
+# pull_request, so untrusted code cannot influence timing or secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Use smaller problem sizes"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VJOBS: "2"
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout VSL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: vsl
+
+      - name: Setup V
+        uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a # v1.7
+        with:
+          version: 7f5b9a3ddedafcfa86a88a4697c12c10e5901168
+
+      - name: Move VSL source code to V Modules
+        run: |
+          mkdir -p ~/.vmodules
+          mv ./vsl ~/.vmodules/vsl
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --quiet -y --no-install-recommends \
+            gfortran libopenblas-dev liblapacke-dev libgsl-dev libgc-dev
+
+      - name: Install Python competitors (pinned)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bench-venv"
+          "$RUNNER_TEMP/bench-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/bench-venv/bin/python" -m pip install \
+            -r ~/.vmodules/vsl/benchmarks/requirements-bench.txt
+
+      - name: Run benchmark matrix
+        working-directory: /home/runner/.vmodules/vsl
+        env:
+          QUICK: ${{ inputs.quick && '--quick' || '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench-out"
+          "$RUNNER_TEMP/bench-venv/bin/python" benchmarks/run_matrix.py \
+            --suite blas --suite matmul --suite gemv --suite conv2d \
+            --suite lapack --suite fft --suite cuda --suite ml \
+            --suite special --suite ode $QUICK \
+            --json-out "$RUNNER_TEMP/bench-out/benchmark-matrix.json" \
+            --md-out "$RUNNER_TEMP/bench-out/benchmark-matrix.md"
+
+      - name: Publish summary
+        if: ${{ !cancelled() }}
+        run: |
+          f="$RUNNER_TEMP/bench-out/benchmark-matrix.md"
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload matrix
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: benchmark-matrix-cpu
+          path: |
+            ${{ runner.temp }}/bench-out/benchmark-matrix.json
+            ${{ runner.temp }}/bench-out/benchmark-matrix.md
+          if-no-files-found: error
