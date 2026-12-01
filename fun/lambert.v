@@ -1,0 +1,103 @@
+module fun
+
+import math
+
+// lambert_w0 returns the principal branch W_0(x) of the Lambert W function,
+// the inverse of f(w) = w * exp(w). It satisfies W_0(x) * exp(W_0(x)) = x.
+// Defined for x >= -1/e; returns values >= -1. Returns NaN for x < -1/e.
+pub fn lambert_w0(x f64) f64 {
+	if math.is_nan(x) {
+		return math.nan()
+	}
+	if x == math.inf(1) {
+		return math.inf(1)
+	}
+	if x == math.inf(-1) {
+		return math.nan()
+	}
+	if x < -1.0 / math.e {
+		return math.nan()
+	}
+	if x == -1.0 / math.e {
+		return -1.0
+	}
+	if x == 0.0 {
+		return 0.0
+	}
+	mut w := lambert_w0_initial(x)
+	for _ in 0 .. 64 {
+		ew := math.exp(w)
+		f := w * ew - x
+		fp := ew * (w + 1.0)
+		if fp == 0.0 {
+			break
+		}
+		fpp := ew * (w + 2.0)
+		delta := f / (fp - f * fpp / (2.0 * fp))
+		w -= delta
+		if math.abs(delta) <= 1e-15 * (1.0 + math.abs(w)) {
+			break
+		}
+	}
+	return w
+}
+
+// lambert_wm1 returns the lower branch W_{-1}(x) of the Lambert W function.
+// Defined for -1/e <= x < 0; returns values <= -1. Returns NaN outside this
+// domain (including x >= 0 and x < -1/e).
+pub fn lambert_wm1(x f64) f64 {
+	if math.is_nan(x) {
+		return math.nan()
+	}
+	if x >= 0.0 || x < -1.0 / math.e {
+		return math.nan()
+	}
+	if x == -1.0 / math.e {
+		return -1.0
+	}
+	mut w := lambert_wm1_initial(x)
+	for _ in 0 .. 64 {
+		ew := math.exp(w)
+		f := w * ew - x
+		fp := ew * (w + 1.0)
+		if fp == 0.0 {
+			break
+		}
+		fpp := ew * (w + 2.0)
+		delta := f / (fp - f * fpp / (2.0 * fp))
+		w -= delta
+		if math.abs(delta) <= 1e-15 * (1.0 + math.abs(w)) {
+			break
+		}
+	}
+	return w
+}
+
+fn lambert_w0_initial(x f64) f64 {
+	if x >= math.e {
+		l := math.log(x)
+		mut guess := l - math.log(l)
+		if guess < -1.0 {
+			guess = -0.5
+		}
+		return guess
+	}
+	if x > 0.0 {
+		return x / (1.0 + x)
+	}
+	// -1/e <= x < 0: expansion around the branch point.
+	p := math.sqrt(2.0 * (math.e * x + 1.0))
+	return -1.0 + p - (1.0 / 3.0) * p * p
+}
+
+fn lambert_wm1_initial(x f64) f64 {
+	// Near the branch point.
+	if x >= -0.3 {
+		p := math.sqrt(2.0 * (math.e * x + 1.0))
+		return -1.0 - p - (1.0 / 3.0) * p * p
+	}
+	// Asymptotic for x -> 0-.
+	l1 := math.log(-x)
+	l2 := math.log(-l1)
+	return l1 - l2
+}
