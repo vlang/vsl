@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -218,7 +224,9 @@
 <li><strong>Basic Operations</strong>: Element-wise addition, subtraction, division, integer remainder, matrix multiplication, and transposition</li>
 <li><strong>Advanced Operations</strong>: Decompositions (LU, QR, SVD), eigenvalue analysis</li>
 <li><strong>Sparse Matrices</strong>: Efficient storage and operations for sparse data</li>
+<li><strong>CSC Operations</strong>: Matrix-vector and transpose matvec directly on column-compressed f64 storage, plus <code>nnz()</code> and <code>size()</code></li>
 <li><strong>Sparse LU</strong>: Reusable partial-pivoted LU factorization for f64 CSR matrices</li>
+<li><strong>Sparse Cholesky</strong>: Reusable Cholesky factorization for symmetric positive-definite f64 CSR matrices, with single and multiple right-hand sides</li>
 <li><strong>BLAS Integration</strong>: Optional high-performance BLAS backend</li></ul>
 <h3 id="vector-example">Vector Example</h3>
 <ul>
@@ -273,6 +281,17 @@ subtracted <span class="token operator">:=</span> <span class="token punctuation
 <span class="token comment">// Calculate dot product</span>
 dot <span class="token operator">:=</span> <span class="token module_">la</span><span class="token punctuation">.</span><span class="token function">vector_dot</span><span class="token punctuation">(</span>v1<span class="token punctuation">,</span> v2<span class="token punctuation">)</span>
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'Dot product: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>dot<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<h3 id="column-compressed-operations">Column-compressed operations</h3>
+<p><code>CCMatrix</code> (column-compressed/CSC) supports <code>matvec(vector)</code> for <code>A * x</code>, <code>rmatvec(vector)</code> for <code>A^T * x</code>, <code>nnz()</code>, and <code>size()</code>. Storage is validated on every call: column pointers must be monotone and bracket the stored values, row indices must be in range, and matrix and vector values must be finite. Results are checked for non-finite values before they are returned.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">la</span>
+
+<span class="token keyword">mut</span> entries <span class="token operator">:=</span> <span class="token module_">la</span><span class="token punctuation">.</span><span class="token type_name">Triplet</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">,</span> <span class="token number">2</span><span class="token punctuation">,</span> <span class="token number">3</span><span class="token punctuation">)</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token operator">-</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">3.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+matrix <span class="token operator">:=</span> entries<span class="token punctuation">.</span><span class="token function">to_cc</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+y <span class="token operator">:=</span> matrix<span class="token punctuation">.</span><span class="token function">matvec</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>y<span class="token punctuation">)</span></code></pre>
 <h3 id="solving-linear-systems">Solving Linear Systems</h3>
 <pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">la</span>
 
@@ -287,6 +306,20 @@ a<span class="token punctuation">.</span><span class="token function">set</span>
 
 <span class="token comment">// Solve system (simplified example)</span>
 <span class="token comment">// mut x := la.solve_linear_system(a, b)</span></code></pre>
+<h3 id="sparse-cholesky">Sparse Cholesky</h3>
+<p><code>CSRMatrix.factorize_cholesky()</code> validates symmetry and positive definiteness, then returns a reusable <code>SparseCholesky</code> factor. <code>solve(b)</code> performs forward and backward substitution; <code>solve_many(rows)</code> reuses the factor for several right-hand sides. The factorization is pure V and does not select a system backend, so behavior is identical across platforms.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">la</span>
+
+<span class="token keyword">mut</span> entries <span class="token operator">:=</span> <span class="token module_">la</span><span class="token punctuation">.</span><span class="token type_name">Triplet</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">,</span> <span class="token number">2</span><span class="token punctuation">,</span> <span class="token number">4</span><span class="token punctuation">)</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">0</span><span class="token punctuation">,</span> <span class="token number">1</span><span class="token punctuation">,</span> <span class="token operator">-</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">0</span><span class="token punctuation">,</span> <span class="token operator">-</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+entries<span class="token punctuation">.</span><span class="token function">put</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+matrix <span class="token operator">:=</span> entries<span class="token punctuation">.</span><span class="token function">to_csr</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
+factor <span class="token operator">:=</span> matrix<span class="token punctuation">.</span><span class="token function">factorize_cholesky</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
+x <span class="token operator">:=</span> factor<span class="token punctuation">.</span><span class="token function">solve</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>x<span class="token punctuation">)</span></code></pre>
+<p>Non-square, malformed, non-finite, non-symmetric, and indefinite inputs return errors rather than a partial factor.</p>
 <h3 id="least-squares">Least Squares</h3>
 <p><code>lstsq</code> returns the minimum-norm solution, squared residual sums, effective rank, and descending singular values. Its default rank cutoff is <code>max(m, n) * f64_epsilon * largest_singular_value</code>. Residuals are present only for overdetermined, full-column-rank systems; underdetermined or rank-deficient systems return an empty residual slice. Use <code>lstsq_with_rcond</code> to choose an explicit non-negative relative cutoff, or a negative value for the default.</p>
 <pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">la</span>
@@ -533,7 +566,7 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 </section>
 
 		<section id="matrix_cond_num" class="doc-node">
-			<div class="title"><h2>fn matrix_cond_num <a href="#matrix_cond_num">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L150"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_cond_num <a href="#matrix_cond_num">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L181"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_cond_num</span><span class="token punctuation">(</span><span class="token keyword">mut</span> a <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> normtype <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>matrix_cond_num returns the condition number of a square matrix using the inverse of this matrix; thus it is not as efficient as it could be, e.g. by using the SV decomposition. normtype -- Type of norm to use: &quot;I&quot;                 =&gt; Infinite &quot;F&quot; or &quot;&quot; (default) =&gt; Frobenius</p>
@@ -541,7 +574,7 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 </section>
 
 		<section id="matrix_det" class="doc-node">
-			<div class="title"><h2>fn matrix_det <a href="#matrix_det">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_det <a href="#matrix_det">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_det</span><span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>det computes the determinant of matrix using the LU factorization</p>
@@ -550,7 +583,7 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 </section>
 
 		<section id="matrix_inv" class="doc-node">
-			<div class="title"><h2>fn matrix_inv <a href="#matrix_inv">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_inv <a href="#matrix_inv">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L122"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_inv</span><span class="token punctuation">(</span><span class="token keyword">mut</span> ai <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> calc_det <span class="token builtin">bool</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>matrix_inv computes the inverse of a general matrix (square or not). It also computes the pseudo-inverse if the matrix is not square. Input: a -- input matrix (M x N) Output: ai -- inverse matrix (N x M) det -- determinant of matrix (ONLY if calc_det == true and the matrix is square)</p>
@@ -559,7 +592,7 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 </section>
 
 		<section id="matrix_inv_small" class="doc-node">
-			<div class="title"><h2>fn matrix_inv_small <a href="#matrix_inv_small">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L36"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_inv_small <a href="#matrix_inv_small">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L37"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_inv_small</span><span class="token punctuation">(</span><span class="token keyword">mut</span> ai <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> a <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> tol <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>matrix_inv_small computes the inverse of small matrices of size 1x1, 2x2, or 3x3. It also returns the determinant. Input: a   -- the matrix tol -- tolerance to assume zero determinant Output: ai  -- the inverse matrix det -- determinant of a</p>
@@ -570,17 +603,16 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 			<div class="title"><h2>fn matrix_matrix_mul <a href="#matrix_matrix_mul">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L411"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_matrix_mul</span><span class="token punctuation">(</span><span class="token keyword">mut</span> c <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> alpha <span class="token builtin">f64</span><span class="token punctuation">,</span> a <span class="token operator">&amp;</span><span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> b <span class="token operator">&amp;</span><span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span></code></pre>
-
+<p>matrix_matrix_mul returns the matrix multiplication (scaled)</p>
+<p>c := alpha⋅a⋅b    ⇒    cij := alpha * aik * bkj</p>
 
 </section>
 
 		<section id="matrix_matrix_mul_f32" class="doc-node">
-			<div class="title"><h2>fn matrix_matrix_mul_f32 <a href="#matrix_matrix_mul_f32">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L407"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_matrix_mul_f32 <a href="#matrix_matrix_mul_f32">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L404"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_matrix_mul_f32</span><span class="token punctuation">(</span><span class="token keyword">mut</span> c <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> alpha <span class="token builtin">f32</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> b <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
-<p>matrix_matrix_mul returns the matrix multiplication (scaled)</p>
-<p>c := alpha⋅a⋅b    ⇒    cij := alpha * aik * bkj</p>
-<p>matrix_matrix_mul_f32 performs a row-major single-precision matrix product.</p>
+<p>matrix_matrix_mul_f32 performs a row-major single-precision matrix product c := alpha * a * b, where a is m x k, b is k x n and c is m x n.</p>
 
 </section>
 
@@ -612,7 +644,7 @@ l<span class="token punctuation">,</span> u<span class="token punctuation">,</sp
 </section>
 
 		<section id="matrix_svd" class="doc-node">
-			<div class="title"><h2>fn matrix_svd <a href="#matrix_svd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L87"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn matrix_svd <a href="#matrix_svd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/matrix_ops.v#L88"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">matrix_svd</span><span class="token punctuation">(</span><span class="token keyword">mut</span> s <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token type_name">Matrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> copy_a <span class="token builtin">bool</span><span class="token punctuation">)</span></code></pre>
 <p>matrix_svd performs the SVD decomposition Input: a     -- matrix a copy_a -- creates a copy of a; otherwise 'a' is modified Output: s  -- diagonal terms [must be pre-allocated] s.len = imin(a.m, a.n) u  -- left matrix [must be pre-allocated] u is (a.m x a.m) vt -- transposed right matrix [must be pre-allocated] vt is (a.n x a.n)</p>
@@ -836,7 +868,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 			<div class="title"><h2>fn vector_dot_accurate <a href="#vector_dot_accurate">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L102"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">vector_dot_accurate</span><span class="token punctuation">(</span>u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> v <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
-
+<p>vector_dot_accurate computes an f64 dot product with compensated accumulation. The inputs must have the same length. This prioritizes accuracy over BLAS throughput and preserves ordinary IEEE results for non-finite intermediates.</p>
 
 </section>
 
@@ -844,7 +876,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 			<div class="title"><h2>fn vector_dot_accurate_f32 <a href="#vector_dot_accurate_f32">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L202"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">vector_dot_accurate_f32</span><span class="token punctuation">(</span>u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> v <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f32</span></code></pre>
-
+<p>vector_dot_accurate_f32 improves f32 dot products using exact f64 products of the f32 inputs and compensated f64 accumulation. It does not promise correctly rounded results for arbitrary vector lengths. The inputs must have equal lengths. It falls back to ordinary f32 accumulation when a non-finite f32 intermediate occurs.</p>
 
 </section>
 
@@ -908,7 +940,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 			<div class="title"><h2>fn vector_sum_accurate <a href="#vector_sum_accurate">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L66"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">vector_sum_accurate</span><span class="token punctuation">(</span>u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
-
+<p>vector_sum_accurate uses Neumaier compensation for finite reductions and preserves ordinary IEEE results if an input or intermediate is non-finite.</p>
 
 </section>
 
@@ -916,7 +948,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 			<div class="title"><h2>fn vector_sum_accurate_f32 <a href="#vector_sum_accurate_f32">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/blas.v#L158"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">vector_sum_accurate_f32</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
-
+<p>vector_sum_accurate_f32 improves f32 summation with an f64 Neumaier accumulator. It falls back to ordinary f32 accumulation when an IEEE non-finite intermediate would otherwise be hidden by the wider accumulator.</p>
 
 </section>
 
@@ -979,6 +1011,22 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 
 </section>
 
+		<section id="CCMatrix[T].nnz" class="doc-node">
+			<div class="title"><h2>fn (CCMatrix[T]) nnz <a href="#CCMatrix[T].nnz">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/cc_operations.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">nnz</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>nnz returns the number of stored nonzeros in column-compressed storage.</p>
+
+</section>
+
+		<section id="CCMatrix[T].size" class="doc-node">
+			<div class="title"><h2>fn (CCMatrix[T]) size <a href="#CCMatrix[T].size">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/cc_operations.v#L11"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">size</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>size returns the matrix dimensions as (rows, columns).</p>
+
+</section>
+
 		<section id="CCMatrix[T].to_dense" class="doc-node">
 			<div class="title"><h2>fn (CCMatrix[T]) to_dense <a href="#CCMatrix[T].to_dense">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_matrix.v#L265"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1008,6 +1056,22 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">-</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token type_name">T</span><span class="token punctuation">]</span></code></pre>
 <p>CCMatrix subtraction is element-wise and requires equal shapes.</p>
+
+</section>
+
+		<section id="CCMatrix[f64].matvec" class="doc-node">
+			<div class="title"><h2>fn (CCMatrix[f64]) matvec <a href="#CCMatrix[f64].matvec">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/cc_operations.v#L51"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">matvec</span><span class="token punctuation">(</span>vector <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>matvec computes y = A * vector directly from column-compressed storage.</p>
+
+</section>
+
+		<section id="CCMatrix[f64].rmatvec" class="doc-node">
+			<div class="title"><h2>fn (CCMatrix[f64]) rmatvec <a href="#CCMatrix[f64].rmatvec">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/cc_operations.v#L77"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CCMatrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">rmatvec</span><span class="token punctuation">(</span>vector <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>rmatvec computes y = A^T * vector by walking the stored columns.</p>
 
 </section>
 
@@ -1072,6 +1136,14 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CSRMatrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">preconditioned_bicgstab</span><span class="token punctuation">(</span>b <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> tolerance <span class="token builtin">f64</span><span class="token punctuation">,</span> max_iterations <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">BiCGSTABResult</span></code></pre>
 <p>preconditioned_bicgstab solves a square CSR system using right Jacobi preconditioning. Its diagonal entries must be finite and nonzero.</p>
+
+</section>
+
+		<section id="CSRMatrix[f64].factorize_cholesky" class="doc-node">
+			<div class="title"><h2>fn (CSRMatrix[f64]) factorize_cholesky <a href="#CSRMatrix[f64].factorize_cholesky">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_cholesky.v#L92"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>a <span class="token operator">&amp;</span><span class="token type_name">CSRMatrix</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">)</span> <span class="token function">factorize_cholesky</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">SparseCholesky</span></code></pre>
+<p>factorize_cholesky computes L such that A = L * L^T for a symmetric positive-definite CSR matrix. Non-positive pivots and non-finite eliminations are reported as errors.</p>
 
 </section>
 
@@ -1666,6 +1738,36 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 
 </section>
 
+		<section id="SparseCholesky" class="doc-node">
+			<div class="title"><h2>struct SparseCholesky <a href="#SparseCholesky">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_cholesky.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">SparseCholesky</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	size <span class="token builtin">int</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	rows    <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">map</span><span class="token punctuation">[</span><span class="token builtin">int</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	columns <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">map</span><span class="token punctuation">[</span><span class="token builtin">int</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>SparseCholesky is a reusable lower-triangular Cholesky factor of a sparse symmetric positive-definite f64 CSR matrix. It stores only nonzero entries and supports repeated solves against different right-hand sides. <code>rows</code> holds the nonzeros of L by row; <code>columns</code> holds the same nonzeros indexed by column so backward substitution can visit only nonzeros.</p>
+
+</section>
+
+		<section id="SparseCholesky.solve" class="doc-node">
+			<div class="title"><h2>fn (SparseCholesky) solve <a href="#SparseCholesky.solve">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_cholesky.v#L177"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>factor <span class="token operator">&amp;</span><span class="token type_name">SparseCholesky</span><span class="token punctuation">)</span> <span class="token function">solve</span><span class="token punctuation">(</span>b <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>solve performs forward and backward substitution for one right-hand side. Both substitutions visit only the stored nonzeros of the factor.</p>
+
+</section>
+
+		<section id="SparseCholesky.solve_many" class="doc-node">
+			<div class="title"><h2>fn (SparseCholesky) solve_many <a href="#SparseCholesky.solve_many">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_cholesky.v#L220"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>factor <span class="token operator">&amp;</span><span class="token type_name">SparseCholesky</span><span class="token punctuation">)</span> <span class="token function">solve_many</span><span class="token punctuation">(</span>rhs <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>solve_many reuses the factorization for several right-hand sides.</p>
+
+</section>
+
 		<section id="SparseConfig" class="doc-node">
 			<div class="title"><h2>struct SparseConfig <a href="#SparseConfig">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/la/sparse_config_notd_vsl_mpi.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1759,7 +1861,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:56</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_la">README</a></li>
 <li class="open"><a href="#center_matrix">fn center_matrix</a>        <ul>
@@ -1954,11 +2056,18 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 <li class="open"><a href="#Triplet.new">fn Triplet.new</a>        <ul>
 </ul>
 </li>
-<li class="open"><a href="#CCMatrix[T].to_dense">type CCMatrix[T]</a>        <ul>
+<li class="open"><a href="#CCMatrix[T].nnz">type CCMatrix[T]</a>        <ul>
+<li><a href="#CCMatrix[T].nnz">fn nnz</a></li>
+<li><a href="#CCMatrix[T].size">fn size</a></li>
 <li><a href="#CCMatrix[T].to_dense">fn to_dense</a></li>
 <li><a href="#CCMatrix[T].to_csr">fn to_csr</a></li>
 <li><a href="#CCMatrix[T].+">fn +</a></li>
 <li><a href="#CCMatrix[T].-">fn -</a></li>
+</ul>
+</li>
+<li class="open"><a href="#CCMatrix[f64].matvec">type CCMatrix[f64]</a>        <ul>
+<li><a href="#CCMatrix[f64].matvec">fn matvec</a></li>
+<li><a href="#CCMatrix[f64].rmatvec">fn rmatvec</a></li>
 </ul>
 </li>
 <li class="open"><a href="#CSRMatrix[T].size">type CSRMatrix[T]</a>        <ul>
@@ -1973,6 +2082,7 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 <li class="open"><a href="#CSRMatrix[f64].bicgstab">type CSRMatrix[f64]</a>        <ul>
 <li><a href="#CSRMatrix[f64].bicgstab">fn bicgstab</a></li>
 <li><a href="#CSRMatrix[f64].preconditioned_bicgstab">fn preconditioned_bicgstab</a></li>
+<li><a href="#CSRMatrix[f64].factorize_cholesky">fn factorize_cholesky</a></li>
 <li><a href="#CSRMatrix[f64].factorize_lu">fn factorize_lu</a></li>
 <li><a href="#CSRMatrix[f64].conjugate_gradient">fn conjugate_gradient</a></li>
 <li><a href="#CSRMatrix[f64].preconditioned_conjugate_gradient">fn preconditioned_conjugate_gradient</a></li>
@@ -2059,6 +2169,11 @@ tr <span class="token operator">:=</span> <span class="token module_">la</span><
 </ul>
 </li>
 <li class="open"><a href="#Matrix">struct Matrix</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#SparseCholesky">struct SparseCholesky</a>        <ul>
+<li><a href="#SparseCholesky.solve">fn solve</a></li>
+<li><a href="#SparseCholesky.solve_many">fn solve_many</a></li>
 </ul>
 </li>
 <li class="open"><a href="#SparseConfig">struct SparseConfig</a>        <ul>

@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -266,6 +272,52 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 <span class="token function">println</span><span class="token punctuation">(</span>histogram<span class="token punctuation">.</span><span class="token function">density</span><span class="token punctuation">(</span><span class="token number">4</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span></code></pre>
 <p>For non-uniform bins, each density is <code>count / (sample_count * bin_width)</code>. Values outside the bin range still contribute to <code>sample_count</code>; therefore <code>density_area</code> is the fraction of samples that fell within the histogram range. <code>count_with_policy</code> returns the number of finite observations, including those outside the bin range; pass that count to <code>density</code> when using <code>.omit</code>. It keeps existing counts unchanged on rejected inputs. Its <code>.propagate</code> mode returns an error when a non-finite value appears because integer bin counts cannot represent propagated NaN. Weighted histogram counts and automatic bin selection expose matching <code>*_with_policy</code> variants; omitted weighted pairs do not contribute to bins or the returned normalization weight. The legacy unweighted <code>Histogram.count</code> rejects NaN but treats infinities as out-of-range observations. Legacy weighted histogram counting rejects all non-finite values and weights; automatic bin selection rejects non-finite samples.</p>
 <p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/dist_histogram/README.md">histogram example</a> and <a href="https://github.com/vlang/vsl/blob/master/dist/hist.v"><code>hist.v</code></a> for formatting and boundary behavior.</p>
+<h2 id="seeded-random-numbers-and-distributions">Seeded random numbers and distributions</h2>
+<p><code>vsl.dist</code> also provides independent, reproducible random streams and common distribution samplers without global state.</p>
+<p><code>RNG.new(seed)</code> creates a PCG32 generator (XSH-RR output, splitmix64 seeding). A given seed reproduces the same sequence for the documented algorithm version. Each generator owns its state, so two streams never interfere. <code>uniform()</code> returns a draw strictly inside <code>(0, 1)</code> using 52 bits of precision, whose <code>+0.5</code> offset stays exact and whose maximum is <code>1 - 2^-53</code>; logarithms of draws are always finite. The 52-bit construction defines the seed-to-output mapping.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">dist</span>
+
+<span class="token keyword">mut</span> rng <span class="token operator">:=</span> <span class="token module_">dist</span><span class="token punctuation">.</span><span class="token type_name">RNG</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">42</span><span class="token punctuation">)</span>
+value <span class="token operator">:=</span> rng<span class="token punctuation">.</span><span class="token function">uniform</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token comment">// strictly in (0, 1)</span>
+whole <span class="token operator">:=</span> rng<span class="token punctuation">.</span><span class="token function">integer</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">6</span><span class="token punctuation">)</span><span class="token operator">!</span> <span class="token comment">// inclusive range</span>
+standard_normal <span class="token operator">:=</span> rng<span class="token punctuation">.</span><span class="token function">normal</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token comment">// Box-Muller with a cached spare</span></code></pre>
+<p><code>split()</code> derives a child stream from the parent's next 64-bit draw, advancing the parent. <code>fork(index)</code> derives a child from the parent's seed plus an index without advancing it; it takes a read-only receiver, so many named streams are reproducible.</p>
+<p>Samplers take <code>mut rng</code> as their first argument:</p>
+<ul>
+<li><code>uniform_sample(rng, low, high)</code>, <code>normal_sample(rng, mu, sigma)</code>, <code>exponential_sample(rng, lambda)</code></li>
+<li><code>gamma_sample(rng, shape, scale)</code>, <code>beta_sample(rng, a, b)</code></li>
+<li><code>binomial_sample(rng, n, p)</code>, <code>poisson_sample(rng, lambda)</code></li></ul>
+<p>Density and distribution functions are pure: <code>normal_pdf</code>, <code>normal_cdf</code>, <code>exponential_pdf</code>, <code>exponential_cdf</code>, <code>uniform_pdf</code>, <code>uniform_cdf</code>.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">dist</span>
+
+<span class="token keyword">mut</span> rng <span class="token operator">:=</span> <span class="token module_">dist</span><span class="token punctuation">.</span><span class="token type_name">RNG</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">7</span><span class="token punctuation">)</span>
+draw <span class="token operator">:=</span> <span class="token module_">dist</span><span class="token punctuation">.</span><span class="token function">normal_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng<span class="token punctuation">,</span> <span class="token number">10.0</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+probability <span class="token operator">:=</span> <span class="token module_">dist</span><span class="token punctuation">.</span><span class="token function">normal_cdf</span><span class="token punctuation">(</span><span class="token number">1.96</span><span class="token punctuation">,</span> <span class="token number">0.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'draw=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>draw<span class="token string_interp">}</span><span class="token string">, P(Z&lt;=1.96)=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>probability<span class="token string_interp">:</span><span class="token string_interp">.6</span><span class="token string_interp">f</span><span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<h3 id="numerical-limitations-and-supported-bounds">Numerical limitations and supported bounds</h3>
+<ul>
+<li><code>gamma_sample</code> uses Marsaglia-Tsang rejection for <code>shape &gt;= 1</code> and the boost trick below it; its accuracy is not guaranteed for extreme shapes.</li>
+<li><code>beta_sample</code> forms the gamma ratio in log space, so shapes below 1 (where the boost factor underflows) and very large shapes remain finite in <code>(0, 1)</code>.</li>
+<li><code>binomial_sample</code> is exact but <code>O(n)</code> Bernoulli trials. It accepts <code>0 &lt;= n &lt;= 1000000</code> and rejects larger <code>n</code> instead of stalling; large <code>n</code> needs a normal or Poisson approximation.</li>
+<li><code>poisson_sample</code> uses the product method below <code>lambda = 30</code> and a rounded normal approximation above it; the large-rate branch is explicitly an approximation, so skewness near <code>lambda = 30</code> is not exact. It accepts <code>0 &lt; lambda &lt;= 1e9</code>, a bound representable as an <code>int</code> on every build, and rejects larger finite rates.</li>
+<li>All samplers reject non-finite or out-of-domain parameters.</li></ul>
+<p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/random_simulation/README.md">simulation example</a>.</p>
+
+</section>
+
+		<section id="beta_sample" class="doc-node">
+			<div class="title"><h2>fn beta_sample <a href="#beta_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L91"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">beta_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> a <span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>beta_sample draws from Beta(a, b) via two gamma draws. The ratio is formed in log space, so small shapes (whose boost factor underflows) and large shapes (whose draws may overflow) still produce a finite value in (0, 1).</p>
+
+</section>
+
+		<section id="binomial_sample" class="doc-node">
+			<div class="title"><h2>fn binomial_sample <a href="#binomial_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L124"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">binomial_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> p <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">int</span></code></pre>
+<p>binomial_sample draws from Binomial(n, p) by summing Bernoulli trials. It is exact but O(n), so n is capped at max_binomial_n; larger n needs an approximation and is rejected rather than silently stalling.</p>
 
 </section>
 
@@ -274,6 +326,38 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">build_text_hist</span><span class="token punctuation">(</span>xmin <span class="token builtin">f64</span><span class="token punctuation">,</span> xmax <span class="token builtin">f64</span><span class="token punctuation">,</span> nstations <span class="token builtin">int</span><span class="token punctuation">,</span> values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> numfmt <span class="token builtin">string</span><span class="token punctuation">,</span> barlen <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">string</span></code></pre>
 <p>build_text_hist builds a text histogram</p>
+
+</section>
+
+		<section id="exponential_cdf" class="doc-node">
+			<div class="title"><h2>fn exponential_cdf <a href="#exponential_cdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L192"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">exponential_cdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> lambda <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>exponential_cdf is the Exp(lambda) cumulative distribution function.</p>
+
+</section>
+
+		<section id="exponential_pdf" class="doc-node">
+			<div class="title"><h2>fn exponential_pdf <a href="#exponential_pdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L181"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">exponential_pdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> lambda <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>exponential_pdf is the Exp(lambda) density; it is zero for negative x.</p>
+
+</section>
+
+		<section id="exponential_sample" class="doc-node">
+			<div class="title"><h2>fn exponential_sample <a href="#exponential_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L35"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">exponential_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> lambda <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>exponential_sample draws from Exp(lambda) with rate lambda &gt; 0.</p>
+
+</section>
+
+		<section id="gamma_sample" class="doc-node">
+			<div class="title"><h2>fn gamma_sample <a href="#gamma_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L44"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">gamma_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> shape <span class="token builtin">f64</span><span class="token punctuation">,</span> scale <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>gamma_sample draws from Gamma(shape, scale) using Marsaglia-Tsang rejection for shape &gt;= 1 and the boost trick below it. Both parameters must be positive.</p>
 
 </section>
 
@@ -309,11 +393,67 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 
 </section>
 
+		<section id="normal_cdf" class="doc-node">
+			<div class="title"><h2>fn normal_cdf <a href="#normal_cdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L172"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">normal_cdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> mu <span class="token builtin">f64</span><span class="token punctuation">,</span> sigma <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>normal_cdf is the N(mu, sigma^2) cumulative distribution function.</p>
+
+</section>
+
+		<section id="normal_pdf" class="doc-node">
+			<div class="title"><h2>fn normal_pdf <a href="#normal_pdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L162"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">normal_pdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> mu <span class="token builtin">f64</span><span class="token punctuation">,</span> sigma <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>normal_pdf is the N(mu, sigma^2) density.</p>
+
+</section>
+
+		<section id="normal_sample" class="doc-node">
+			<div class="title"><h2>fn normal_sample <a href="#normal_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L27"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">normal_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> mu <span class="token builtin">f64</span><span class="token punctuation">,</span> sigma <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>normal_sample draws from N(mu, sigma^2). sigma must be positive and finite.</p>
+
+</section>
+
+		<section id="poisson_sample" class="doc-node">
+			<div class="title"><h2>fn poisson_sample <a href="#poisson_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L141"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">poisson_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> lambda <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">int</span></code></pre>
+<p>poisson_sample draws from Poisson(lambda). Small rates use the product method; lambda &gt;= 30 uses a rounded normal approximation, documented as an approximation rather than an exact draw. Rates above max_poisson_lambda are rejected so the int result stays representable on every int width.</p>
+
+</section>
+
 		<section id="text_hist" class="doc-node">
 			<div class="title"><h2>fn text_hist <a href="#text_hist">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/hist.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">text_hist</span><span class="token punctuation">(</span>labels <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">,</span> counts <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> barlen <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">string</span></code></pre>
 <p>text_hist prints a text histogram</p>
+
+</section>
+
+		<section id="uniform_cdf" class="doc-node">
+			<div class="title"><h2>fn uniform_cdf <a href="#uniform_cdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L215"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">uniform_cdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> a <span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>uniform_cdf is the U(a, b) cumulative distribution function.</p>
+
+</section>
+
+		<section id="uniform_pdf" class="doc-node">
+			<div class="title"><h2>fn uniform_pdf <a href="#uniform_pdf">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L203"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">uniform_pdf</span><span class="token punctuation">(</span>x <span class="token builtin">f64</span><span class="token punctuation">,</span> a <span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>uniform_pdf is the U(a, b) density, zero outside the interval.</p>
+
+</section>
+
+		<section id="uniform_sample" class="doc-node">
+			<div class="title"><h2>fn uniform_sample <a href="#uniform_sample">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/distributions.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">uniform_sample</span><span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">,</span> low <span class="token builtin">f64</span><span class="token punctuation">,</span> high <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>uniform_sample draws from U(low, high). The interval must be non-empty.</p>
 
 </section>
 
@@ -330,6 +470,14 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">HistogramBinRule</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">HistogramBinRule</span></code></pre>
 <p>from returns the <code>HistogramBinRule</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="RNG.new" class="doc-node">
+			<div class="title"><h2>fn RNG.new <a href="#RNG.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">RNG</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>seed <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">RNG</span></code></pre>
+<p>RNG.new returns a generator initialized from seed.</p>
 
 </section>
 
@@ -418,6 +566,77 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 
 </section>
 
+		<section id="RNG" class="doc-node">
+			<div class="title"><h2>struct RNG <a href="#RNG">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">RNG</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	seed <span class="token builtin">u64</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	state <span class="token builtin">u64</span>
+	inc   <span class="token builtin">u64</span>
+	spare <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token module_">math</span><span class="token punctuation">.</span><span class="token function">nan</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span></code></pre>
+<p>RNG is a seeded PCG32 generator. Each instance owns its state, so independent generators never interfere. A given seed reproduces the same sequence for a documented algorithm version (PCG-XSH-RR 32, splitmix64 seeding).</p>
+
+</section>
+
+		<section id="RNG.next_u32" class="doc-node">
+			<div class="title"><h2>fn (RNG) next_u32 <a href="#RNG.next_u32">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L38"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">next_u32</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">u32</span></code></pre>
+<p>next_u32 returns the next 32-bit value from the generator.</p>
+
+</section>
+
+		<section id="RNG.next_u64" class="doc-node">
+			<div class="title"><h2>fn (RNG) next_u64 <a href="#RNG.next_u64">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L47"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">next_u64</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">u64</span></code></pre>
+<p>next_u64 combines two 32-bit draws into a 64-bit value.</p>
+
+</section>
+
+		<section id="RNG.uniform" class="doc-node">
+			<div class="title"><h2>fn (RNG) uniform <a href="#RNG.uniform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L54"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">uniform</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
+<p>uniform returns a value strictly inside (0, 1) using 52 bits of precision. The +0.5 offset is exact at this width, so even the largest draw rounds to 1 - 2^-53 instead of 1.0; logarithms of results are always finite.</p>
+
+</section>
+
+		<section id="RNG.normal" class="doc-node">
+			<div class="title"><h2>fn (RNG) normal <a href="#RNG.normal">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L61"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">normal</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
+<p>normal returns a standard normal draw using Box-Muller with a cached spare.</p>
+
+</section>
+
+		<section id="RNG.integer" class="doc-node">
+			<div class="title"><h2>fn (RNG) integer <a href="#RNG.integer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L84"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">integer</span><span class="token punctuation">(</span>low <span class="token builtin">int</span><span class="token punctuation">,</span> high <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">int</span></code></pre>
+<p>integer returns a uniform integer in the inclusive range [low, high].</p>
+
+</section>
+
+		<section id="RNG.split" class="doc-node">
+			<div class="title"><h2>fn (RNG) split <a href="#RNG.split">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L107"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> rng <span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">split</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">RNG</span></code></pre>
+<p>split derives a new independent stream from the current generator. Advancing the child never changes the parent, and both are reproducible from seeds.</p>
+
+</section>
+
+		<section id="RNG.fork" class="doc-node">
+			<div class="title"><h2>fn (RNG) fork <a href="#RNG.fork">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/rng.v#L113"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>rng <span class="token operator">&amp;</span><span class="token type_name">RNG</span><span class="token punctuation">)</span> <span class="token function">fork</span><span class="token punctuation">(</span>index <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">RNG</span></code></pre>
+<p>fork returns an independent generator seeded from a fixed seed without advancing the caller. Useful when many streams must be reproducible.</p>
+
+</section>
+
 		<section id="WeightedHistogram" class="doc-node">
 			<div class="title"><h2>struct WeightedHistogram <a href="#WeightedHistogram">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/dist/weighted_hist.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -463,10 +682,28 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:55</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_dist">README</a></li>
+<li class="open"><a href="#beta_sample">fn beta_sample</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#binomial_sample">fn binomial_sample</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#build_text_hist">fn build_text_hist</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#exponential_cdf">fn exponential_cdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#exponential_pdf">fn exponential_pdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#exponential_sample">fn exponential_sample</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#gamma_sample">fn gamma_sample</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#histogram_bin_edges">fn histogram_bin_edges</a>        <ul>
@@ -481,13 +718,37 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 <li class="open"><a href="#histogram_bin_edges_with_policy">fn histogram_bin_edges_with_policy</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#normal_cdf">fn normal_cdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#normal_pdf">fn normal_pdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#normal_sample">fn normal_sample</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#poisson_sample">fn poisson_sample</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#text_hist">fn text_hist</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#uniform_cdf">fn uniform_cdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#uniform_pdf">fn uniform_pdf</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#uniform_sample">fn uniform_sample</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Histogram.new">fn Histogram.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#HistogramBinRule.from">fn HistogramBinRule.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#RNG.new">fn RNG.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#WeightedHistogram.new">fn WeightedHistogram.new</a>        <ul>
@@ -503,6 +764,16 @@ labels <span class="token operator">:=</span> histogram<span class="token punctu
 <li><a href="#Histogram.gen_labels">fn gen_labels</a></li>
 <li><a href="#Histogram.density">fn density</a></li>
 <li><a href="#Histogram.density_area">fn density_area</a></li>
+</ul>
+</li>
+<li class="open"><a href="#RNG">struct RNG</a>        <ul>
+<li><a href="#RNG.next_u32">fn next_u32</a></li>
+<li><a href="#RNG.next_u64">fn next_u64</a></li>
+<li><a href="#RNG.uniform">fn uniform</a></li>
+<li><a href="#RNG.normal">fn normal</a></li>
+<li><a href="#RNG.integer">fn integer</a></li>
+<li><a href="#RNG.split">fn split</a></li>
+<li><a href="#RNG.fork">fn fork</a></li>
 </ul>
 </li>
 <li class="open"><a href="#WeightedHistogram">struct WeightedHistogram</a>        <ul>

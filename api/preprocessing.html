@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -722,6 +728,34 @@ model<span class="token punctuation">.</span><span class="token function">train<
 new_data <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token punctuation">[</span><span class="token number">1.0</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">,</span> <span class="token number">3.0</span><span class="token punctuation">]</span><span class="token punctuation">]</span>
 scaled_new <span class="token operator">:=</span> scaler<span class="token punctuation">.</span><span class="token function">transform</span><span class="token punctuation">(</span>new_data<span class="token punctuation">)</span><span class="token operator">!</span>
 prediction <span class="token operator">:=</span> model<span class="token punctuation">.</span><span class="token function">predict</span><span class="token punctuation">(</span>scaled_new<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span><span class="token punctuation">)</span></code></pre>
+<h2 id="sequential-feature-selection">Sequential feature selection</h2>
+<p><code>SequentialForwardSelector</code> and <code>RFE</code> add features greedily or remove the least useful ones until <code>k</code> remain. Both take a <code>SubsetScoreFn</code> supplied by the caller:</p>
+<pre><code class="language-v"><span class="token keyword">pub</span> <span class="token keyword">type</span> <span class="token type_name">SubsetScoreFn</span> <span class="token operator">=</span> <span class="token keyword">fn</span> <span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>Because the scorer receives the exact training matrix and feature indices, the caller can implement cross-validation inside it and keep validation rows out of fitting. Ties are broken by the lowest feature index, so repeated fits are identical. Both selectors expose <code>fit</code>, <code>transform</code>, <code>fit_transform</code>, <code>get_support</code>, and <code>get_feature_names_out</code>, and reject non-finite data, invalid <code>k</code>/<code>step</code>, and non-finite scorer results.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">preprocessing</span>
+
+<span class="token keyword">fn</span> <span class="token function">score</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span> <span class="token punctuation">{</span>
+    <span class="token comment">// For example: cross-validated score of a model using only `features`.</span>
+    <span class="token keyword">return</span> <span class="token number">0.0</span>
+<span class="token punctuation">}</span>
+
+data <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">2.0</span><span class="token punctuation">,</span> <span class="token number">3.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">3.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">4.0</span><span class="token punctuation">,</span> <span class="token number">4.0</span><span class="token punctuation">]</span><span class="token punctuation">]</span>
+target <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">0.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">,</span> <span class="token number">0.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">]</span>
+<span class="token keyword">mut</span> selector <span class="token operator">:=</span> <span class="token module_">preprocessing</span><span class="token punctuation">.</span><span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">,</span> score<span class="token punctuation">)</span>
+selected <span class="token operator">:=</span> selector<span class="token punctuation">.</span><span class="token function">fit_transform</span><span class="token punctuation">(</span>data<span class="token punctuation">,</span> target<span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>selector<span class="token punctuation">.</span><span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span></code></pre>
+<p><code>RFE.new(k, step, score_fn)</code> removes up to one weakest feature per round (adjust <code>step</code> for batch removal) and records the score after each round in <code>scores_</code>.</p>
+<h2 id="scaler-artifacts">Scaler artifacts</h2>
+<p>Fitted <code>StandardScaler</code> and <code>MinMaxScaler</code> instances can be saved with <code>save_json(path)</code> and reloaded with <code>load_scaler_artifact(path)</code>. An artifact carries a schema name, version, scaler kind, feature count, and the fitted statistics. Loading uses strict JSON with exact field/type validation: missing, extra, or wrongly typed fields are rejected, and explicit numeric zeros are preserved. It rejects unknown schemas or versions, unknown scaler kinds, malformed state, non-positive scales/ranges, inverted min-max output ranges, non-regular files, and payloads over 16 MiB. Saving writes to a private sibling temporary directory, verifies the bytes by reading them back, and atomically replaces the destination (including Windows <code>MoveFileExW</code>).</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">preprocessing</span>
+
+data <span class="token operator">:=</span> <span class="token punctuation">[</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">3.0</span><span class="token punctuation">,</span> <span class="token number">4.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">5.0</span><span class="token punctuation">,</span> <span class="token number">8.0</span><span class="token punctuation">]</span><span class="token punctuation">]</span>
+<span class="token keyword">mut</span> scaler <span class="token operator">:=</span> <span class="token module_">preprocessing</span><span class="token punctuation">.</span><span class="token type_name">StandardScaler</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+scaler<span class="token punctuation">.</span><span class="token function">fit</span><span class="token punctuation">(</span>data<span class="token punctuation">)</span><span class="token operator">!</span>
+scaler<span class="token punctuation">.</span><span class="token function">save_json</span><span class="token punctuation">(</span><span class="token string">'scaler.json'</span><span class="token punctuation">)</span><span class="token operator">!</span>
+artifact <span class="token operator">:=</span> <span class="token module_">preprocessing</span><span class="token punctuation">.</span><span class="token function">load_scaler_artifact</span><span class="token punctuation">(</span><span class="token string">'scaler.json'</span><span class="token punctuation">)</span><span class="token operator">!</span>
+transformed <span class="token operator">:=</span> artifact<span class="token punctuation">.</span><span class="token function">transform</span><span class="token punctuation">(</span>data<span class="token punctuation">)</span><span class="token operator">!</span></code></pre>
+<p><code>ScalerArtifact.transform</code> applies the same formula as the original estimator, including the configured min-max output range, and validates row widths and finite inputs. Artifacts contain no code or training samples.</p>
 <h2 id="see-also">See Also</h2>
 <ul>
 <li><a href="https://github.com/vlang/vsl/blob/master/inout/csv/README.md">CSV Module</a></li>
@@ -743,6 +777,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">digitize</span><span class="token punctuation">(</span>values <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> bins <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
 <p>digitize returns indices of the bins to which each value belongs. Similar to numpy.digitize</p>
+
+</section>
+
+		<section id="load_scaler_artifact" class="doc-node">
+			<div class="title"><h2>fn load_scaler_artifact <a href="#load_scaler_artifact">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L396"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">load_scaler_artifact</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ScalerArtifact</span></code></pre>
+<p>load_scaler_artifact reads a validated scaler artifact from a regular file.</p>
 
 </section>
 
@@ -771,7 +813,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.new" class="doc-node">
-			<div class="title"><h2>fn CorrelationSelector.new <a href="#CorrelationSelector.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L179"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn CorrelationSelector.new <a href="#CorrelationSelector.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L191"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">CorrelationSelector</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>k <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">CorrelationSelector</span></code></pre>
 <p>CorrelationSelector.new creates a deterministic top-k univariate selector.</p>
@@ -826,6 +868,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="RFE.new" class="doc-node">
+			<div class="title"><h2>fn RFE.new <a href="#RFE.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L174"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">RFE</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>k <span class="token builtin">int</span><span class="token punctuation">,</span> step <span class="token builtin">int</span><span class="token punctuation">,</span> score_fn <span class="token type_name">SubsetScoreFn</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">RFE</span></code></pre>
+<p>RFE.new creates an eliminator that keeps k features, removing up to step features per round as scored by the caller-supplied subset scorer.</p>
+
+</section>
+
 		<section id="RobustScaler.new" class="doc-node">
 			<div class="title"><h2>fn RobustScaler.new <a href="#RobustScaler.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/scalers.v#L240"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -834,11 +884,35 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="ScalerArtifact.from_json" class="doc-node">
+			<div class="title"><h2>fn ScalerArtifact.from_json <a href="#ScalerArtifact.from_json">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L304"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">ScalerArtifact</span><span class="token punctuation">.</span><span class="token function">from_json</span><span class="token punctuation">(</span>text <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ScalerArtifact</span></code></pre>
+<p>from_json parses and validates a scaler artifact. JSON is treated as data only; extra, missing and wrongly typed fields are rejected.</p>
+
+</section>
+
+		<section id="ScalerKind.from" class="doc-node">
+			<div class="title"><h2>fn ScalerKind.from <a href="#ScalerKind.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">ScalerKind</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ScalerKind</span></code></pre>
+<p>from returns the <code>ScalerKind</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
 		<section id="SelectKBest.new" class="doc-node">
-			<div class="title"><h2>fn SelectKBest.new <a href="#SelectKBest.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L364"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn SelectKBest.new <a href="#SelectKBest.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L376"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">SelectKBest</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>k <span class="token builtin">int</span><span class="token punctuation">,</span> score_fn <span class="token type_name">FeatureScoreFn</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">SelectKBest</span></code></pre>
 <p>SelectKBest.new creates a deterministic top-k univariate selector.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.new" class="doc-node">
+			<div class="title"><h2>fn SequentialForwardSelector.new <a href="#SequentialForwardSelector.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L66"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>k <span class="token builtin">int</span><span class="token punctuation">,</span> score_fn <span class="token type_name">SubsetScoreFn</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">SequentialForwardSelector</span></code></pre>
+<p>SequentialForwardSelector.new creates a forward selector that keeps k features, scored by the caller-supplied subset scorer.</p>
 
 </section>
 
@@ -859,7 +933,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.new" class="doc-node">
-			<div class="title"><h2>fn VarianceThreshold.new <a href="#VarianceThreshold.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L25"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn VarianceThreshold.new <a href="#VarianceThreshold.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L37"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">VarianceThreshold</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>threshold <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">VarianceThreshold</span></code></pre>
 <p>VarianceThreshold.new creates a selector that keeps features with variance greater than threshold.</p>
@@ -891,6 +965,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="SubsetScoreFn" class="doc-node">
+			<div class="title"><h2>type SubsetScoreFn <a href="#SubsetScoreFn">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">type</span> <span class="token type_name">SubsetScoreFn</span> <span class="token operator">=</span> <span class="token keyword">fn</span> <span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>SubsetScoreFn scores a feature subset against the target. The scorer is supplied by the caller so cross-validation can be performed inside it; the selector itself never sees validation data during fitting.</p>
+
+</section>
+
 		<section id="BinningStrategy" class="doc-node">
 			<div class="title"><h2>enum BinningStrategy <a href="#BinningStrategy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/binning.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -911,6 +993,17 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 	constant
 <span class="token punctuation">}</span></code></pre>
 <p>ImputationStrategy selects how a feature's missing values are filled.</p>
+
+</section>
+
+		<section id="ScalerKind" class="doc-node">
+			<div class="title"><h2>enum ScalerKind <a href="#ScalerKind">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">ScalerKind</span> <span class="token punctuation">{</span>
+	standard
+	minmax
+<span class="token punctuation">}</span></code></pre>
+<p>ScalerKind identifies the estimator that produced a scaler artifact.</p>
 
 </section>
 
@@ -964,7 +1057,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector" class="doc-node">
-			<div class="title"><h2>struct CorrelationSelector <a href="#CorrelationSelector">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L167"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>struct CorrelationSelector <a href="#CorrelationSelector">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L179"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
 <pre class="signature">
 <code><span class="token keyword">struct</span> <span class="token type_name">CorrelationSelector</span> <span class="token punctuation">{</span>
@@ -982,7 +1075,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.fit" class="doc-node">
-			<div class="title"><h2>fn (CorrelationSelector) fit <a href="#CorrelationSelector.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L184"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CorrelationSelector) fit <a href="#CorrelationSelector.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L196"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">CorrelationSelector</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>fit computes one correlation score per feature using only the training data.</p>
@@ -990,7 +1083,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.transform" class="doc-node">
-			<div class="title"><h2>fn (CorrelationSelector) transform <a href="#CorrelationSelector.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L250"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CorrelationSelector) transform <a href="#CorrelationSelector.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L262"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">CorrelationSelector</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>transform selects the fitted columns without changing row order.</p>
@@ -998,7 +1091,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.fit_transform" class="doc-node">
-			<div class="title"><h2>fn (CorrelationSelector) fit_transform <a href="#CorrelationSelector.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L270"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CorrelationSelector) fit_transform <a href="#CorrelationSelector.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L282"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">CorrelationSelector</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>fit_transform fits the selector and returns the selected training columns.</p>
@@ -1006,7 +1099,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.get_support" class="doc-node">
-			<div class="title"><h2>fn (CorrelationSelector) get_support <a href="#CorrelationSelector.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L276"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CorrelationSelector) get_support <a href="#CorrelationSelector.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L288"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">CorrelationSelector</span><span class="token punctuation">)</span> <span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
 <p>get_support returns the original column indices retained by fit.</p>
@@ -1014,7 +1107,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="CorrelationSelector.get_feature_names_out" class="doc-node">
-			<div class="title"><h2>fn (CorrelationSelector) get_feature_names_out <a href="#CorrelationSelector.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L285"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CorrelationSelector) get_feature_names_out <a href="#CorrelationSelector.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L297"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">CorrelationSelector</span><span class="token punctuation">)</span> <span class="token function">get_feature_names_out</span><span class="token punctuation">(</span>input_features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span></code></pre>
 <p>get_feature_names_out returns the retained names in original column order.</p>
@@ -1084,6 +1177,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 	feature_max <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1.0</span> <span class="token comment">// desired maximum of transformed feature</span>
 <span class="token punctuation">}</span></code></pre>
 <p>MinMaxScaler defines a public data structure for this module.</p>
+
+</section>
+
+		<section id="MinMaxScaler.save_json" class="doc-node">
+			<div class="title"><h2>fn (MinMaxScaler) save_json <a href="#MinMaxScaler.save_json">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L281"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>scaler <span class="token operator">&amp;</span><span class="token type_name">MinMaxScaler</span><span class="token punctuation">)</span> <span class="token function">save_json</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>save_json writes a fitted MinMaxScaler as a versioned artifact.</p>
 
 </section>
 
@@ -1315,6 +1416,66 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="RFE" class="doc-node">
+			<div class="title"><h2>struct RFE <a href="#RFE">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L159"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">RFE</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	fitted   <span class="token builtin">bool</span>
+	support_ <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	k        <span class="token builtin">int</span>
+	step     <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">1</span>
+	score_fn <span class="token type_name">SubsetScoreFn</span> <span class="token attribute">@[</span><span class="token attribute">required</span><span class="token attribute">]</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	scores_        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	n_features_in_ <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>RFE removes the weakest features in batches until k remain. Each round ranks the current features by leave-one-out subset score and removes the weakest min(step, active.len - k) of them at once. Ties favor the lowest feature index.</p>
+
+</section>
+
+		<section id="RFE.fit" class="doc-node">
+			<div class="title"><h2>fn (RFE) fit <a href="#RFE.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L181"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">RFE</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit eliminates features round by round using only the training data. scores_ holds one leave-one-out score per removed feature (in removal order) followed by the final score of the retained subset.</p>
+
+</section>
+
+		<section id="RFE.transform" class="doc-node">
+			<div class="title"><h2>fn (RFE) transform <a href="#RFE.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L263"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">RFE</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>transform projects data onto the fitted columns in original column order.</p>
+
+</section>
+
+		<section id="RFE.fit_transform" class="doc-node">
+			<div class="title"><h2>fn (RFE) fit_transform <a href="#RFE.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L271"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">RFE</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>fit_transform fits the eliminator and returns the selected training columns.</p>
+
+</section>
+
+		<section id="RFE.get_support" class="doc-node">
+			<div class="title"><h2>fn (RFE) get_support <a href="#RFE.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L279"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">RFE</span><span class="token punctuation">)</span> <span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
+<p>get_support returns the retained column indices in original column order.</p>
+
+</section>
+
+		<section id="RFE.get_feature_names_out" class="doc-node">
+			<div class="title"><h2>fn (RFE) get_feature_names_out <a href="#RFE.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L287"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">RFE</span><span class="token punctuation">)</span> <span class="token function">get_feature_names_out</span><span class="token punctuation">(</span>input_features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span></code></pre>
+<p>get_feature_names_out returns the retained names in original column order.</p>
+
+</section>
+
 		<section id="RobustScaler" class="doc-node">
 			<div class="title"><h2>struct RobustScaler <a href="#RobustScaler">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/scalers.v#L230"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
@@ -1363,8 +1524,51 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="ScalerArtifact" class="doc-node">
+			<div class="title"><h2>struct ScalerArtifact <a href="#ScalerArtifact">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ScalerArtifact</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	kind        <span class="token type_name">ScalerKind</span>
+	n_features  <span class="token builtin">int</span>
+	mean_       <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	std_        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	min_        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	max_        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	data_range_ <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	feature_min <span class="token builtin">f64</span>
+	feature_max <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ScalerArtifact is a validated, portable copy of a fitted scaler's state. It holds no code and no training data.</p>
+
+</section>
+
+		<section id="ScalerArtifact.n_features" class="doc-node">
+			<div class="title"><h2>fn (ScalerArtifact) n_features <a href="#ScalerArtifact.n_features">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L402"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>artifact <span class="token operator">&amp;</span><span class="token type_name">ScalerArtifact</span><span class="token punctuation">)</span> <span class="token function">n_features</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>n_features returns the feature count expected by the loaded scaler.</p>
+
+</section>
+
+		<section id="ScalerArtifact.kind" class="doc-node">
+			<div class="title"><h2>fn (ScalerArtifact) kind <a href="#ScalerArtifact.kind">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L407"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>artifact <span class="token operator">&amp;</span><span class="token type_name">ScalerArtifact</span><span class="token punctuation">)</span> <span class="token function">kind</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token type_name">ScalerKind</span></code></pre>
+<p>kind returns the estimator kind that produced the artifact.</p>
+
+</section>
+
+		<section id="ScalerArtifact.transform" class="doc-node">
+			<div class="title"><h2>fn (ScalerArtifact) transform <a href="#ScalerArtifact.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L412"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>artifact <span class="token operator">&amp;</span><span class="token type_name">ScalerArtifact</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>transform applies the loaded scaler identically to the original estimator.</p>
+
+</section>
+
 		<section id="SelectKBest" class="doc-node">
-			<div class="title"><h2>struct SelectKBest <a href="#SelectKBest">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L351"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>struct SelectKBest <a href="#SelectKBest">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L363"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
 <pre class="signature">
 <code><span class="token keyword">struct</span> <span class="token type_name">SelectKBest</span> <span class="token punctuation">{</span>
@@ -1383,7 +1587,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="SelectKBest.fit" class="doc-node">
-			<div class="title"><h2>fn (SelectKBest) fit <a href="#SelectKBest.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L372"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (SelectKBest) fit <a href="#SelectKBest.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L384"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">SelectKBest</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>fit computes one score per feature using only the supplied training data.</p>
@@ -1391,7 +1595,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="SelectKBest.transform" class="doc-node">
-			<div class="title"><h2>fn (SelectKBest) transform <a href="#SelectKBest.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L418"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (SelectKBest) transform <a href="#SelectKBest.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L430"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SelectKBest</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>transform selects the fitted columns without changing row order.</p>
@@ -1399,7 +1603,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="SelectKBest.fit_transform" class="doc-node">
-			<div class="title"><h2>fn (SelectKBest) fit_transform <a href="#SelectKBest.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L438"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (SelectKBest) fit_transform <a href="#SelectKBest.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L450"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">SelectKBest</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>fit_transform fits the selector and returns the selected training columns.</p>
@@ -1407,7 +1611,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="SelectKBest.get_support" class="doc-node">
-			<div class="title"><h2>fn (SelectKBest) get_support <a href="#SelectKBest.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L444"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (SelectKBest) get_support <a href="#SelectKBest.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L456"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SelectKBest</span><span class="token punctuation">)</span> <span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
 <p>get_support returns the original column indices retained by fit.</p>
@@ -1415,10 +1619,69 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="SelectKBest.get_feature_names_out" class="doc-node">
-			<div class="title"><h2>fn (SelectKBest) get_feature_names_out <a href="#SelectKBest.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L452"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (SelectKBest) get_feature_names_out <a href="#SelectKBest.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L464"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SelectKBest</span><span class="token punctuation">)</span> <span class="token function">get_feature_names_out</span><span class="token punctuation">(</span>input_features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span></code></pre>
 <p>get_feature_names_out returns the retained names in original column order.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector" class="doc-node">
+			<div class="title"><h2>struct SequentialForwardSelector <a href="#SequentialForwardSelector">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L52"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">SequentialForwardSelector</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	fitted   <span class="token builtin">bool</span>
+	support_ <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	k        <span class="token builtin">int</span>
+	score_fn <span class="token type_name">SubsetScoreFn</span> <span class="token attribute">@[</span><span class="token attribute">required</span><span class="token attribute">]</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	scores_        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	n_features_in_ <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>SequentialForwardSelector greedily adds the feature with the highest score until k features are selected. Ties are broken by the lowest feature index.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.fit" class="doc-node">
+			<div class="title"><h2>fn (SequentialForwardSelector) fit <a href="#SequentialForwardSelector.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L73"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit greedily adds one feature at a time using only the training data. scores_ records the score at each step; support_ is kept in original column order so transform and get_feature_names_out are order-stable.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.transform" class="doc-node">
+			<div class="title"><h2>fn (SequentialForwardSelector) transform <a href="#SequentialForwardSelector.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L120"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>transform projects data onto the fitted columns in original column order.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.fit_transform" class="doc-node">
+			<div class="title"><h2>fn (SequentialForwardSelector) fit_transform <a href="#SequentialForwardSelector.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L129"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>fit_transform fits the selector and returns the selected training columns.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.get_support" class="doc-node">
+			<div class="title"><h2>fn (SequentialForwardSelector) get_support <a href="#SequentialForwardSelector.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L137"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">)</span> <span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
+<p>get_support returns the selected column indices in original column order.</p>
+
+</section>
+
+		<section id="SequentialForwardSelector.get_feature_names_out" class="doc-node">
+			<div class="title"><h2>fn (SequentialForwardSelector) get_feature_names_out <a href="#SequentialForwardSelector.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/sequential_selection.v#L146"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">SequentialForwardSelector</span><span class="token punctuation">)</span> <span class="token function">get_feature_names_out</span><span class="token punctuation">(</span>input_features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span></code></pre>
+<p>get_feature_names_out returns the selected names in original column order.</p>
 
 </section>
 
@@ -1488,6 +1751,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 
 </section>
 
+		<section id="StandardScaler.save_json" class="doc-node">
+			<div class="title"><h2>fn (StandardScaler) save_json <a href="#StandardScaler.save_json">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/artifact.v#L259"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>scaler <span class="token operator">&amp;</span><span class="token type_name">StandardScaler</span><span class="token punctuation">)</span> <span class="token function">save_json</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>save_json writes a fitted StandardScaler as a versioned artifact.</p>
+
+</section>
+
 		<section id="StandardScaler.fit" class="doc-node">
 			<div class="title"><h2>fn (StandardScaler) fit <a href="#StandardScaler.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/scalers.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1529,7 +1800,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold" class="doc-node">
-			<div class="title"><h2>struct VarianceThreshold <a href="#VarianceThreshold">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L12"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>struct VarianceThreshold <a href="#VarianceThreshold">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L24"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
 <pre class="signature">
 <code><span class="token keyword">struct</span> <span class="token type_name">VarianceThreshold</span> <span class="token punctuation">{</span>
@@ -1547,7 +1818,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.fit" class="doc-node">
-			<div class="title"><h2>fn (VarianceThreshold) fit <a href="#VarianceThreshold.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (VarianceThreshold) fit <a href="#VarianceThreshold.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L44"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">VarianceThreshold</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>fit learns feature variances from the supplied training matrix.</p>
@@ -1555,7 +1826,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.transform" class="doc-node">
-			<div class="title"><h2>fn (VarianceThreshold) transform <a href="#VarianceThreshold.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L84"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (VarianceThreshold) transform <a href="#VarianceThreshold.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L96"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">VarianceThreshold</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>transform selects the fitted columns without changing row order.</p>
@@ -1563,7 +1834,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.fit_transform" class="doc-node">
-			<div class="title"><h2>fn (VarianceThreshold) fit_transform <a href="#VarianceThreshold.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (VarianceThreshold) fit_transform <a href="#VarianceThreshold.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L117"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> selector <span class="token type_name">VarianceThreshold</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>fit_transform learns variances and returns the selected training columns.</p>
@@ -1571,7 +1842,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.get_support" class="doc-node">
-			<div class="title"><h2>fn (VarianceThreshold) get_support <a href="#VarianceThreshold.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L111"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (VarianceThreshold) get_support <a href="#VarianceThreshold.get_support">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L123"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">VarianceThreshold</span><span class="token punctuation">)</span> <span class="token function">get_support</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span></code></pre>
 <p>get_support returns the original column indices retained by fit.</p>
@@ -1579,7 +1850,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 		<section id="VarianceThreshold.get_feature_names_out" class="doc-node">
-			<div class="title"><h2>fn (VarianceThreshold) get_feature_names_out <a href="#VarianceThreshold.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L120"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (VarianceThreshold) get_feature_names_out <a href="#VarianceThreshold.get_feature_names_out">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/preprocessing/selection.v#L132"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>selector <span class="token operator">&amp;</span><span class="token type_name">VarianceThreshold</span><span class="token punctuation">)</span> <span class="token function">get_feature_names_out</span><span class="token punctuation">(</span>input_features <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">string</span></code></pre>
 <p>get_feature_names_out returns the retained names in original column order.</p>
@@ -1587,13 +1858,16 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:56</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_preprocessing">README</a></li>
 <li class="open"><a href="#cut">fn cut</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#digitize">fn digitize</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#load_scaler_artifact">fn load_scaler_artifact</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#qcut">fn qcut</a>        <ul>
@@ -1626,10 +1900,22 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 <li class="open"><a href="#Pipeline.new">fn Pipeline.new</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#RFE.new">fn RFE.new</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#RobustScaler.new">fn RobustScaler.new</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#ScalerArtifact.from_json">fn ScalerArtifact.from_json</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ScalerKind.from">fn ScalerKind.from</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#SelectKBest.new">fn SelectKBest.new</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#SequentialForwardSelector.new">fn SequentialForwardSelector.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#SimpleImputer.new">fn SimpleImputer.new</a>        <ul>
@@ -1647,10 +1933,16 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 <li class="open"><a href="#FeatureScoreFn">type FeatureScoreFn</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#SubsetScoreFn">type SubsetScoreFn</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#BinningStrategy">enum BinningStrategy</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#ImputationStrategy">enum ImputationStrategy</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ScalerKind">enum ScalerKind</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Binner">struct Binner</a>        <ul>
@@ -1676,6 +1968,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </ul>
 </li>
 <li class="open"><a href="#MinMaxScaler">struct MinMaxScaler</a>        <ul>
+<li><a href="#MinMaxScaler.save_json">fn save_json</a></li>
 <li><a href="#MinMaxScaler.fit">fn fit</a></li>
 <li><a href="#MinMaxScaler.transform">fn transform</a></li>
 <li><a href="#MinMaxScaler.fit_transform">fn fit_transform</a></li>
@@ -1712,11 +2005,25 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 <li><a href="#PolynomialFeatures.get_feature_names_out">fn get_feature_names_out</a></li>
 </ul>
 </li>
+<li class="open"><a href="#RFE">struct RFE</a>        <ul>
+<li><a href="#RFE.fit">fn fit</a></li>
+<li><a href="#RFE.transform">fn transform</a></li>
+<li><a href="#RFE.fit_transform">fn fit_transform</a></li>
+<li><a href="#RFE.get_support">fn get_support</a></li>
+<li><a href="#RFE.get_feature_names_out">fn get_feature_names_out</a></li>
+</ul>
+</li>
 <li class="open"><a href="#RobustScaler">struct RobustScaler</a>        <ul>
 <li><a href="#RobustScaler.fit">fn fit</a></li>
 <li><a href="#RobustScaler.transform">fn transform</a></li>
 <li><a href="#RobustScaler.fit_transform">fn fit_transform</a></li>
 <li><a href="#RobustScaler.get_feature_names_out">fn get_feature_names_out</a></li>
+</ul>
+</li>
+<li class="open"><a href="#ScalerArtifact">struct ScalerArtifact</a>        <ul>
+<li><a href="#ScalerArtifact.n_features">fn n_features</a></li>
+<li><a href="#ScalerArtifact.kind">fn kind</a></li>
+<li><a href="#ScalerArtifact.transform">fn transform</a></li>
 </ul>
 </li>
 <li class="open"><a href="#SelectKBest">struct SelectKBest</a>        <ul>
@@ -1727,6 +2034,14 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 <li><a href="#SelectKBest.get_feature_names_out">fn get_feature_names_out</a></li>
 </ul>
 </li>
+<li class="open"><a href="#SequentialForwardSelector">struct SequentialForwardSelector</a>        <ul>
+<li><a href="#SequentialForwardSelector.fit">fn fit</a></li>
+<li><a href="#SequentialForwardSelector.transform">fn transform</a></li>
+<li><a href="#SequentialForwardSelector.fit_transform">fn fit_transform</a></li>
+<li><a href="#SequentialForwardSelector.get_support">fn get_support</a></li>
+<li><a href="#SequentialForwardSelector.get_feature_names_out">fn get_feature_names_out</a></li>
+</ul>
+</li>
 <li class="open"><a href="#SimpleImputer">struct SimpleImputer</a>        <ul>
 <li><a href="#SimpleImputer.fit">fn fit</a></li>
 <li><a href="#SimpleImputer.transform">fn transform</a></li>
@@ -1735,6 +2050,7 @@ prediction <span class="token operator">:=</span> model<span class="token punctu
 </ul>
 </li>
 <li class="open"><a href="#StandardScaler">struct StandardScaler</a>        <ul>
+<li><a href="#StandardScaler.save_json">fn save_json</a></li>
 <li><a href="#StandardScaler.fit">fn fit</a></li>
 <li><a href="#StandardScaler.transform">fn transform</a></li>
 <li><a href="#StandardScaler.fit_transform">fn fit_transform</a></li>

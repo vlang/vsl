@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -298,6 +304,7 @@ implemented; CPU fallback when CUDA/cuDNN is unavailable.</p>
 </tbody>
 </table>
 <p><code>mul_vec</code> uses legacy <code>cublasDdgmm</code> (<code>SIDE_RIGHT</code>, 1×n row layout; <code>cublasDdgmm_v2</code> absent on some distros). Layer norm GPU: build with <code>-d cudnn_layernorm</code> when libcudnn exports <code>cudnnLayerNormForward</code> (9.1+). <code>CUDABackend.supports('layernorm')</code> reports whether the selected device and build can execute the GPU implementation. If it is available but execution fails, the error is propagated; only an unavailable GPU implementation uses the CPU fallback. Strict compute contexts reject that fallback. Numerical parity tests: <code>cuda/compute/numerical_validation_test.v</code> (<a href="https://github.com/vlang/vsl/issues/281">#281</a>).</p>
+<p>The V-owned LayerNorm PTX (<code>cuda/kernels/layernorm.cu</code>, rebuilt with <code>cuda/kernels/build_ptx.sh</code>) uses one warp per row with the row in registers for <code>cols &lt;= 1024</code> (f32) / <code>512</code> (f64), and one block per row with the row staged in shared memory for wider rows; loads are <code>float4</code>/<code>double2</code> when <code>cols</code> is a multiple of the vector width and pointers are 16-byte aligned (coalesced scalar path otherwise). On an RTX 3060 (~360 GB/s peak) kernel-only time for 4096x768 f32 dropped from 1.49 ms to 0.084 ms (~300 GB/s effective, read + write of x/y only); see <code>cuda/examples/layernorm_bench.v</code>.</p>
 <p><code>gemm_i8_i64_cuda</code> accepts row-major signed INT8 matrices and returns exact INT64 dot accumulators. It pads dimensions for cuBLAS alignment and splits large reductions into INT32-safe chunks before accumulating the partial results in INT64 on the host. For repeated inference, <code>upload_i8_matrix_cuda</code> creates an owned, padded device matrix and <code>gemm_i8_i64_cuda_with_b</code> reuses it without re-uploading B. Call <code>release()</code> when the matrix is no longer needed; the operation rejects released matrices and device mismatches.</p>
 <h2 id="architecture">📁 Architecture</h2>
 <pre><code>vsl.cuda
@@ -446,22 +453,57 @@ v -d cuda run cuda/examples/relu_example.v
 
 		<section id="" class="doc-node const">
 <pre class="signature">
-<code><span class="token keyword">const</span> cuda_memcpy_host_to_device <span class="token operator">=</span> <span class="token number">2</span></code></pre>
-
-
-</section>
-
-		<section id="" class="doc-node const">
-<pre class="signature">
-<code><span class="token keyword">const</span> cuda_memcpy_device_to_host <span class="token operator">=</span> <span class="token number">3</span></code></pre>
-
+<code><span class="token keyword">const</span> min_bucket_bytes <span class="token operator">=</span> <span class="token builtin">u64</span><span class="token punctuation">(</span><span class="token number">256</span><span class="token punctuation">)</span></code></pre>
+<p>min_bucket_bytes is the smallest allocation bucket in bytes (256 B).</p>
 
 </section>
 
 		<section id="" class="doc-node const">
 <pre class="signature">
-<code><span class="token keyword">const</span> cuda_memcpy_device_to_device <span class="token operator">=</span> <span class="token number">4</span></code></pre>
+<code><span class="token keyword">const</span> default_max_cached_bytes <span class="token operator">=</span> <span class="token builtin">u64</span><span class="token punctuation">(</span><span class="token number">512</span><span class="token punctuation">)</span> <span class="token operator">*</span> <span class="token number">1024</span> <span class="token operator">*</span> <span class="token number">1024</span></code></pre>
+<p>default_max_cached_bytes is the default pool cache cap (512 MiB).</p>
 
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> default_max_pool_alloc_bytes <span class="token operator">=</span> <span class="token builtin">u64</span><span class="token punctuation">(</span><span class="token number">256</span><span class="token punctuation">)</span> <span class="token operator">*</span> <span class="token number">1024</span> <span class="token operator">*</span> <span class="token number">1024</span></code></pre>
+<p>default_max_pool_alloc_bytes is the default max single-buffer size cached on release (256 MiB).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_memcpy_host_to_host <span class="token operator">=</span> <span class="token number">0</span></code></pre>
+<p>cuda_memcpy_host_to_host indicates a host-to-host transfer (cudaMemcpyHostToHost).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_memcpy_host_to_device <span class="token operator">=</span> <span class="token number">1</span></code></pre>
+<p>cuda_memcpy_host_to_device indicates a host-to-device transfer (cudaMemcpyHostToDevice).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_memcpy_device_to_host <span class="token operator">=</span> <span class="token number">2</span></code></pre>
+<p>cuda_memcpy_device_to_host indicates a device-to-host transfer (cudaMemcpyDeviceToHost).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_memcpy_device_to_device <span class="token operator">=</span> <span class="token number">3</span></code></pre>
+<p>cuda_memcpy_device_to_device indicates a device-to-device transfer (cudaMemcpyDeviceToDevice).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_memcpy_default <span class="token operator">=</span> <span class="token number">4</span></code></pre>
+<p>cuda_memcpy_default infers transfer direction from unified virtual addressing (cudaMemcpyDefault).</p>
 
 </section>
 
@@ -572,14 +614,14 @@ v -d cuda run cuda/examples/relu_example.v
 
 		<section id="" class="doc-node const">
 <pre class="signature">
-<code><span class="token keyword">const</span> cudnn_tensor_nhwc <span class="token operator">=</span> <span class="token number">0</span> <span class="token comment">// NCHW format (row-major in VSL)</span></code></pre>
+<code><span class="token keyword">const</span> cudnn_tensor_nchw <span class="token operator">=</span> <span class="token number">0</span> <span class="token comment">// CUDNN_TENSOR_NCHW (row-major in VSL)</span></code></pre>
 <p>CudnnTensorFormat values.</p>
 
 </section>
 
 		<section id="" class="doc-node const">
 <pre class="signature">
-<code><span class="token keyword">const</span> cudnn_tensor_nchw <span class="token operator">=</span> <span class="token number">1</span> <span class="token comment">// NCHW format</span></code></pre>
+<code><span class="token keyword">const</span> cudnn_tensor_nhwc <span class="token operator">=</span> <span class="token number">1</span> <span class="token comment">// CUDNN_TENSOR_NHWC</span></code></pre>
 
 
 </section>
@@ -598,6 +640,49 @@ v -d cuda run cuda/examples/relu_example.v
 
 </section>
 
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_host_alloc_default <span class="token operator">=</span> <span class="token builtin">u32</span><span class="token punctuation">(</span><span class="token number">0</span><span class="token punctuation">)</span></code></pre>
+<p>CUDA Runtime host allocation flags and error codes (driver_types.h).</p>
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_host_alloc_portable <span class="token operator">=</span> <span class="token builtin">u32</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span></code></pre>
+
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_host_alloc_mapped <span class="token operator">=</span> <span class="token builtin">u32</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span></code></pre>
+
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_host_alloc_write_combined <span class="token operator">=</span> <span class="token builtin">u32</span><span class="token punctuation">(</span><span class="token number">4</span><span class="token punctuation">)</span></code></pre>
+
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> cuda_error_memory_allocation <span class="token operator">=</span> <span class="token number">2</span></code></pre>
+
+
+</section>
+
+		<section id="bucket_for_size" class="doc-node">
+			<div class="title"><h2>fn bucket_for_size <a href="#bucket_for_size">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L82"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">bucket_for_size</span><span class="token punctuation">(</span>bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token builtin">u64</span><span class="token punctuation">)</span></code></pre>
+<p>bucket_for_size computes the power-of-2 bucket index and capacity in bytes for a request.</p>
+
+</section>
+
 		<section id="col_to_row_major" class="doc-node">
 			<div class="title"><h2>fn col_to_row_major <a href="#col_to_row_major">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/layout.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -607,23 +692,39 @@ v -d cuda run cuda/examples/relu_example.v
 </section>
 
 		<section id="cublas_error" class="doc-node">
-			<div class="title"><h2>fn cublas_error <a href="#cublas_error">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_ctypes.c.v#L113"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn cublas_error <a href="#cublas_error">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_ctypes.c.v#L129"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">cublas_error</span><span class="token punctuation">(</span>status <span class="token type_name">CublasStatus</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>cublas_error returns a string description of a cuBLAS status code.</p>
 
 </section>
 
+		<section id="cuda_error" class="doc-node">
+			<div class="title"><h2>fn cuda_error <a href="#cuda_error">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_ctypes.c.v#L120"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">cuda_error</span><span class="token punctuation">(</span>code <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
+<p>cuda_error returns a human-readable CUDA runtime error string.</p>
+
+</section>
+
 		<section id="cudnn_error" class="doc-node">
-			<div class="title"><h2>fn cudnn_error <a href="#cudnn_error">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_ctypes.c.v#L129"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn cudnn_error <a href="#cudnn_error">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_ctypes.c.v#L145"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">cudnn_error</span><span class="token punctuation">(</span>status <span class="token type_name">CudnnStatus</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>cudnn_error returns a string description of a cuDNN status code.</p>
 
 </section>
 
+		<section id="device_mem_info" class="doc-node">
+			<div class="title"><h2>fn device_mem_info <a href="#device_mem_info">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L188"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">device_mem_info</span><span class="token punctuation">(</span>device_id <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">(</span><span class="token builtin">u64</span><span class="token punctuation">,</span> <span class="token builtin">u64</span><span class="token punctuation">)</span></code></pre>
+<p>device_mem_info returns (free_bytes, total_bytes) of VRAM on the specified CUDA device.</p>
+
+</section>
+
 		<section id="get_default_device" class="doc-node">
-			<div class="title"><h2>fn get_default_device <a href="#get_default_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L132"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn get_default_device <a href="#get_default_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L248"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">get_default_device</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span></code></pre>
 <p>get_default_device returns the first available CUDA device. Convenience wrapper; equivalent to get_device(0).</p>
@@ -631,7 +732,7 @@ v -d cuda run cuda/examples/relu_example.v
 </section>
 
 		<section id="get_device" class="doc-node">
-			<div class="title"><h2>fn get_device <a href="#get_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L102"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn get_device <a href="#get_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L218"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">get_device</span><span class="token punctuation">(</span>index <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span></code></pre>
 <p>get_device returns the CUDA device with the given index (0-based).</p>
@@ -639,10 +740,50 @@ v -d cuda run cuda/examples/relu_example.v
 </section>
 
 		<section id="get_device_count" class="doc-node">
-			<div class="title"><h2>fn get_device_count <a href="#get_device_count">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L88"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn get_device_count <a href="#get_device_count">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L204"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">get_device_count</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">int</span></code></pre>
 <p>get_device_count returns the number of available CUDA devices. Calls cuInit internally if not yet initialized.</p>
+
+</section>
+
+		<section id="new_buffer_pool" class="doc-node">
+			<div class="title"><h2>fn new_buffer_pool <a href="#new_buffer_pool">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L96"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_buffer_pool</span><span class="token punctuation">(</span>device_id <span class="token builtin">int</span><span class="token punctuation">,</span> cfg <span class="token type_name">PoolConfig</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">GpuBufferPool</span></code></pre>
+<p>new_buffer_pool creates a thread-safe GpuBufferPool for the given CUDA device.</p>
+
+</section>
+
+		<section id="new_mapped_host_buffer" class="doc-node">
+			<div class="title"><h2>fn new_mapped_host_buffer <a href="#new_mapped_host_buffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L38"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_mapped_host_buffer</span><span class="token punctuation">(</span>bytes <span class="token builtin">u64</span><span class="token punctuation">,</span> portable <span class="token builtin">bool</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span></code></pre>
+<p>new_mapped_host_buffer allocates device-mapped page-locked host memory for zero-copy access.</p>
+
+</section>
+
+		<section id="new_pinned_host_buffer" class="doc-node">
+			<div class="title"><h2>fn new_pinned_host_buffer <a href="#new_pinned_host_buffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_pinned_host_buffer</span><span class="token punctuation">(</span>bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span></code></pre>
+<p>new_pinned_host_buffer allocates <code>bytes</code> of page-locked host memory via cudaMallocHost.</p>
+
+</section>
+
+		<section id="new_residency_buffer" class="doc-node">
+			<div class="title"><h2>fn new_residency_buffer <a href="#new_residency_buffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_residency_buffer</span><span class="token punctuation">(</span>dev <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">,</span> byte_len <span class="token builtin">u64</span><span class="token punctuation">,</span> use_pinned <span class="token builtin">bool</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">ResidencyBuffer</span></code></pre>
+<p>new_residency_buffer allocates a host/device residency container backed by <code>dev.pool</code>.</p>
+
+</section>
+
+		<section id="new_stream_timer" class="doc-node">
+			<div class="title"><h2>fn new_stream_timer <a href="#new_stream_timer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L86"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_stream_timer</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">StreamTimer</span></code></pre>
+<p>new_stream_timer creates the start and end events of a StreamTimer.</p>
 
 </section>
 
@@ -651,6 +792,22 @@ v -d cuda run cuda/examples/relu_example.v
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">row_to_col_major</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> rows <span class="token builtin">int</span><span class="token punctuation">,</span> cols <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>row_to_col_major converts row-major flat array to column-major. For matrix [rows x cols], element (r, c) in row-major flat at index r<em>cols+c becomes element (r, c) in column-major flat at index r + c</em>rows.</p>
+
+</section>
+
+		<section id="ResidencyState.from" class="doc-node">
+			<div class="title"><h2>fn ResidencyState.from <a href="#ResidencyState.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">ResidencyState</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">ResidencyState</span></code></pre>
+<p>from returns the <code>ResidencyState</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="CudaStream" class="doc-node">
+			<div class="title"><h2>type CudaStream <a href="#CudaStream">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/_cfun.c.v#L272"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">type</span> <span class="token type_name">CudaStream</span> <span class="token operator">=</span> <span class="token builtin">voidptr</span></code></pre>
+<p>CudaStream is an opaque CUDA stream handle.</p>
 
 </section>
 
@@ -758,8 +915,21 @@ v -d cuda run cuda/examples/relu_example.v
 
 </section>
 
+		<section id="ResidencyState" class="doc-node">
+			<div class="title"><h2>enum ResidencyState <a href="#ResidencyState">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">ResidencyState</span> <span class="token punctuation">{</span>
+	uninitialized
+	host_only
+	device_only
+	synced
+<span class="token punctuation">}</span></code></pre>
+<p>ResidencyState describes where valid data currently lives for a ResidencyBuffer.</p>
+
+</section>
+
 		<section id="CudaDevice" class="doc-node">
-			<div class="title"><h2>struct CudaDevice <a href="#CudaDevice">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L17"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>struct CudaDevice <a href="#CudaDevice">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L19"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
 <pre class="signature">
 <code><span class="token keyword">struct</span> <span class="token type_name">CudaDevice</span> <span class="token punctuation">{</span>
@@ -778,39 +948,517 @@ v -d cuda run cuda/examples/relu_example.v
 	cudnn <span class="token type_name">CudnnHandle</span>
 	<span class="token comment">// stream is the CUDA stream used for operations.</span>
 	stream <span class="token type_name">CudaStream</span>
+	<span class="token comment">// pool is the reusable device-memory buffer pool owned by this device.</span>
+	pool <span class="token operator">&amp;</span><span class="token type_name">GpuBufferPool</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	<span class="token comment">// kernel_mu guards the lazily loaded kernel module cache.</span>
+	kernel_mu <span class="token operator">&amp;</span><span class="token module_">sync</span><span class="token punctuation">.</span><span class="token type_name">Mutex</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
+	<span class="token comment">// kernel_modules maps a module key to its loaded CUmodule.</span>
+	kernel_modules <span class="token builtin">map</span><span class="token punctuation">[</span><span class="token builtin">string</span><span class="token punctuation">]</span><span class="token builtin">voidptr</span>
+	<span class="token comment">// kernel_funcs maps "module/function" to its CUfunction.</span>
+	kernel_funcs <span class="token builtin">map</span><span class="token punctuation">[</span><span class="token builtin">string</span><span class="token punctuation">]</span><span class="token builtin">voidptr</span>
 <span class="token punctuation">}</span></code></pre>
 <p>CudaDevice represents a CUDA device with its cuBLAS and cuDNN handles. It wraps all GPU resource management for the CUDA backend.</p>
 
 </section>
 
 		<section id="CudaDevice.release" class="doc-node">
-			<div class="title"><h2>fn (CudaDevice) release <a href="#CudaDevice.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L36"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CudaDevice) release <a href="#CudaDevice.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L47"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> d <span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
-<p>release releases all CUDA resources (context, cuBLAS, cuDNN, stream).</p>
+<p>release releases all CUDA resources (stream, buffer pool, cuBLAS, cuDNN, context).</p>
 
 </section>
 
 		<section id="CudaDevice.init" class="doc-node">
-			<div class="title"><h2>fn (CudaDevice) init <a href="#CudaDevice.init">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L58"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (CudaDevice) init <a href="#CudaDevice.init">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L85"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> d <span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">init</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
-<p>init initializes cuBLAS and cuDNN handles for this device.</p>
+<p>init initializes CUDA stream, cuBLAS/cuDNN handles, and buffer pool for this device.</p>
+
+</section>
+
+		<section id="CudaDevice.synchronize" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) synchronize <a href="#CudaDevice.synchronize">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L148"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">synchronize</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>synchronize blocks until all queued operations on this device's stream complete.</p>
+
+</section>
+
+		<section id="CudaDevice.pool_stats" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) pool_stats <a href="#CudaDevice.pool_stats">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L159"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">pool_stats</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token type_name">PoolStats</span></code></pre>
+<p>pool_stats returns a snapshot of buffer pool telemetry for this device.</p>
+
+</section>
+
+		<section id="CudaDevice.trim_pool" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) trim_pool <a href="#CudaDevice.trim_pool">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L168"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">trim_pool</span><span class="token punctuation">(</span>target_bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>trim_pool synchronizes the device stream and evicts cached pool buffers down to target_bytes.</p>
+
+</section>
+
+		<section id="CudaDevice.clear_pool" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) clear_pool <a href="#CudaDevice.clear_pool">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/device.c.v#L178"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">clear_pool</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>clear_pool synchronizes the device stream and frees all cached buffers in the device pool.</p>
+
+</section>
+
+		<section id="CudaDevice.kernel_function" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) kernel_function <a href="#CudaDevice.kernel_function">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/kernel.c.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">kernel_function</span><span class="token punctuation">(</span>module_key <span class="token builtin">string</span><span class="token punctuation">,</span> ptx <span class="token builtin">string</span><span class="token punctuation">,</span> fn_name <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">voidptr</span></code></pre>
+<p>kernel_function returns the CUfunction for fn_name in the PTX image, loading and caching the module on first use. module_key identifies the image (for example 'layernorm'), so each PTX image is loaded at most once per device. The returned handle stays valid until CudaDevice.release. It fails on an uninitialized device (no stream) or when the driver cannot JIT the PTX for this GPU.</p>
+
+</section>
+
+		<section id="CudaDevice.launch_kernel" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) launch_kernel <a href="#CudaDevice.launch_kernel">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/kernel.c.v#L46"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">launch_kernel</span><span class="token punctuation">(</span>f <span class="token builtin">voidptr</span><span class="token punctuation">,</span> grid_x <span class="token builtin">u32</span><span class="token punctuation">,</span> block_x <span class="token builtin">u32</span><span class="token punctuation">,</span> shared_bytes <span class="token builtin">u32</span><span class="token punctuation">,</span> params <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">voidptr</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>launch_kernel launches f on the device stream with a 1-D grid and block. params holds one pointer per kernel argument, each pointing at that argument's value.</p>
+
+</section>
+
+		<section id="CudaDevice.runtime_info" class="doc-node">
+			<div class="title"><h2>fn (CudaDevice) runtime_info <a href="#CudaDevice.runtime_info">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L51"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token function">runtime_info</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">RuntimeInfo</span></code></pre>
+<p>runtime_info reports the device name and the CUDA runtime, driver, cuBLAS and cuDNN versions. It requires an initialized device and fails when any version query fails.</p>
+
+</section>
+
+		<section id="GpuBufferPool" class="doc-node">
+			<div class="title"><h2>struct GpuBufferPool <a href="#GpuBufferPool">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L68"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">GpuBufferPool</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	device_id            <span class="token builtin">int</span>
+	max_cached_bytes     <span class="token builtin">u64</span>
+	max_pool_alloc_bytes <span class="token builtin">u64</span>
+	closed               <span class="token builtin">bool</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	buckets  <span class="token punctuation">[</span><span class="token number">40</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">PooledEntry</span>
+	stats    <span class="token type_name">PoolStats</span>
+	next_seq <span class="token builtin">u64</span>
+	mu       <span class="token module_">sync</span><span class="token punctuation">.</span><span class="token type_name">Mutex</span>
+<span class="token punctuation">}</span></code></pre>
+<p>GpuBufferPool manages reusable power-of-2 bucketed CUDA device buffers.</p>
+
+</section>
+
+		<section id="GpuBufferPool.acquire" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) acquire <a href="#GpuBufferPool.acquire">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">acquire</span><span class="token punctuation">(</span>bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">PooledBuffer</span></code></pre>
+<p>acquire returns a device buffer of at least <code>bytes</code> capacity, reusing a cached block when available.</p>
+
+</section>
+
+		<section id="GpuBufferPool.recycle" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) recycle <a href="#GpuBufferPool.recycle">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L179"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">recycle</span><span class="token punctuation">(</span><span class="token keyword">mut</span> buf <span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span></code></pre>
+<p>recycle returns a PooledBuffer to the pool cache, or frees it if over capacity or closed.</p>
+
+</section>
+
+		<section id="GpuBufferPool.trim" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) trim <a href="#GpuBufferPool.trim">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L235"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">trim</span><span class="token punctuation">(</span>target_cached_bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>trim evicts cached buffers until cached_bytes &lt;= target_cached_bytes and returns the freed count.</p>
+
+</section>
+
+		<section id="GpuBufferPool.clear" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) clear <a href="#GpuBufferPool.clear">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L244"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">clear</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>clear frees all cached buffers in the pool while keeping active leases intact.</p>
+
+</section>
+
+		<section id="GpuBufferPool.destroy" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) destroy <a href="#GpuBufferPool.destroy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L249"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">destroy</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>destroy frees all cached buffers and marks the pool closed so future acquires fail.</p>
+
+</section>
+
+		<section id="GpuBufferPool.stats" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) stats <a href="#GpuBufferPool.stats">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L259"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">stats</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token type_name">PoolStats</span></code></pre>
+<p>stats returns a thread-safe snapshot of pool allocation and transfer statistics.</p>
+
+</section>
+
+		<section id="GpuBufferPool.reset_stats" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) reset_stats <a href="#GpuBufferPool.reset_stats">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L268"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">reset_stats</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>reset_stats zeroes cumulative counters while preserving live active and cached byte gauges.</p>
+
+</section>
+
+		<section id="GpuBufferPool.record_transfer" class="doc-node">
+			<div class="title"><h2>fn (GpuBufferPool) record_transfer <a href="#GpuBufferPool.record_transfer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L288"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> p <span class="token type_name">GpuBufferPool</span><span class="token punctuation">)</span> <span class="token function">record_transfer</span><span class="token punctuation">(</span>kind <span class="token builtin">int</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">)</span></code></pre>
+<p>record_transfer increments transfer counters for the given cudaMemcpyKind and byte count.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer" class="doc-node">
+			<div class="title"><h2>struct PinnedHostBuffer <a href="#PinnedHostBuffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PinnedHostBuffer</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	ptr        <span class="token builtin">voidptr</span>
+	device_ptr <span class="token builtin">voidptr</span>
+	bytes      <span class="token builtin">u64</span>
+	flags      <span class="token builtin">u32</span>
+	mapped     <span class="token builtin">bool</span>
+	freed      <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PinnedHostBuffer manages page-locked (and optionally device-mapped) host memory.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.write_bytes" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) write_bytes <a href="#PinnedHostBuffer.write_bytes">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L72"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">write_bytes</span><span class="token punctuation">(</span>src <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>write_bytes copies <code>src</code> bytes into the pinned host buffer.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.read_bytes" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) read_bytes <a href="#PinnedHostBuffer.read_bytes">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L91"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">read_bytes</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>read_bytes copies <code>dst.len</code> bytes from the pinned host buffer into <code>dst</code>.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.write_f64" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) write_f64 <a href="#PinnedHostBuffer.write_f64">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L110"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">write_f64</span><span class="token punctuation">(</span>src <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>write_f64 copies an f64 slice into the pinned host buffer.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.read_f64" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) read_f64 <a href="#PinnedHostBuffer.read_f64">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L130"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">read_f64</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>read_f64 copies <code>dst.len</code> f64 elements from the pinned host buffer into <code>dst</code>.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.as_f64_slice" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) as_f64_slice <a href="#PinnedHostBuffer.as_f64_slice">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L150"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">as_f64_slice</span><span class="token punctuation">(</span>count <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>as_f64_slice returns a new []f64 populated with <code>count</code> elements from the pinned host buffer.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.release" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) release <a href="#PinnedHostBuffer.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L160"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> b <span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>release frees the page-locked host allocation and returns any CUDA error; repeated calls are safe.</p>
+
+</section>
+
+		<section id="PinnedHostBuffer.free" class="doc-node">
+			<div class="title"><h2>fn (PinnedHostBuffer) free <a href="#PinnedHostBuffer.free">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pinned.v#L176"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> b <span class="token type_name">PinnedHostBuffer</span><span class="token punctuation">)</span> <span class="token function">free</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>free releases the page-locked host allocation; repeated calls are safe.</p>
+
+</section>
+
+		<section id="PoolConfig" class="doc-node">
+			<div class="title"><h2>struct PoolConfig <a href="#PoolConfig">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L20"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PoolConfig</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	max_cached_bytes     <span class="token builtin">u64</span> <span class="token operator">=</span> default_max_cached_bytes
+	max_pool_alloc_bytes <span class="token builtin">u64</span> <span class="token operator">=</span> default_max_pool_alloc_bytes
+<span class="token punctuation">}</span></code></pre>
+<p>PoolConfig configures size limits for a GpuBufferPool.</p>
+
+</section>
+
+		<section id="PoolStats" class="doc-node">
+			<div class="title"><h2>struct PoolStats <a href="#PoolStats">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L27"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PoolStats</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	alloc_calls       <span class="token builtin">u64</span>
+	reuse_hits        <span class="token builtin">u64</span>
+	cache_misses      <span class="token builtin">u64</span>
+	evictions         <span class="token builtin">u64</span>
+	h2d_transfers     <span class="token builtin">u64</span>
+	d2h_transfers     <span class="token builtin">u64</span>
+	d2d_transfers     <span class="token builtin">u64</span>
+	h2d_bytes         <span class="token builtin">u64</span>
+	d2h_bytes         <span class="token builtin">u64</span>
+	active_bytes      <span class="token builtin">u64</span>
+	cached_bytes      <span class="token builtin">u64</span>
+	peak_active_bytes <span class="token builtin">u64</span>
+	peak_total_bytes  <span class="token builtin">u64</span>
+	active_buffers    <span class="token builtin">int</span>
+	cached_buffers    <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PoolStats tracks allocation, reuse, eviction, and transfer telemetry for a GpuBufferPool.</p>
+
+</section>
+
+		<section id="PooledBuffer" class="doc-node">
+			<div class="title"><h2>struct PooledBuffer <a href="#PooledBuffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L55"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PooledBuffer</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	ptr             <span class="token builtin">voidptr</span>
+	requested_bytes <span class="token builtin">u64</span>
+	capacity_bytes  <span class="token builtin">u64</span>
+	bucket          <span class="token builtin">int</span>
+	device_id       <span class="token builtin">int</span>
+	pool            <span class="token operator">&amp;</span><span class="token type_name">GpuBufferPool</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
+	released        <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PooledBuffer represents a device memory buffer leased from a GpuBufferPool.</p>
+
+</section>
+
+		<section id="PooledBuffer.release" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) release <a href="#PooledBuffer.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L362"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> b <span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>release returns the buffer to its owning pool (or frees it directly); repeated calls are safe.</p>
+
+</section>
+
+		<section id="PooledBuffer.upload_sync" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) upload_sync <a href="#PooledBuffer.upload_sync">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L379"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">upload_sync</span><span class="token punctuation">(</span>data <span class="token builtin">voidptr</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>upload_sync copies <code>bytes</code> from host pointer <code>data</code> to the device buffer synchronously.</p>
+
+</section>
+
+		<section id="PooledBuffer.download_sync" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) download_sync <a href="#PooledBuffer.download_sync">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L403"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">download_sync</span><span class="token punctuation">(</span>dst <span class="token builtin">voidptr</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>download_sync copies <code>bytes</code> from the device buffer to host pointer <code>dst</code> synchronously.</p>
+
+</section>
+
+		<section id="PooledBuffer.upload_async" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) upload_async <a href="#PooledBuffer.upload_async">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L427"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">upload_async</span><span class="token punctuation">(</span>data <span class="token builtin">voidptr</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">,</span> stream <span class="token type_name">CudaStream</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>upload_async enqueues a host-to-device transfer on <code>stream</code>.</p>
+
+</section>
+
+		<section id="PooledBuffer.download_async" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) download_async <a href="#PooledBuffer.download_async">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L451"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">download_async</span><span class="token punctuation">(</span>dst <span class="token builtin">voidptr</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">,</span> stream <span class="token type_name">CudaStream</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>download_async enqueues a device-to-host transfer on <code>stream</code>.</p>
+
+</section>
+
+		<section id="PooledBuffer.copy_from_device" class="doc-node">
+			<div class="title"><h2>fn (PooledBuffer) copy_from_device <a href="#PooledBuffer.copy_from_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/pool.v#L475"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>b <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">)</span> <span class="token function">copy_from_device</span><span class="token punctuation">(</span>src <span class="token operator">&amp;</span><span class="token type_name">PooledBuffer</span><span class="token punctuation">,</span> bytes <span class="token builtin">u64</span><span class="token punctuation">,</span> stream <span class="token type_name">CudaStream</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>copy_from_device copies <code>bytes</code> from another PooledBuffer on the device.</p>
+
+</section>
+
+		<section id="ResidencyBuffer" class="doc-node">
+			<div class="title"><h2>struct ResidencyBuffer <a href="#ResidencyBuffer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L15"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">ResidencyBuffer</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	dev <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	host_bytes        <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span>
+	pinned            <span class="token operator">&amp;</span><span class="token type_name">PinnedHostBuffer</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
+	dev_buf           <span class="token type_name">PooledBuffer</span>
+	byte_len          <span class="token builtin">u64</span>
+	state             <span class="token type_name">ResidencyState</span> <span class="token operator">=</span> <span class="token enum_value">.</span><span class="token enum_value">uninitialized</span>
+	use_pinned        <span class="token builtin">bool</span>
+	released          <span class="token builtin">bool</span>
+	to_device_calls   <span class="token builtin">u64</span>
+	to_host_calls     <span class="token builtin">u64</span>
+	skipped_transfers <span class="token builtin">u64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>ResidencyBuffer manages explicit host/device residency and transfer-on-demand storage.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.set_host_bytes" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) set_host_bytes <a href="#ResidencyBuffer.set_host_bytes">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L58"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">set_host_bytes</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>set_host_bytes stages <code>data</code> on the host and marks residency as host_only without GPU copy.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.set_host_f64" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) set_host_f64 <a href="#ResidencyBuffer.set_host_f64">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L81"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">set_host_f64</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>set_host_f64 stages an f64 slice on the host and marks residency as host_only.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.to_device" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) to_device <a href="#ResidencyBuffer.to_device">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">to_device</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">voidptr</span></code></pre>
+<p>to_device ensures valid data resides on the GPU, skipping redundant copies when already resident.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.mark_device_dirty" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) mark_device_dirty <a href="#ResidencyBuffer.mark_device_dirty">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L140"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">mark_device_dirty</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>mark_device_dirty records an in-place GPU write so the next to_host() refreshes host memory.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.to_host" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) to_host <a href="#ResidencyBuffer.to_host">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L147"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">to_host</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">u8</span></code></pre>
+<p>to_host ensures valid data is available on the host, skipping redundant D2H copies when current.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.to_host_f64" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) to_host_f64 <a href="#ResidencyBuffer.to_host_f64">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L192"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">to_host_f64</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>to_host_f64 returns the resident contents copied into a fresh []f64 slice.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.resize" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) resize <a href="#ResidencyBuffer.resize">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L209"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">resize</span><span class="token punctuation">(</span>new_byte_len <span class="token builtin">u64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>resize releases any leased device buffer back to the pool and resizes host backing storage.</p>
+
+</section>
+
+		<section id="ResidencyBuffer.release" class="doc-node">
+			<div class="title"><h2>fn (ResidencyBuffer) release <a href="#ResidencyBuffer.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/residency.v#L231"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> r <span class="token type_name">ResidencyBuffer</span><span class="token punctuation">)</span> <span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>release returns the device buffer to the pool and frees pinned host storage; idempotent.</p>
+
+</section>
+
+		<section id="RuntimeInfo" class="doc-node">
+			<div class="title"><h2>struct RuntimeInfo <a href="#RuntimeInfo">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L35"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">RuntimeInfo</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	<span class="token comment">// device_name is the device name without trailing NUL bytes.</span>
+	device_name <span class="token builtin">string</span>
+	<span class="token comment">// runtime_version is the CUDA runtime (cudart) version.</span>
+	runtime_version <span class="token builtin">int</span>
+	<span class="token comment">// driver_version is the newest CUDA version the installed driver supports.</span>
+	driver_version <span class="token builtin">int</span>
+	<span class="token comment">// cublas_version is the loaded cuBLAS version.</span>
+	cublas_version <span class="token builtin">int</span>
+	<span class="token comment">// cudnn_version is the loaded cuDNN version.</span>
+	cudnn_version <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>RuntimeInfo describes the CUDA software stack a device runs on. Versions use NVIDIA's encoding: CUDA is 1000<em>major + 10</em>minor, cuDNN is 10000<em>major + 100</em>minor + patch, and cuBLAS is 10000<em>major + 100</em>minor + patch.</p>
+
+</section>
+
+		<section id="StreamTimer" class="doc-node">
+			<div class="title"><h2>struct StreamTimer <a href="#StreamTimer">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L79"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">StreamTimer</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	start_event <span class="token builtin">voidptr</span>
+	end_event   <span class="token builtin">voidptr</span>
+<span class="token punctuation">}</span></code></pre>
+<p>StreamTimer measures GPU-side elapsed time between two points of a device stream with CUDA events, so asynchronous kernel launches are timed without host transfers.</p>
+
+</section>
+
+		<section id="StreamTimer.begin" class="doc-node">
+			<div class="title"><h2>fn (StreamTimer) begin <a href="#StreamTimer.begin">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>t <span class="token operator">&amp;</span><span class="token type_name">StreamTimer</span><span class="token punctuation">)</span> <span class="token function">begin</span><span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>begin records the start event on the device stream.</p>
+
+</section>
+
+		<section id="StreamTimer.end" class="doc-node">
+			<div class="title"><h2>fn (StreamTimer) end <a href="#StreamTimer.end">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L113"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>t <span class="token operator">&amp;</span><span class="token type_name">StreamTimer</span><span class="token punctuation">)</span> <span class="token function">end</span><span class="token punctuation">(</span>d <span class="token operator">&amp;</span><span class="token type_name">CudaDevice</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>end records the end event, waits for it, and returns the elapsed milliseconds since begin.</p>
+
+</section>
+
+		<section id="StreamTimer.release" class="doc-node">
+			<div class="title"><h2>fn (StreamTimer) release <a href="#StreamTimer.release">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/cuda/timing.c.v#L131"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> t <span class="token type_name">StreamTimer</span><span class="token punctuation">)</span> <span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
+<p>release destroys the events. It is safe to call more than once.</p>
 
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:55</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_cuda">README</a></li>
 <li class="open"><a href="#Constants">Constants</a></li>
+<li class="open"><a href="#bucket_for_size">fn bucket_for_size</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#col_to_row_major">fn col_to_row_major</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#cublas_error">fn cublas_error</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#cuda_error">fn cuda_error</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#cudnn_error">fn cudnn_error</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#device_mem_info">fn device_mem_info</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#get_default_device">fn get_default_device</a>        <ul>
@@ -822,7 +1470,28 @@ v -d cuda run cuda/examples/relu_example.v
 <li class="open"><a href="#get_device_count">fn get_device_count</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#new_buffer_pool">fn new_buffer_pool</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new_mapped_host_buffer">fn new_mapped_host_buffer</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new_pinned_host_buffer">fn new_pinned_host_buffer</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new_residency_buffer">fn new_residency_buffer</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new_stream_timer">fn new_stream_timer</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#row_to_col_major">fn row_to_col_major</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#ResidencyState.from">fn ResidencyState.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#CudaStream">type CudaStream</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#CudnnActivationDescriptor">type CudnnActivationDescriptor</a>        <ul>
@@ -864,9 +1533,75 @@ v -d cuda run cuda/examples/relu_example.v
 <li class="open"><a href="#Device">type Device</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#ResidencyState">enum ResidencyState</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#CudaDevice">struct CudaDevice</a>        <ul>
 <li><a href="#CudaDevice.release">fn release</a></li>
 <li><a href="#CudaDevice.init">fn init</a></li>
+<li><a href="#CudaDevice.synchronize">fn synchronize</a></li>
+<li><a href="#CudaDevice.pool_stats">fn pool_stats</a></li>
+<li><a href="#CudaDevice.trim_pool">fn trim_pool</a></li>
+<li><a href="#CudaDevice.clear_pool">fn clear_pool</a></li>
+<li><a href="#CudaDevice.kernel_function">fn kernel_function</a></li>
+<li><a href="#CudaDevice.launch_kernel">fn launch_kernel</a></li>
+<li><a href="#CudaDevice.runtime_info">fn runtime_info</a></li>
+</ul>
+</li>
+<li class="open"><a href="#GpuBufferPool">struct GpuBufferPool</a>        <ul>
+<li><a href="#GpuBufferPool.acquire">fn acquire</a></li>
+<li><a href="#GpuBufferPool.recycle">fn recycle</a></li>
+<li><a href="#GpuBufferPool.trim">fn trim</a></li>
+<li><a href="#GpuBufferPool.clear">fn clear</a></li>
+<li><a href="#GpuBufferPool.destroy">fn destroy</a></li>
+<li><a href="#GpuBufferPool.stats">fn stats</a></li>
+<li><a href="#GpuBufferPool.reset_stats">fn reset_stats</a></li>
+<li><a href="#GpuBufferPool.record_transfer">fn record_transfer</a></li>
+</ul>
+</li>
+<li class="open"><a href="#PinnedHostBuffer">struct PinnedHostBuffer</a>        <ul>
+<li><a href="#PinnedHostBuffer.write_bytes">fn write_bytes</a></li>
+<li><a href="#PinnedHostBuffer.read_bytes">fn read_bytes</a></li>
+<li><a href="#PinnedHostBuffer.write_f64">fn write_f64</a></li>
+<li><a href="#PinnedHostBuffer.read_f64">fn read_f64</a></li>
+<li><a href="#PinnedHostBuffer.as_f64_slice">fn as_f64_slice</a></li>
+<li><a href="#PinnedHostBuffer.release">fn release</a></li>
+<li><a href="#PinnedHostBuffer.free">fn free</a></li>
+</ul>
+</li>
+<li class="open"><a href="#PoolConfig">struct PoolConfig</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PoolStats">struct PoolStats</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PooledBuffer">struct PooledBuffer</a>        <ul>
+<li><a href="#PooledBuffer.release">fn release</a></li>
+<li><a href="#PooledBuffer.upload_sync">fn upload_sync</a></li>
+<li><a href="#PooledBuffer.download_sync">fn download_sync</a></li>
+<li><a href="#PooledBuffer.upload_async">fn upload_async</a></li>
+<li><a href="#PooledBuffer.download_async">fn download_async</a></li>
+<li><a href="#PooledBuffer.copy_from_device">fn copy_from_device</a></li>
+</ul>
+</li>
+<li class="open"><a href="#ResidencyBuffer">struct ResidencyBuffer</a>        <ul>
+<li><a href="#ResidencyBuffer.set_host_bytes">fn set_host_bytes</a></li>
+<li><a href="#ResidencyBuffer.set_host_f64">fn set_host_f64</a></li>
+<li><a href="#ResidencyBuffer.to_device">fn to_device</a></li>
+<li><a href="#ResidencyBuffer.mark_device_dirty">fn mark_device_dirty</a></li>
+<li><a href="#ResidencyBuffer.to_host">fn to_host</a></li>
+<li><a href="#ResidencyBuffer.to_host_f64">fn to_host_f64</a></li>
+<li><a href="#ResidencyBuffer.resize">fn resize</a></li>
+<li><a href="#ResidencyBuffer.release">fn release</a></li>
+</ul>
+</li>
+<li class="open"><a href="#RuntimeInfo">struct RuntimeInfo</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#StreamTimer">struct StreamTimer</a>        <ul>
+<li><a href="#StreamTimer.begin">fn begin</a></li>
+<li><a href="#StreamTimer.end">fn end</a></li>
+<li><a href="#StreamTimer.release">fn release</a></li>
 </ul>
 </li>
 </ul></div>

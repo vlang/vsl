@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -218,6 +224,22 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">acos</span><span class="token punctuation">(</span>x <span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
 <p>acos returns arccos(x).</p>
+
+</section>
+
+		<section id="argmax_unitary" class="doc-node">
+			<div class="title"><h2>fn argmax_unitary <a href="#argmax_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L112"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">argmax_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>argmax_unitary returns the index of the first largest element of x, or the index of the first NaN when x contains one. It panics when x is empty.</p>
+
+</section>
+
+		<section id="argmin_unitary" class="doc-node">
+			<div class="title"><h2>fn argmin_unitary <a href="#argmin_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L92"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">argmin_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>argmin_unitary returns the index of the first smallest element of x, or the index of the first NaN when x contains one. It panics when x is empty.</p>
 
 </section>
 
@@ -345,11 +367,27 @@
 
 </section>
 
+		<section id="exp_unitary_to" class="doc-node">
+			<div class="title"><h2>fn exp_unitary_to <a href="#exp_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">exp_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>exp_unitary_to sets dst[i] = e^x[i] for every element of x.</p>
+
+</section>
+
 		<section id="expm1" class="doc-node">
 			<div class="title"><h2>fn expm1 <a href="#expm1">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/elementary.v#L148"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">expm1</span><span class="token punctuation">(</span>x <span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
 <p>expm1 returns e^x - 1, accurate for x near zero.</p>
+
+</section>
+
+		<section id="expm1_unitary_to" class="doc-node">
+			<div class="title"><h2>fn expm1_unitary_to <a href="#expm1_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L46"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">expm1_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>expm1_unitary_to sets dst[i] = e^x[i] - 1, accurate for small |x[i]|.</p>
 
 </section>
 
@@ -425,11 +463,59 @@
 
 </section>
 
+		<section id="log1p_unitary_to" class="doc-node">
+			<div class="title"><h2>fn log1p_unitary_to <a href="#log1p_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L75"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">log1p_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>log1p_unitary_to sets dst[i] = ln(1 + x[i]), accurate for small |x[i]|.</p>
+
+</section>
+
 		<section id="log2" class="doc-node">
 			<div class="title"><h2>fn log2 <a href="#log2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/elementary.v#L157"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">log2</span><span class="token punctuation">(</span>x <span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
 <p>log2 returns the base-2 logarithm of x.</p>
+
+</section>
+
+		<section id="log_unitary_to" class="doc-node">
+			<div class="title"><h2>fn log_unitary_to <a href="#log_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L61"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">log_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>log_unitary_to sets dst[i] = ln(x[i]); negative inputs give NaN and zero gives -Inf.</p>
+
+</section>
+
+		<section id="max_unitary" class="doc-node">
+			<div class="title"><h2>fn max_unitary <a href="#max_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L80"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">max_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
+<p>max_unitary returns the largest element of x (NaN if x contains a NaN). It panics when x is empty.</p>
+
+</section>
+
+		<section id="min_unitary" class="doc-node">
+			<div class="title"><h2>fn min_unitary <a href="#min_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L68"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">min_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
+<p>min_unitary returns the smallest element of x (NaN if x contains a NaN). It panics when x is empty.</p>
+
+</section>
+
+		<section id="minmax_unitary" class="doc-node">
+			<div class="title"><h2>fn minmax_unitary <a href="#minmax_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">minmax_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f32</span><span class="token punctuation">,</span> <span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>minmax_unitary returns (min, max) of x in one pass, so ptp is mx - mn. Any NaN in x makes both results NaN. It panics when x is empty.</p>
+
+</section>
+
+		<section id="reduce_vectorized" class="doc-node">
+			<div class="title"><h2>fn reduce_vectorized <a href="#reduce_vectorized">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">reduce_vectorized</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">bool</span></code></pre>
+<p>reduce_vectorized reports whether the reductions in this file run the AVX2 kernels on this machine (false means the pure-V fallback is used).</p>
 
 </section>
 
@@ -465,6 +551,14 @@
 
 </section>
 
+		<section id="sigmoid_unitary_to" class="doc-node">
+			<div class="title"><h2>fn sigmoid_unitary_to <a href="#sigmoid_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L105"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">sigmoid_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>sigmoid_unitary_to sets dst[i] = 1 / (1 + e^-x[i]) without overflow for large negative inputs.</p>
+
+</section>
+
 		<section id="sin" class="doc-node">
 			<div class="title"><h2>fn sin <a href="#sin">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/elementary.v#L112"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -497,6 +591,14 @@
 
 </section>
 
+		<section id="sum_unitary" class="doc-node">
+			<div class="title"><h2>fn sum_unitary <a href="#sum_unitary">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/reduce.v#L139"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">sum_unitary</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span> <span class="token builtin">f32</span></code></pre>
+<p>sum_unitary returns the sum of x using pairwise summation, so the rounding error grows like O(log n * eps) instead of O(n * eps) for a left-to-right loop (the same family of algorithm as NumPy's np.sum). The AVX2 kernel sums blocks of up to 1024 elements with 32 independent lanes and adds larger inputs by recursive halving; the pure-V fallback follows NumPy's pairwise_sum (blocks of 128 with 8 accumulators). Accumulation is in f32. The two paths round differently in the last bits; the result for a given path and length is deterministic. For a compensated or double-double sum use sum_compensated or sum_dd. An empty slice sums to 0.</p>
+
+</section>
+
 		<section id="tan" class="doc-node">
 			<div class="title"><h2>fn tan <a href="#tan">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/elementary.v#L130"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -513,11 +615,33 @@
 
 </section>
 
+		<section id="tanh_unitary_to" class="doc-node">
+			<div class="title"><h2>fn tanh_unitary_to <a href="#tanh_unitary_to">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L90"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">tanh_unitary_to</span><span class="token punctuation">(</span><span class="token keyword">mut</span> dst <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">,</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f32</span><span class="token punctuation">)</span></code></pre>
+<p>tanh_unitary_to sets dst[i] = tanh(x[i]); the result saturates to +-1 for large |x[i]|.</p>
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:55</div>
+</section>
+
+		<section id="vmath_vectorized" class="doc-node">
+			<div class="title"><h2>fn vmath_vectorized <a href="#vmath_vectorized">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/float/float32/vmath.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">vmath_vectorized</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">bool</span></code></pre>
+<p>vmath_vectorized reports whether the *_unitary_to functions run the AVX2 kernels on this machine (false means the pure-V <code>math</code> fallback is used).</p>
+
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_float32">README</a></li>
 <li class="open"><a href="#acos">fn acos</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#argmax_unitary">fn argmax_unitary</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#argmin_unitary">fn argmin_unitary</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#arrays_tolerance">fn arrays_tolerance</a>        <ul>
@@ -565,7 +689,13 @@
 <li class="open"><a href="#exp2">fn exp2</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#exp_unitary_to">fn exp_unitary_to</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#expm1">fn expm1</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#expm1_unitary_to">fn expm1_unitary_to</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#gemv_n">fn gemv_n</a>        <ul>
@@ -595,7 +725,25 @@
 <li class="open"><a href="#log1p">fn log1p</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#log1p_unitary_to">fn log1p_unitary_to</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#log2">fn log2</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#log_unitary_to">fn log_unitary_to</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#max_unitary">fn max_unitary</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#min_unitary">fn min_unitary</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#minmax_unitary">fn minmax_unitary</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#reduce_vectorized">fn reduce_vectorized</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#scal_inc">fn scal_inc</a>        <ul>
@@ -610,6 +758,9 @@
 <li class="open"><a href="#scal_unitary_to">fn scal_unitary_to</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#sigmoid_unitary_to">fn sigmoid_unitary_to</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#sin">fn sin</a>        <ul>
 </ul>
 </li>
@@ -622,10 +773,19 @@
 <li class="open"><a href="#sum_dd">fn sum_dd</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#sum_unitary">fn sum_unitary</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#tan">fn tan</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#tanh">fn tanh</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#tanh_unitary_to">fn tanh_unitary_to</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#vmath_vectorized">fn vmath_vectorized</a>        <ul>
 </ul>
 </li>
 </ul></div>

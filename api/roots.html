@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open active">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -387,6 +393,26 @@ f <span class="token operator">:=</span> <span class="token module_">func</span>
 result <span class="token operator">:=</span> minimizer<span class="token punctuation">.</span><span class="token function">solve</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'status=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>status<span class="token string_interp">}</span><span class="token string"> x=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>x<span class="token string_interp">}</span><span class="token string"> f(x)=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>fx<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
 <span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'interval=[</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>lower<span class="token string_interp">}</span><span class="token string">, </span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>upper<span class="token string_interp">}</span><span class="token string">] evaluations=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>n_calls<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<h2 id="multivariate-systems">Multivariate systems</h2>
+<p><code>solve_multivariate_newton</code> finds a root of a square nonlinear system <code>r(x) = 0</code> with a finite-difference Jacobian, a pivoted linear solve, and backtracking on the residual norm. It accepts <code>NewtonSystemParams</code> with an initial state, absolute/relative/step tolerances, an iteration cap, and an evaluation cap. The result reports the solution, residual norm, iteration and evaluation counts, and a status such as <code>.converged</code>, <code>.max_iterations</code>, <code>.singular_jacobian</code>, <code>.non_finite_value</code>, or <code>.precision_limit</code>. <code>.converged</code> always means the residual met the absolute/relative tolerance criterion. Termination because the step became smaller than <code>step_tol</code> while the residual is still large reports <code>.precision_limit</code>, so callers should inspect <code>residual_norm</code> on non-converged results. The residual norm is scaled by the largest residual component before summing squares, which keeps very large and very small finite residuals from overflowing or underflowing. Non-finite Jacobian entries, pivots, elimination results, and candidate norms are reported as <code>.non_finite_value</code>, not mislabeled <code>.precision_limit</code>.</p>
+<p><code>MultivariateNewton</code> exposes the same solver in the struct-based shape used by <code>BFGS</code> and <code>NelderMead</code>. Use <code>new</code> and set <code>params.initial_state</code> first, or build a fully configured solver with <code>new_with_params</code>, then call <code>solve()</code>.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">roots</span>
+
+<span class="token keyword">fn</span> <span class="token function">residual</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> <span class="token punctuation">[</span>x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">+</span> x<span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">]</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">]</span> <span class="token operator">-</span> <span class="token number">5.0</span><span class="token punctuation">,</span> x<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span> <span class="token operator">*</span> x<span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">]</span> <span class="token operator">-</span> <span class="token number">2.0</span><span class="token punctuation">]</span>
+<span class="token punctuation">}</span>
+
+result <span class="token operator">:=</span> <span class="token module_">roots</span><span class="token punctuation">.</span><span class="token function">solve_multivariate_newton</span><span class="token punctuation">(</span>residual<span class="token punctuation">,</span>
+    initial_state<span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.2</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">1.8</span><span class="token punctuation">]</span>
+<span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'x=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>x<span class="token string_interp">}</span><span class="token string">, norm=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>residual_norm<span class="token string_interp">}</span><span class="token string">, status=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>result<span class="token punctuation">.</span>status<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
+
+<span class="token keyword">mut</span> solver <span class="token operator">:=</span> <span class="token module_">roots</span><span class="token punctuation">.</span><span class="token type_name">MultivariateNewton</span><span class="token punctuation">.</span><span class="token function">new_with_params</span><span class="token punctuation">(</span>residual<span class="token punctuation">,</span>
+    initial_state<span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.2</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">1.8</span><span class="token punctuation">]</span>
+<span class="token punctuation">)</span>
+struct_result <span class="token operator">:=</span> solver<span class="token punctuation">.</span><span class="token function">solve</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'struct x=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>struct_result<span class="token punctuation">.</span>x<span class="token string_interp">}</span><span class="token string">, status=</span><span class="token string_interp">$</span><span class="token string_interp">{</span>struct_result<span class="token punctuation">.</span>status<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<p>Callbacks must return a finite vector whose length matches the state; bad lengths and non-finite values are reported through the status rather than panicking. A symmetric starting point can make this system's Jacobian singular. See the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_multivariate_newton/README.md">multivariate Newton example</a>.</p>
 <p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_bisection_solver/README.md">bisection example</a>, the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_brent_solver/README.md">Brent example</a>, the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_nelder_mead/README.md">Nelder-Mead example</a>, the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_golden_section/README.md">Golden-section example</a>, the <a href="https://github.com/vlang/vsl/blob/master/examples/roots_brent_minimizer/README.md">Brent minimization example</a>, <a href="https://github.com/vlang/vsl/blob/master/roots/bisection.v"><code>bisection.v</code></a>, and <a href="https://github.com/vlang/vsl/blob/master/roots/newton.v"><code>newton.v</code></a>.</p>
 
 </section>
@@ -404,6 +430,14 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">newton_bisection</span><span class="token punctuation">(</span>f <span class="token module_">func</span><span class="token punctuation">.</span><span class="token type_name">FnFdf</span><span class="token punctuation">,</span> x_min <span class="token builtin">f64</span><span class="token punctuation">,</span> x_max <span class="token builtin">f64</span><span class="token punctuation">,</span> tol <span class="token builtin">f64</span><span class="token punctuation">,</span> max_iter <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
 <p>Find the root of a function by combining Newton's method with the bisection method</p>
+
+</section>
+
+		<section id="solve_multivariate_newton" class="doc-node">
+			<div class="title"><h2>fn solve_multivariate_newton <a href="#solve_multivariate_newton">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L210"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">solve_multivariate_newton</span><span class="token punctuation">(</span>f <span class="token type_name">MultivariateSystemFn</span><span class="token punctuation">,</span> params <span class="token type_name">NewtonSystemParams</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">NewtonSystemResult</span></code></pre>
+<p>solve_multivariate_newton finds a root of a square nonlinear system using a finite-difference Jacobian, a pivoted linear solve, and backtracking on the residual norm. It reports bounded-iteration and callback diagnostics.</p>
 
 </section>
 
@@ -503,6 +537,22 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 
 </section>
 
+		<section id="MultivariateNewton.new" class="doc-node">
+			<div class="title"><h2>fn MultivariateNewton.new <a href="#MultivariateNewton.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L54"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">MultivariateNewton</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>f <span class="token type_name">MultivariateSystemFn</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">MultivariateNewton</span></code></pre>
+<p>MultivariateNewton.new creates a solver with default settings; set params.initial_state before calling solve, or use new_with_params.</p>
+
+</section>
+
+		<section id="MultivariateNewton.new_with_params" class="doc-node">
+			<div class="title"><h2>fn MultivariateNewton.new_with_params <a href="#MultivariateNewton.new_with_params">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L62"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">MultivariateNewton</span><span class="token punctuation">.</span><span class="token function">new_with_params</span><span class="token punctuation">(</span>f <span class="token type_name">MultivariateSystemFn</span><span class="token punctuation">,</span> params <span class="token type_name">NewtonSystemParams</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">MultivariateNewton</span></code></pre>
+<p>MultivariateNewton.new_with_params creates a fully configured solver.</p>
+
+</section>
+
 		<section id="NelderMead.new" class="doc-node">
 			<div class="title"><h2>fn NelderMead.new <a href="#NelderMead.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/nelder_mead.v#L57"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -527,11 +577,27 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 
 </section>
 
+		<section id="NewtonSystemStatus.from" class="doc-node">
+			<div class="title"><h2>fn NewtonSystemStatus.from <a href="#NewtonSystemStatus.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L11"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">NewtonSystemStatus</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">NewtonSystemStatus</span></code></pre>
+<p>from returns the <code>NewtonSystemStatus</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
 		<section id="MultivariateGradientFn" class="doc-node">
 			<div class="title"><h2>type MultivariateGradientFn <a href="#MultivariateGradientFn">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/bfgs.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">type</span> <span class="token type_name">MultivariateGradientFn</span> <span class="token operator">=</span> <span class="token keyword">fn</span> <span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> params <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
 <p>MultivariateGradientFn evaluates the gradient of an FnND objective.</p>
+
+</section>
+
+		<section id="MultivariateSystemFn" class="doc-node">
+			<div class="title"><h2>type MultivariateSystemFn <a href="#MultivariateSystemFn">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L8"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">type</span> <span class="token type_name">MultivariateSystemFn</span> <span class="token operator">=</span> <span class="token keyword">fn</span> <span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>MultivariateSystemFn computes a square residual vector r(x). A root is a point where every component of r is zero.</p>
 
 </section>
 
@@ -591,6 +657,22 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 	precision_limit
 <span class="token punctuation">}</span></code></pre>
 <p>NelderMeadStatus reports why the optimizer stopped.</p>
+
+</section>
+
+		<section id="NewtonSystemStatus" class="doc-node">
+			<div class="title"><h2>enum NewtonSystemStatus <a href="#NewtonSystemStatus">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L11"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">NewtonSystemStatus</span> <span class="token punctuation">{</span>
+	converged
+	max_iterations
+	max_evaluations
+	singular_jacobian
+	non_finite_value
+	precision_limit
+	invalid_function_output
+<span class="token punctuation">}</span></code></pre>
+<p>NewtonSystemStatus reports why a multivariate Newton solve stopped.</p>
 
 </section>
 
@@ -912,6 +994,27 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 
 </section>
 
+		<section id="MultivariateNewton" class="doc-node">
+			<div class="title"><h2>struct MultivariateNewton <a href="#MultivariateNewton">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L45"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">MultivariateNewton</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	f <span class="token type_name">MultivariateSystemFn</span> <span class="token attribute">@[</span><span class="token attribute">required</span><span class="token attribute">]</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	params <span class="token type_name">NewtonSystemParams</span>
+<span class="token punctuation">}</span></code></pre>
+<p>MultivariateNewton holds a square residual callback and its solver settings, following the struct-based shape used by BFGS and NelderMead.</p>
+
+</section>
+
+		<section id="MultivariateNewton.solve" class="doc-node">
+			<div class="title"><h2>fn (MultivariateNewton) solve <a href="#MultivariateNewton.solve">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L67"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> solver <span class="token type_name">MultivariateNewton</span><span class="token punctuation">)</span> <span class="token function">solve</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">NewtonSystemResult</span></code></pre>
+<p>solve runs the configured solver and returns its termination diagnostics.</p>
+
+</section>
+
 		<section id="NelderMead" class="doc-node">
 			<div class="title"><h2>struct NelderMead <a href="#NelderMead">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/nelder_mead.v#L41"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -974,14 +1077,49 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 
 </section>
 
+		<section id="NewtonSystemParams" class="doc-node">
+			<div class="title"><h2>struct NewtonSystemParams <a href="#NewtonSystemParams">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L23"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[params]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">NewtonSystemParams</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	initial_state <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span> <span class="token attribute">@[</span><span class="token attribute">required</span><span class="token attribute">]</span>
+	abs_tol       <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-10</span>
+	rel_tol       <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-8</span>
+	step_tol      <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1e-12</span>
+	max_iter      <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">100</span>
+	max_evals     <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">10000</span>
+<span class="token punctuation">}</span></code></pre>
+<p>NewtonSystemParams configures the safeguarded multivariate Newton solver.</p>
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:56</div>
+</section>
+
+		<section id="NewtonSystemResult" class="doc-node">
+			<div class="title"><h2>struct NewtonSystemResult <a href="#NewtonSystemResult">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/roots/multivariate_newton.v#L34"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">NewtonSystemResult</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	x             <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	residual_norm <span class="token builtin">f64</span>
+	iterations    <span class="token builtin">int</span>
+	evaluations   <span class="token builtin">int</span>
+	status        <span class="token type_name">NewtonSystemStatus</span>
+<span class="token punctuation">}</span></code></pre>
+<p>NewtonSystemResult contains the root estimate and its convergence diagnostics.</p>
+
+</section>
+
+
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_roots">README</a></li>
 <li class="open"><a href="#newton">fn newton</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#newton_bisection">fn newton_bisection</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#solve_multivariate_newton">fn solve_multivariate_newton</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#BFGS.new">fn BFGS.new</a>        <ul>
@@ -1020,6 +1158,12 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 <li class="open"><a href="#MinimizeStatus.from">fn MinimizeStatus.from</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#MultivariateNewton.new">fn MultivariateNewton.new</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#MultivariateNewton.new_with_params">fn MultivariateNewton.new_with_params</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#NelderMead.new">fn NelderMead.new</a>        <ul>
 </ul>
 </li>
@@ -1029,7 +1173,13 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 <li class="open"><a href="#NelderMeadStatus.from">fn NelderMeadStatus.from</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#NewtonSystemStatus.from">fn NewtonSystemStatus.from</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#MultivariateGradientFn">type MultivariateGradientFn</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#MultivariateSystemFn">type MultivariateSystemFn</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#BFGSStatus">enum BFGSStatus</a>        <ul>
@@ -1042,6 +1192,9 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 </ul>
 </li>
 <li class="open"><a href="#NelderMeadStatus">enum NelderMeadStatus</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#NewtonSystemStatus">enum NewtonSystemStatus</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#BFGS">struct BFGS</a>        <ul>
@@ -1095,6 +1248,10 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 <li class="open"><a href="#GoldenSectionParams">struct GoldenSectionParams</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#MultivariateNewton">struct MultivariateNewton</a>        <ul>
+<li><a href="#MultivariateNewton.solve">fn solve</a></li>
+</ul>
+</li>
 <li class="open"><a href="#NelderMead">struct NelderMead</a>        <ul>
 <li><a href="#NelderMead.solve">fn solve</a></li>
 </ul>
@@ -1103,6 +1260,12 @@ result <span class="token operator">:=</span> minimizer<span class="token punctu
 </ul>
 </li>
 <li class="open"><a href="#NelderMeadResult">struct NelderMeadResult</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#NewtonSystemParams">struct NewtonSystemParams</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#NewtonSystemResult">struct NewtonSystemResult</a>        <ul>
 </ul>
 </li>
 </ul></div>

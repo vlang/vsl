@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -189,6 +192,9 @@
 <div class="menu-row"><a href="./roots.html">roots</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
 </li>
 <li class="open">
@@ -209,13 +215,20 @@
 					<div class="doc-content">
 								<section id="readme_lapack64" class="doc-node">
 			<div class="title"><h1> lapack64 <a href="#readme_lapack64">#</a></h1></div>
-<p>This list is duplicated in netlib/lapack/netlib. Keep in sync.</p>
+<p>The dqds routines in this file (dlasq1 .. dlasq6) compute the singular values of a real bidiagonal matrix to high relative accuracy using the differential quotient-difference algorithm with shifts. The code follows the reference LAPACK routines of the same names (via their Go port in gonum, BSD-3-Clause), including the 0-based index translation, so that results are reproducible against the reference.</p>
 
 </section>
 
 		<section id="Constants" class="doc-node const">
 			<div class="title"><h2>Constants <a href="#Constants">#</a></h2></div>
 
+
+</section>
+
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> smlsiz <span class="token operator">=</span> <span class="token number">25</span></code></pre>
+<p>smlsiz is the maximum size of the subproblems at the bottom of the divide and conquer tree of dbdsdc (ILAENV(9) in the reference implementation).</p>
 
 </section>
 
@@ -1360,6 +1373,53 @@
 
 </section>
 
+		<section id="" class="doc-node const">
+<pre class="signature">
+<code><span class="token keyword">const</span> info_not_implemented <span class="token operator">=</span> <span class="token number">1</span> <span class="token operator">&lt;&lt;</span> <span class="token number">30</span></code></pre>
+<p>info_not_implemented is the <code>info</code> value returned by pure-V routines that validate their arguments but have no pure-V implementation yet. It is non-zero so every caller that checks <code>info != 0</code> fails instead of reading uncomputed output. Build with <code>-d vsl_lapack_lapacke</code> for the LAPACKE implementation of these routines.</p>
+
+</section>
+
+		<section id="dbdsdc" class="doc-node">
+			<div class="title"><h2>fn dbdsdc <a href="#dbdsdc">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dbdsdc.v#L47"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dbdsdc</span><span class="token punctuation">(</span>uplo <span class="token type_name">MatrixType</span><span class="token punctuation">,</span> mode <span class="token type_name">BdsdcMode</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dbdsdc computes the singular value decomposition (SVD) of a real n×n (upper or lower) bidiagonal matrix B = U<em>S</em>Vᵀ using the divide and conquer method, where S is a diagonal matrix with non-negative diagonal elements (the singular values of B), and U and V are orthogonal matrices of left and right singular vectors. All matrices are column-major.</p>
+<p>uplo selects upper or lower bidiagonal B; d (length n) holds the diagonal and e (length n-1) the off-diagonal elements. For mode = vectors the matrices U (n×n, ldu &gt;= n) and Vᵀ (n×n, ldvt &gt;= n) are computed and overwrite u and vt. On exit d contains the singular values in decreasing order and e is destroyed.</p>
+<p>The singular values are computed to high relative accuracy by the divide and conquer iteration in the sense that errors are bounded by eps times the largest singular value; use dbdsqr or dlasq1 for high relative accuracy of the small values.</p>
+<p>Subproblems of at most smlsiz = 25 rows are solved with dbdsqr (the QR iteration). If the divide and conquer iteration fails to converge (which only happens for pathological secular equations), the whole problem is recomputed with dbdsqr, so info &gt; 0 is only returned if that fails too and then has the semantics of dbdsqr (the number of off-diagonal elements that did not converge to zero).</p>
+<p>info is 0 on success and -i if the i-th argument had an illegal value (1 uplo, 2 mode, 3 n, 5 d, 6 e... counting as in the argument list of LAPACK DBDSDC without compq 'P').</p>
+<p>This is a port of the reference LAPACK routine DBDSDC (COMPQ = 'N' and 'I').</p>
+
+</section>
+
+		<section id="dbdsdc_sml" class="doc-node">
+			<div class="title"><h2>fn dbdsdc_sml <a href="#dbdsdc_sml">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dbdsdc.v#L55"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dbdsdc_sml</span><span class="token punctuation">(</span>uplo <span class="token type_name">MatrixType</span><span class="token punctuation">,</span> mode <span class="token type_name">BdsdcMode</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> sml <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dbdsdc_sml is dbdsdc with an explicit size sml (&gt;= 3) below which the subproblems are solved with the QR iteration. It is an internal routine exported for testing purposes (small values exercise the divide and conquer recursion on small matrices).</p>
+
+</section>
+
+		<section id="dbdsqr" class="doc-node">
+			<div class="title"><h2>fn dbdsqr <a href="#dbdsqr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dbdsqr.v#L144"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dbdsqr</span><span class="token punctuation">(</span>uplo <span class="token type_name">MatrixType</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> ncvt <span class="token builtin">int</span><span class="token punctuation">,</span> nru <span class="token builtin">int</span><span class="token punctuation">,</span> ncc <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> c <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldc <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dbdsqr computes the singular values and, optionally, the right and/or left singular vectors of a real n×n bidiagonal matrix B using the implicit zero-shift QR algorithm. All matrices are column-major.</p>
+<p>uplo selects upper_tri or lower_tri bidiagonal. d (length n) holds the diagonal and e (length n-1) the off-diagonal elements of B. On exit d holds the singular values in decreasing order.</p>
+<p>If ncvt &gt; 0, vt (n×ncvt) is overwritten by Pᵀ<em>VT where B = Q</em>S<em>Pᵀ; if nru &gt; 0, u (nru×n) is overwritten by U</em>Q; if ncc &gt; 0, c (n×ncc) is overwritten by Qᵀ*C.</p>
+<p>The return value is info: 0 on success, otherwise the number of off-diagonal elements that did not converge to zero. A negative value -i indicates that the i-th argument had an illegal value.</p>
+
+</section>
+
+		<section id="dgebak_cm" class="doc-node">
+			<div class="title"><h2>fn dgebak_cm <a href="#dgebak_cm">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebal_cm.v#L186"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgebak_cm</span><span class="token punctuation">(</span>job <span class="token type_name">BalanceJob</span><span class="token punctuation">,</span> right <span class="token builtin">bool</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> scale <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> v <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldv <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dgebak_cm forms the right or the left eigenvectors of the original matrix by back-transforming those of the matrix balanced by dgebal_cm (LAPACK DGEBAK). v is the n×m column-major matrix of eigenvectors; ilo, ihi and scale are the outputs of dgebal_cm. right selects right eigenvectors, otherwise left eigenvectors are transformed.</p>
+
+</section>
+
 		<section id="dgebal" class="doc-node">
 			<div class="title"><h2>fn dgebal <a href="#dgebal">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebal.v#L50"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1379,19 +1439,76 @@
 
 </section>
 
+		<section id="dgebal_cm" class="doc-node">
+			<div class="title"><h2>fn dgebal_cm <a href="#dgebal_cm">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebal_cm.v#L17"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgebal_cm</span><span class="token punctuation">(</span>job <span class="token type_name">BalanceJob</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> scale <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dgebal_cm balances a general real n×n column-major matrix A (LAPACK DGEBAL, BSD-3-Clause, University of Tennessee et al.). job is one of balance_none, permute, scale and permute_scale, as in dgebal.</p>
+<p>It returns the 1-based indices (ilo, ihi) such that A[i,j] = 0 if i &gt; j and 1 &lt;= j &lt; ilo or ihi &lt; i &lt;= n. scale (length n) holds the permutation indices (1-based, as float64) for the rows and columns outside ilo:ihi and the scaling factors for those inside.</p>
+<p>Unlike dgebal, which follows the row-major gonum convention, this routine uses the column-major layout of the rest of the pure-V eigenvalue driver.</p>
+
+</section>
+
+		<section id="dgebd2" class="doc-node">
+			<div class="title"><h2>fn dgebd2 <a href="#dgebd2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebrd.v#L192"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgebd2</span><span class="token punctuation">(</span>m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tauq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> taup <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dgebd2 reduces a general m×n column-major matrix A to upper or lower bidiagonal form B by an orthogonal transformation Qᵀ<em>A</em>P = B using unblocked Householder reflections. See dgebrd for the storage conventions.</p>
+<p>dgebd2 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dgebrd" class="doc-node">
+			<div class="title"><h2>fn dgebrd <a href="#dgebrd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebrd.v#L100"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgebrd</span><span class="token punctuation">(</span>m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tauq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> taup <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dgebrd reduces a general m×n column-major matrix A to bidiagonal form B = Qᵀ<em>A</em>P by an orthogonal transformation.</p>
+<p>If m &gt;= n, B is upper bidiagonal; if m &lt; n, B is lower bidiagonal. On exit the diagonal and the first super-diagonal (m &gt;= n) or sub-diagonal (m &lt; n) of a contain B, the elements below (m &gt;= n) or above (m &lt; n) that bidiagonal hold the reflectors representing Q and the remaining elements hold the reflectors representing P. d has length min(m,n), e has length min(m,n)-1, and tauq and taup have length min(m,n).</p>
+<p>For min(m,n) above the crossover point (512) the reduction is blocked (nb = 32): dlabrd reduces a panel of nb rows and columns and the trailing matrix is updated with two matrix-matrix products; the remaining part is reduced with dgebd2.</p>
+
+</section>
+
+		<section id="dgebrd_blocked" class="doc-node">
+			<div class="title"><h2>fn dgebrd_blocked <a href="#dgebrd_blocked">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgebrd.v#L108"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgebrd_blocked</span><span class="token punctuation">(</span>m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tauq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> taup <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> nb_ <span class="token builtin">int</span><span class="token punctuation">,</span> nx_ <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dgebrd_blocked is dgebrd with an explicit block size nb and crossover nx. The blocked algorithm is used while more than nx rows/columns remain; use nb = 1 or nx &gt;= min(m,n) to force the unblocked code. It is an internal routine exported for testing purposes.</p>
+
+</section>
+
 		<section id="dgeev" class="doc-node">
-			<div class="title"><h2>fn dgeev <a href="#dgeev">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgeev.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn dgeev <a href="#dgeev">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgeev.v#L38"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">dgeev</span><span class="token punctuation">(</span>jobvl <span class="token type_name">LeftEigenVectorsJob</span><span class="token punctuation">,</span> jobvr <span class="token type_name">RightEigenVectorsJob</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wi <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vl <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvl <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvr <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
-<p>dgeev: minimal real 2x2 eigen solver (row-major input/output for this pure-V path). For n&gt;2, returns info=1 (not implemented).</p>
+<p>dgeev computes, for an n×n real nonsymmetric column-major matrix A, the eigenvalues and, optionally, the left and/or right eigenvectors.</p>
+<p>The right eigenvector v(j) of A satisfies A*v(j) = λ(j)<em>v(j); the left eigenvector u(j) satisfies u(j)ᴴ</em>A = λ(j)*u(j)ᴴ.</p>
+<p>The computed eigenvectors are normalized to have Euclidean norm equal to 1 and largest component real.</p>
+<p>Complex conjugate pairs of eigenvalues appear consecutively with the positive imaginary part first (wr[j] ± i<em>wi[j]). If the j-th eigenvalue is real, its eigenvector is the j-th column of vr (resp. vl). If the j-th and (j+1)-th eigenvalues form a complex pair, columns j and j+1 of vr hold the real and imaginary parts of the eigenvector of the eigenvalue with positive imaginary part: v(j) = vr[:,j] + i</em>vr[:,j+1] and v(j+1) = vr[:,j] - i*vr[:,j+1].</p>
+<p>jobvl and jobvr select which eigenvectors are computed. On exit a is overwritten. wr and wi must have length at least n; vl (ldvl &gt;= n when requested, otherwise ldvl &gt;= 1) and vr analogously.</p>
+<p>The algorithm is the one of LAPACK DGEEV (BSD-3-Clause, University of Tennessee et al.): scale A if its largest entry is outside [sqrt(safmin)/eps, eps/sqrt(safmin)], balance (dgebal_cm), reduce to Hessenberg form (dgehrd), generate the orthogonal factor (dorghr), compute the Schur form with the double-shift QR algorithm (dhseqr), obtain the eigenvectors of the quasi-triangular factor (dtrevc3), undo the balancing (dgebak_cm), normalize, and undo the scaling.</p>
+<p>It returns 0 on success, -i if the i-th argument had an illegal value, and i &gt; 0 if the QR algorithm failed to compute all the eigenvalues; in that case no eigenvectors have been computed and the elements wr[i:n] and wi[i:n] contain the eigenvalues that have converged.</p>
+
+</section>
+
+		<section id="dgehd2" class="doc-node">
+			<div class="title"><h2>fn dgehd2 <a href="#dgehd2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgehrd.v#L22"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgehd2</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dgehd2 reduces a real general n×n column-major matrix A to upper Hessenberg form H by an orthogonal similarity transformation, Qᵀ<em>A</em>Q = H, using the unblocked algorithm.</p>
+<p>ilo and ihi are 1-based and must be the values returned by dgebal (or 1 and n if A was not balanced); A is assumed to be already upper triangular in rows and columns 1:ilo-1 and ihi+1:n. On exit the upper triangle and the first subdiagonal of a contain H; the elements below the first subdiagonal, with the array tau, represent Q as a product of elementary reflectors</p>
+<p>Q = H(ilo) * H(ilo+1) * ... * H(ihi-1),    H(i) = I - tau[i-1]<em>v</em>vᵀ,</p>
+<p>where v[0:i] = 0, v[i] = 1 and v[i+1:ihi] is stored on exit in a[i+1:ihi, i-1] (1-based row and column indices). tau must have length at least n-1.</p>
+<p>The algorithm is the unblocked reduction of LAPACK DGEHD2 (BSD-3-Clause, University of Tennessee et al.), as ported in gonum/lapack.</p>
 
 </section>
 
 		<section id="dgehrd" class="doc-node">
-			<div class="title"><h2>fn dgehrd <a href="#dgehrd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgehrd.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn dgehrd <a href="#dgehrd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgehrd.v#L128"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
-<code><span class="token keyword">fn</span> <span class="token function">dgehrd</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
-<p>dgehrd reduces a general real matrix A to upper Hessenberg form H by an orthogonal similarity transformation.</p>
+<code><span class="token keyword">fn</span> <span class="token function">dgehrd</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dgehrd reduces a real general n×n column-major matrix A to upper Hessenberg form H = Qᵀ<em>A</em>Q (see dgehd2 for the meaning of ilo, ihi, a and tau).</p>
+<p>The reduction uses the unblocked Householder algorithm.</p>
+<p>It returns 0 on success and -i if the i-th argument had an illegal value.</p>
 
 </section>
 
@@ -1421,6 +1538,34 @@
 
 </section>
 
+		<section id="dgesdd" class="doc-node">
+			<div class="title"><h2>fn dgesdd <a href="#dgesdd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesdd.v#L41"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgesdd</span><span class="token punctuation">(</span>jobz <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> s <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dgesdd computes the singular value decomposition (SVD) of a real m×n column-major matrix A, optionally computing the left and/or right singular vectors, using a divide and conquer method for the bidiagonal SVD:</p>
+<p>A = U * Σ * Vᵀ</p>
+<p>where Σ is an m×n matrix that is zero except for its min(m,n) diagonal elements (the singular values, returned in s in descending order), U is an m×m orthogonal matrix and V is an n×n orthogonal matrix. Note that the routine returns Vᵀ, not V.</p>
+<p>jobz specifies the columns of U and rows of Vᵀ that are computed:</p>
+<ul>
+<li>svd_all: all m columns of U and all n rows of Vᵀ are returned in u (ldu &gt;= m) and vt (ldvt &gt;= n);</li>
+<li>svd_store: the first min(m,n) columns of U and rows of Vᵀ are returned in u (ldu &gt;= m) and vt (ldvt &gt;= min(m,n));</li>
+<li>svd_overwrite: if m &gt;= n the first n columns of U overwrite a and all n rows of Vᵀ are returned in vt (ldvt &gt;= n); otherwise all m columns of U are returned in u (ldu &gt;= m) and the first m rows of Vᵀ overwrite a;</li>
+<li>svd_none: no singular vectors are computed.</li></ul>
+<p>On exit a is left unchanged unless it receives an overwritten factor.</p>
+<p>A is scaled when its largest entry is very small or very large. Wide matrices are handled through the transpose. For m much larger than n (m &gt;= 11n/6) the matrix is first reduced by a QR factorization; the resulting square matrix (or A itself) is bidiagonalized with dgebrd, the bidiagonal SVD is computed with dbdsdc, and the singular vectors are obtained by applying the dgebrd reflectors with dormbr.</p>
+<p>The return value is info: 0 on success; -i if the i-th argument had an illegal value; -4 is also returned if A contains NaN or Inf; and i &gt; 0 if the bidiagonal SVD did not converge (see dbdsdc).</p>
+<p>Compared with the LAPACK routine the work and iwork arguments are omitted (workspace is allocated internally).</p>
+
+</section>
+
+		<section id="dgesdd_blocked" class="doc-node">
+			<div class="title"><h2>fn dgesdd_blocked <a href="#dgesdd_blocked">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesdd.v#L48"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgesdd_blocked</span><span class="token punctuation">(</span>jobz <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> s <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> nb <span class="token builtin">int</span><span class="token punctuation">,</span> nx <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dgesdd_blocked is dgesdd with an explicit block size nb and crossover nx for the blocked bidiagonalization (nb &lt;= 0 or nx &lt;= 0 select the defaults). It is an internal routine exported for testing purposes.</p>
+
+</section>
+
 		<section id="dgesv" class="doc-node">
 			<div class="title"><h2>fn dgesv <a href="#dgesv">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesv.v#L24"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1436,10 +1581,30 @@
 </section>
 
 		<section id="dgesvd" class="doc-node">
-			<div class="title"><h2>fn dgesvd <a href="#dgesvd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesvd.v#L6"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn dgesvd <a href="#dgesvd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesvd.v#L40"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">dgesvd</span><span class="token punctuation">(</span>jobu <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> jobvt <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> s <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> superb <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
-<p>dgesvd computes the singular value decomposition (SingularValueDecomposition) of a real matrix A.</p>
+<p>dgesvd computes the singular value decomposition (SVD) of a real m×n column-major matrix A, optionally computing the left and/or right singular vectors:</p>
+<p>A = U * Σ * Vᵀ</p>
+<p>where Σ is an m×n matrix that is zero except for its min(m,n) diagonal elements (the singular values, returned in s in descending order), U is an m×m orthogonal matrix and V is an n×n orthogonal matrix. Note that the routine returns Vᵀ, not V.</p>
+<p>jobu specifies the columns of U that are computed:</p>
+<ul>
+<li>svd_all: all m columns of U are returned in u (ldu &gt;= m);</li>
+<li>svd_store: the first min(m,n) columns of U are returned in u (ldu &gt;= m);</li>
+<li>svd_overwrite: the first min(m,n) columns of U overwrite a;</li>
+<li>svd_none: no columns of U are computed.</li></ul>
+<p>jobvt is analogous for Vᵀ: svd_all returns all n rows in vt (ldvt &gt;= n), svd_store returns the first min(m,n) rows in vt (ldvt &gt;= min(m,n)), svd_overwrite overwrites a with the first min(m,n) rows of Vᵀ and svd_none computes none. jobu and jobvt must not both be svd_overwrite.</p>
+<p>On exit a is left unchanged unless it receives an overwritten factor. superb is accepted for LAPACKE compatibility and is not referenced.</p>
+<p>A is first scaled when its largest entry is very small or very large. For m much larger than n the matrix is first reduced by a QR factorization (and for n much larger than m the transpose is used, which is the LQ preconditioning of the reference implementation), then bidiagonalized with dgebrd and diagonalized with dbdsqr.</p>
+<p>The return value is info: 0 on success; -i if the i-th argument had an illegal value; -4 is also returned if A contains NaN or Inf; and i &gt; 0 if dbdsqr did not converge, in which case i is the number of off-diagonal elements of the intermediate bidiagonal form that did not converge to zero.</p>
+
+</section>
+
+		<section id="dgesvd_blocked" class="doc-node">
+			<div class="title"><h2>fn dgesvd_blocked <a href="#dgesvd_blocked">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgesvd.v#L49"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dgesvd_blocked</span><span class="token punctuation">(</span>jobu <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> jobvt <span class="token type_name">SVDJob</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> s <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> superb <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> nb <span class="token builtin">int</span><span class="token punctuation">,</span> nx <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dgesvd_blocked is dgesvd with an explicit block size nb and crossover nx for the blocked bidiagonalization and orthogonal factor generation (nb &lt;= 0 or nx &lt;= 0 select the defaults of each routine). It is an internal routine exported for testing purposes.</p>
 
 </section>
 
@@ -1487,6 +1652,29 @@
 
 </section>
 
+		<section id="dhseqr" class="doc-node">
+			<div class="title"><h2>fn dhseqr <a href="#dhseqr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dhseqr.v#L34"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dhseqr</span><span class="token punctuation">(</span>job <span class="token type_name">SchurJob</span><span class="token punctuation">,</span> compz <span class="token type_name">SchurComp</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> h <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldh <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wi <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldz <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dhseqr computes the eigenvalues of a real upper Hessenberg n×n column-major matrix H and, optionally, the matrices T and Z from the Schur decomposition H = Z<em>T</em>Zᵀ, where T is an upper quasi-triangular matrix (the Schur form) and Z is the orthogonal matrix of Schur vectors.</p>
+<p>job selects whether only the eigenvalues (eigenvalues_only) or also the Schur form T (eigenvalues_and_schur) are computed. compz selects the Schur vectors: schur_none computes none, schur_orig (Z must contain the orthogonal matrix Q from the reduction to Hessenberg form on entry) returns Q*Z, and schur_hess initializes Z to the identity and returns the Schur vectors of H.</p>
+<p>ilo and ihi are 1-based. It is assumed that H is already upper triangular in rows and columns 1:ilo-1 and ihi+1:n (as set up by dgebal); ilo = 1 and ihi = n are always valid. wr and wi (length &gt;= n) receive the real and imaginary parts of the eigenvalues; complex conjugate pairs appear consecutively with the positive imaginary part first. When T is requested its 2×2 diagonal blocks are in standardized form (equal diagonal entries and off-diagonal entries of opposite sign).</p>
+<p>It returns 0 on success, -i if the i-th argument had an illegal value, and i &gt; 0 if the QR algorithm failed to compute all the eigenvalues; in that case the elements wr[i:n] hold the eigenvalues that converged and H is not in Schur form.</p>
+<p>Only the double-shift QR algorithm (dlahqr) is used, which is robust and efficient for the matrix orders where a pure-V implementation is practical; the multishift aggressive early deflation of LAPACK DLAQR0 is not implemented.</p>
+
+</section>
+
+		<section id="dlabrd" class="doc-node">
+			<div class="title"><h2>fn dlabrd <a href="#dlabrd">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlabrd.v#L165"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlabrd</span><span class="token punctuation">(</span>m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> nb <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> tauq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> taup <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldx <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> y <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldy <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dlabrd reduces the first nb rows and columns of the m×n column-major matrix A to (upper if m &gt;= n, lower otherwise) bidiagonal form by an orthogonal transformation Qᵀ<em>A</em>P and returns the matrices X (m×nb, leading dimension ldx) and Y (n×nb, leading dimension ldy) needed to apply the transformation to the unreduced part of A:</p>
+<p>A := A - V<em>Yᵀ - X</em>Uᵀ</p>
+<p>where V and U are the reflector vectors stored in a. d, e, tauq and taup receive the bidiagonal entries and the reflector scalars of the first nb steps. On exit A(i,i) (m &gt;= n) or A(i,i+1)... hold unit entries of the reflectors, the caller (dgebrd) restores the bidiagonal entries after the trailing update.</p>
+<p>dlabrd is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
 		<section id="dlacpy" class="doc-node">
 			<div class="title"><h2>fn dlacpy <a href="#dlacpy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlacpy.v#L11"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1515,6 +1703,39 @@
 
 </section>
 
+		<section id="dlahqr" class="doc-node">
+			<div class="title"><h2>fn dlahqr <a href="#dlahqr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlahqr.v#L30"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlahqr</span><span class="token punctuation">(</span>wantt <span class="token builtin">bool</span><span class="token punctuation">,</span> wantz <span class="token builtin">bool</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> h <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldh <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> wi <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> iloz <span class="token builtin">int</span><span class="token punctuation">,</span> ihiz <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldz <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlahqr computes the eigenvalues and, optionally, the Schur factorization of the active block H[ilo:ihi+1, ilo:ihi+1] of an upper Hessenberg n×n column-major matrix using the double-shift Francis QR algorithm.</p>
+<p>ilo, ihi, iloz and ihiz are 0-based and inclusive. It is assumed that H is already upper quasi-triangular in rows and columns ihi+1:n, and that H[ilo, ilo-1] = 0 (unless ilo == 0).</p>
+<p>If wantt is true the full Schur form T is computed (otherwise only the diagonal blocks are valid); if wantz is true the orthogonal transformation is accumulated into rows iloz:ihiz+1 of z. wr and wi (length &gt;= n) receive the real and imaginary parts of the computed eigenvalues of the block; complex conjugate pairs are stored consecutively with positive imaginary part first. For each 2×2 block that stays on the diagonal the block is returned in standardized form (see dlanv2).</p>
+<p>It returns 0 on success. If it returns i &gt; 0 the QR algorithm failed to compute all the eigenvalues of rows ilo:i (0-based, i being 1-based count of the last unconverged eigenvalue); the elements wr[i:ihi+1] hold the eigenvalues that were found.</p>
+<p>The algorithm is LAPACK DLAHQR (BSD-3-Clause, University of Tennessee et al.) with the Ahues-Tisseur deflation criterion and the iteration counter reset of LAPACK 3.10, following the gonum/lapack port. The inner loops use raw pointers to avoid bounds-check overhead.</p>
+
+</section>
+
+		<section id="dlaln2" class="doc-node">
+			<div class="title"><h2>fn dlaln2 <a href="#dlaln2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlaln2.v#L34"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlaln2</span><span class="token punctuation">(</span>ltrans <span class="token builtin">bool</span><span class="token punctuation">,</span> na <span class="token builtin">int</span><span class="token punctuation">,</span> nw <span class="token builtin">int</span><span class="token punctuation">,</span> smin <span class="token builtin">f64</span><span class="token punctuation">,</span> ca <span class="token builtin">f64</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ao <span class="token builtin">int</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> d1 <span class="token builtin">f64</span><span class="token punctuation">,</span> d2 <span class="token builtin">f64</span><span class="token punctuation">,</span> b <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> bo <span class="token builtin">int</span><span class="token punctuation">,</span> ldb <span class="token builtin">int</span><span class="token punctuation">,</span> wr <span class="token builtin">f64</span><span class="token punctuation">,</span> wi <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token number">2</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token number">2</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dlaln2 solves a system of the form (ca<em>A - w</em>D)<em>X = s</em>B or (ca<em>Aᵀ - w</em>D)<em>X = s</em>B with possible scaling s and perturbation of A, where A is a na×na real matrix (na = 1 or 2), D = diag(d1, d2), w = wr + i*wi is a real (nw = 1) or complex (nw = 2) scalar, and B and X are na×nw matrices. The scale factor s &lt;= 1 is chosen so that X can be computed without overflow; A is perturbed to avoid singularity when its pivots are smaller than smin.</p>
+<p>a is an na×na column-major block at offset ao with leading dimension lda; b is the na×nw block at offset bo with leading dimension ldb. It returns the solution as x[2][2] (x[i][j] = X(i,j)), the scale s, the infinity norm of X, and info (1 if a perturbation was needed, 0 otherwise).</p>
+<p>This is LAPACK DLALN2 (BSD-3-Clause, University of Tennessee et al.) with a Smith complex division in place of DLADIV.</p>
+
+</section>
+
+		<section id="dlamrg" class="doc-node">
+			<div class="title"><h2>fn dlamrg <a href="#dlamrg">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlamrg.v#L16"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlamrg</span><span class="token punctuation">(</span>n1 <span class="token builtin">int</span><span class="token punctuation">,</span> n2 <span class="token builtin">int</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> dtrd1 <span class="token builtin">int</span><span class="token punctuation">,</span> dtrd2 <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> index <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dlamrg creates a permutation list that merges the entries of two independently sorted sets a[0..n1) and a[n1..n1+n2) into a single set sorted in ascending order.</p>
+<p>dtrd1 and dtrd2 are the strides (1 or -1) with which the first and second subsets are to be traversed to obtain them in ascending order: 1 means the subset is sorted ascending, -1 means it is sorted descending. On exit index holds the 1-based positions in a that put a into ascending order, so the i-th smallest entry is a[index[i]-1].</p>
+<p>This is a Go/V port of the reference LAPACK routine DLAMRG.</p>
+<p>dlamrg is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
 		<section id="dlange" class="doc-node">
 			<div class="title"><h2>fn dlange <a href="#dlange">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlange.v#L14"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1538,6 +1759,17 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">dlansy</span><span class="token punctuation">(</span>norm <span class="token type_name">MatrixNorm</span><span class="token punctuation">,</span> uplo <span class="token module_">blas</span><span class="token punctuation">.</span><span class="token type_name">Uplo</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> work <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>dlansy returns the value of the specified norm of an n×n symmetric matrix. If norm == MatrixNorm.max_column_sum or norm == MatrixNorm.max_row_sum, work must have length at least n, otherwise work is unused.</p>
+
+</section>
+
+		<section id="dlanv2" class="doc-node">
+			<div class="title"><h2>fn dlanv2 <a href="#dlanv2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlanv2.v#L18"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlanv2</span><span class="token punctuation">(</span>a_ <span class="token builtin">f64</span><span class="token punctuation">,</span> b_ <span class="token builtin">f64</span><span class="token punctuation">,</span> c_ <span class="token builtin">f64</span><span class="token punctuation">,</span> d_ <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dlanv2 computes the Schur factorization of a real 2×2 nonsymmetric matrix in standardized form:</p>
+<p>[ a b ]  =  [ cs -sn ] [ aa bb ] [  cs sn ] [ c d ]     [ sn  cs ] [ cc dd ] [ -sn cs ]</p>
+<p>where either cc = 0 so that (aa, dd) are real eigenvalues, or aa = dd and bb<em>cc &lt; 0 so that aa ± sqrt(bb</em>cc)·i are complex conjugate eigenvalues. It returns (aa, bb, cc, dd, rt1r, rt1i, rt2r, rt2i, cs, sn).</p>
+<p>The algorithm is LAPACK DLANV2 (BSD-3-Clause, University of Tennessee et al., as updated in LAPACK 3.7 with the scaling safeguard of Baudin and Kahan), following the gonum/lapack port.</p>
 
 </section>
 
@@ -1611,6 +1843,17 @@
 
 </section>
 
+		<section id="dlas2" class="doc-node">
+			<div class="title"><h2>fn dlas2 <a href="#dlas2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlas2.v#L13"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlas2</span><span class="token punctuation">(</span>f <span class="token builtin">f64</span><span class="token punctuation">,</span> g <span class="token builtin">f64</span><span class="token punctuation">,</span> h <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dlas2 computes the singular values of the 2×2 matrix</p>
+<p>[ f g ] [ 0 h ]</p>
+<p>ssmin is the smaller singular value and ssmax is the larger one.</p>
+<p>dlas2 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
 		<section id="dlascl" class="doc-node">
 			<div class="title"><h2>fn dlascl <a href="#dlascl">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlascl.v#L11"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1621,12 +1864,134 @@
 
 </section>
 
+		<section id="dlasd0" class="doc-node">
+			<div class="title"><h2>fn dlasd0 <a href="#dlasd0">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd0.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd0</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> sqre <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> smlsiz <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasd0 computes the singular values of a real upper bidiagonal n×m matrix B (m = n+sqre) with diagonal d and off-diagonal e, and the singular vectors, using the divide and conquer method.</p>
+<p>On entry u (n×n, leading dimension ldu) and vt (m×m, leading dimension ldvt) must be initialised to identity matrices; on exit they hold the left and right singular vectors of B, i.e. B = U*diag(d)*VT with d in ascending order within each merged subproblem (the entries of d are the singular values but not necessarily sorted; callers sort them). Subproblems of at most smlsiz rows are solved directly with dlasdq. e has length n-1+sqre.</p>
+<p>The returned info is 0 on success, -i if the i-th argument had an illegal value and i &gt; 0 if the singular value iteration did not converge (the error then lies in the subproblem or merge, see dlasdq and dlasd1).</p>
+<p>This is a port of the reference LAPACK routine DLASD0.</p>
+<p>dlasd0 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasd1" class="doc-node">
+			<div class="title"><h2>fn dlasd1 <a href="#dlasd1">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd1.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd1</span><span class="token punctuation">(</span>nl <span class="token builtin">int</span><span class="token punctuation">,</span> nr <span class="token builtin">int</span><span class="token punctuation">,</span> sqre <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> alpha_in <span class="token builtin">f64</span><span class="token punctuation">,</span> beta_in <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> idxq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasd1 computes the SVD of an upper bidiagonal n×m matrix B (n = nl+nr+1, m = n+sqre) with diagonal d and off-diagonal e, where the first nl rows and the last nr rows are the already diagonalised subproblems,</p>
+<p>B = [ D1(in)  0     0     0 ] [ Z1ᵀ     a     Z2ᵀ   b ] [ 0       0     D2(in) 0 ]</p>
+<p>with a = alpha and b = beta the entries of the node row. On entry u and vt hold the singular vectors of the two subproblems (u is n×n with the upper nl×nl and lower nr×nr blocks populated, vt is m×m, both with leading dimensions ldu and ldvt), d[0..nl) and d[nl+1..n) hold their singular values in ascending order and idxq (0-based, 1-based values) the permutation sorting each half ascending. On exit d holds the singular values of B (not sorted), u and vt the updated singular vectors and idxq the permutation that sorts d in ascending order.</p>
+<p>The returned info is 0 on success and 1 if the secular equation solver failed to converge.</p>
+<p>This is a port of the reference LAPACK routine DLASD1.</p>
+<p>dlasd1 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasd2" class="doc-node">
+			<div class="title"><h2>fn dlasd2 <a href="#dlasd2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd2.v#L41"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd2</span><span class="token punctuation">(</span>nl <span class="token builtin">int</span><span class="token punctuation">,</span> nr <span class="token builtin">int</span><span class="token punctuation">,</span> sqre <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> alpha <span class="token builtin">f64</span><span class="token punctuation">,</span> beta <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> dsigma <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u2 <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu2 <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt2 <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt2 <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> idxp <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> idx <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> idxc <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> idxq <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> coltyp <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasd2 merges the two sets of singular values together into a single sorted set. Then it tries to deflate the size of the problem. There are two ways in which deflation can occur: when two or more singular values are close together or if there is a tiny entry in the z vector. For each such occurrence the order of the related secular equation problem is reduced by one.</p>
+<p>nl and nr are the dimensions of the upper and lower subproblems, n = nl+nr+1 and m = n+sqre. d (length n) holds the singular values of the two subproblems (d[0..nl) and d[nl+1..n), each ascending) and on exit the deflated values are stored in d[k..n). The routine returns k, the order of the secular equation that remains to be solved; on exit dsigma[1..=k], z[1..=k] and the first k columns of u2 / rows of vt2 define it for dlasd3.</p>
+<p>The arrays z, dsigma, idxp, idx, idxc and coltyp are 1-based work arrays (element 0 is unused) of length at least m+1 (n+1 for the integer arrays; coltyp needs max(n+1, 5)); u2 is n×n (leading dimension ldu2 &gt;= n), vt2 is m×m (ldvt2 &gt;= m). idxq (0-based, holding 1-based indices) is the permutation that sorts the two subproblems of d separately into ascending order.</p>
+<p>On exit coltyp[1..=4] hold the number of columns of each type: 1 nonzero in the upper half only, 2 nonzero in the lower half only, 3 dense, 4 deflated.</p>
+<p>This is a port of the reference LAPACK routine DLASD2.</p>
+<p>dlasd2 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasd3" class="doc-node">
+			<div class="title"><h2>fn dlasd3 <a href="#dlasd3">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd3.v#L46"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd3</span><span class="token punctuation">(</span>nl <span class="token builtin">int</span><span class="token punctuation">,</span> nr <span class="token builtin">int</span><span class="token punctuation">,</span> sqre <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> q <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldq <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> dsigma <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> u2 <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu2 <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt2 <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt2 <span class="token builtin">int</span><span class="token punctuation">,</span> idxc <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> ctot <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasd3 finds all the square roots of the roots of the secular equation, as defined by the values in dsigma and z, and then updates the singular vectors by matrix multiplication.</p>
+<p>nl and nr are the dimensions of the subproblems, n = nl+nr+1, m = n+sqre and k is the order of the secular equation left after deflation by dlasd2. On exit d[0..k) holds the updated singular values (in ascending order), the first k columns of u hold the left singular vectors and the first k rows of vt the right singular vectors; the deflated vectors (columns k+1..n of u2 and rows k+1..n of vt2 as copied by dlasd2) are untouched.</p>
+<p>q is a k×k work matrix (leading dimension ldq &gt;= k). dsigma, z, idxc and ctot (the column counts returned in coltyp[1..=4] by dlasd2) are 1-based arrays as in dlasd2.</p>
+<p>It returns info: 0 on success and 1 if the secular equation solver failed to converge.</p>
+<p>This is a port of the reference LAPACK routine DLASD3.</p>
+<p>dlasd3 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasd4" class="doc-node">
+			<div class="title"><h2>fn dlasd4 <a href="#dlasd4">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd4.v#L37"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd4</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> i <span class="token builtin">int</span><span class="token punctuation">,</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> delta <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> rho <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> work <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dlasd4 computes the square root of the i-th updated eigenvalue of a positive symmetric rank-one modification of a positive definite diagonal matrix,</p>
+<p>diag(d[0]², ..., d[n-1]²) + rho * z * zᵀ,</p>
+<p>where 0 &lt;= d[0] &lt; d[1] &lt; ... &lt; d[n-1], rho &gt; 0 and ||z||₂ = 1. The updated eigenvalues interlace the old ones, so the i-th root sigma (i is 1-based) lies in (d[i-1], d[i]) for i &lt; n and in (d[n-1], sqrt(d[n-1]² + rho)] for i = n. It is the i-th root of the secular equation</p>
+<p>f(σ) = 1/rho + Σ_j z[j]² / ((d[j]-σ)(d[j]+σ)) = 0.</p>
+<p>On exit delta[j] = d[j] - sigma and work[j] = d[j] + sigma, both evaluated without cancellation (relative to the pole nearest to sigma), which is what the Gu-Eisenstat vector computation of dlasd3 requires. delta and work must have length at least n.</p>
+<p>The roots are found with safeguarded rational interpolation: the secular function is split into the parts belonging to the two poles adjacent to the root, each fitted by a single pole term matching the value and slope, and the resulting quadratic is solved for the step. Every iterate stays inside a bracket that is tightened on each evaluation, with bisection as the fallback, so the iteration cannot diverge. The returned info is 0 on success and 1 if the iteration did not converge in 400 steps.</p>
+<p>This follows the algorithm of the reference LAPACK routine DLASD4 (origin shift to the closest pole, Li's &quot;middle way&quot; interpolation, errors bounded by rounding in the evaluation of f) and shares its interface; it is not a line-by-line port.</p>
+<p>dlasd4 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasd5" class="doc-node">
+			<div class="title"><h2>fn dlasd5 <a href="#dlasd5">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasd5.v#L17"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasd5</span><span class="token punctuation">(</span>i <span class="token builtin">int</span><span class="token punctuation">,</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> delta <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> rho <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> work <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
+<p>dlasd5 computes the square root of the i-th eigenvalue of a positive symmetric rank-one modification of a 2×2 diagonal matrix</p>
+<p>diag(d[0]², d[1]²) + rho * z * zᵀ,   z = (z[0], z[1])ᵀ</p>
+<p>where 0 &lt;= d[0] &lt; d[1] and rho &gt; 0. i must be 1 or 2. The result sigma is returned together with delta (d[j] - sigma, computed accurately) and work (d[j] + sigma) for j = 0, 1; delta and work must have length at least 2.</p>
+<p>This is a port of the reference LAPACK routine DLASD5.</p>
+<p>dlasd5 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasdq" class="doc-node">
+			<div class="title"><h2>fn dlasdq <a href="#dlasdq">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasdq.v#L29"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasdq</span><span class="token punctuation">(</span>uplo <span class="token type_name">MatrixType</span><span class="token punctuation">,</span> sqre <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> ncvt <span class="token builtin">int</span><span class="token punctuation">,</span> nru <span class="token builtin">int</span><span class="token punctuation">,</span> ncc <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vt <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> u <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldu <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> c <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldc <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasdq computes the singular value decomposition (SVD) of a real (upper or lower) bidiagonal matrix with diagonal d and off-diagonal e, accumulating the transformations if desired. Let the SVD of B be</p>
+<p>B = Q * S * Pᵀ</p>
+<p>Letting B have n rows (n+sqre columns when sqre = 1), dlasdq computes vt := Pᵀ<em>vt (ncvt columns), u := u</em>Q (nru rows) and c := Qᵀ*c (ncc columns). All matrices are column-major.</p>
+<p>uplo selects an upper or lower bidiagonal matrix B. If sqre = 0, B is square (n×n); if sqre = 1, B is (n+1)×n if lower bidiagonal and n×(n+1) if upper bidiagonal, in which case vt is (n+1)×ncvt and, for a lower B, u is nru×(n+1) and c is (n+1)×ncc. The matrix is first rotated to square upper bidiagonal form and then dbdsqr is called.</p>
+<p>On exit d contains the singular values in ascending order (this is the order expected by dlasd1; dbdsqr itself returns them in decreasing order). info is 0 on success, -i if the i-th argument had an illegal value and i &gt; 0 if dbdsqr did not converge.</p>
+<p>This is a port of the reference LAPACK routine DLASDQ.</p>
+<p>dlasdq is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasdt" class="doc-node">
+			<div class="title"><h2>fn dlasdt <a href="#dlasdt">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasdt.v#L17"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasdt</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> inode <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> ndiml <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> ndimr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">int</span><span class="token punctuation">,</span> msub <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dlasdt creates a tree of subproblems for bidiagonal divide and conquer.</p>
+<p>n is the number of diagonal elements of the bidiagonal matrix and msub the maximum size of a leaf subproblem. On exit lvl is the number of levels of the tree, nd the number of nodes, and inode, ndiml and ndimr (each of length at least nd) hold, for every node, the 1-based index of its centre row and the dimensions of its left and right subproblems. Nodes are numbered level by level, the root being node 0.</p>
+<p>This is a port of the reference LAPACK routine DLASDT.</p>
+<p>dlasdt is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
 		<section id="dlaset" class="doc-node">
 			<div class="title"><h2>fn dlaset <a href="#dlaset">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlaset.v#L13"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">dlaset</span><span class="token punctuation">(</span>uplo <span class="token module_">blas</span><span class="token punctuation">.</span><span class="token type_name">Uplo</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> alpha <span class="token builtin">f64</span><span class="token punctuation">,</span> beta <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
 <p>dlaset sets the off-diagonal elements of A to alpha, and the diagonal elements to beta. If uplo == blas.upper, only the elements in the upper triangular part are set. If uplo == blas.lower, only the elements in the lower triangular part are set. If uplo is otherwise, all of the elements of A are set.</p>
 <p>dlaset is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasq1" class="doc-node">
+			<div class="title"><h2>fn dlasq1 <a href="#dlasq1">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasq.v#L49"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasq1</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> d <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> e <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> work <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasq1 computes the singular values of the n×n real upper bidiagonal matrix with diagonal d and off-diagonal e. The singular values are returned in d in decreasing order. work must have length at least 4*n.</p>
+<p>The return value is 0 on success, 1 or 3 on an internal failure (d holds the absolute values of the input diagonal) and 2 when the iteration limit was exceeded (d and e then hold the partially converged bidiagonal matrix so that the caller can finish with another method).</p>
+<p>dlasq1 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dlasq2" class="doc-node">
+			<div class="title"><h2>fn dlasq2 <a href="#dlasq2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasq.v#L132"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasq2</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> z <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>dlasq2 computes all the eigenvalues of the symmetric positive definite tridiagonal matrix associated with the qd array z to high relative accuracy. z has length at least 4<em>n and holds q_1, e_1, q_2, ... in its first 2</em>n-1 entries. On exit the eigenvalues are in z[0..n] in decreasing order. The return value is 0 on success, 1 for a negative shift, 2 when the maximum number of iterations is exceeded and 3 for a failure to converge.</p>
+<p>dlasq2 is an internal routine. It is exported for testing purposes.</p>
 
 </section>
 
@@ -1667,6 +2032,19 @@
 
 </section>
 
+		<section id="dlasv2" class="doc-node">
+			<div class="title"><h2>fn dlasv2 <a href="#dlasv2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlasv2.v#L20"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dlasv2</span><span class="token punctuation">(</span>f <span class="token builtin">f64</span><span class="token punctuation">,</span> g <span class="token builtin">f64</span><span class="token punctuation">,</span> h <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dlasv2 computes the singular value decomposition of a 2×2 triangular matrix</p>
+<p>[ f g ] [ 0 h ]</p>
+<p>On return, abs(ssmax) is the larger singular value, abs(ssmin) is the smaller singular value, and (csl, snl) and (csr, snr) are the left and right singular vectors for abs(ssmax), giving the decomposition</p>
+<p>[ csl  snl ] [ f g ] [ csr -snr ]   [ ssmax   0   ] [-snl  csl ] [ 0 h ] [ snr  csr ] = [  0    ssmin ]</p>
+<p>The returned tuple is (ssmin, ssmax, snr, csr, snl, csl).</p>
+<p>dlasv2 is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
 		<section id="dlaswp" class="doc-node">
 			<div class="title"><h2>fn dlaswp <a href="#dlaswp">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dlaswp.v#L7"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1701,6 +2079,33 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">dorg2r</span><span class="token punctuation">(</span>m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> work <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
 <p>dorg2r exposes this operation as part of the public API.</p>
+
+</section>
+
+		<section id="dorgbr" class="doc-node">
+			<div class="title"><h2>fn dorgbr <a href="#dorgbr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dorgbr.v#L261"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dorgbr</span><span class="token punctuation">(</span>vect <span class="token type_name">GenOrtho</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dorgbr generates the orthogonal matrix Q or Pᵀ determined by dgebrd when reducing a real matrix A to bidiagonal form A = Q<em>B</em>Pᵀ. The matrix a is column-major with leading dimension lda.</p>
+<p>If vect is generate_q, a holds the reflectors returned by dgebrd for an m×k matrix and dorgbr returns the first n columns of Q (m×n). If m &gt;= k, Q is the product H_0...H_{k-1} and n &gt;= k is not required to be m; if m &lt; k, Q is of order m and n must equal m.</p>
+<p>If vect is generate_pt, a holds the reflectors returned by dgebrd for a k×n matrix and dorgbr returns the first m rows of Pᵀ (m×n). If k &lt; n, Pᵀ is the product of k reflectors and m &lt;= n; if k &gt;= n, Pᵀ is of order n and m must equal n.</p>
+<p>tau holds the reflector scalars (tauq or taup from dgebrd).</p>
+
+</section>
+
+		<section id="dorgbr_blocked" class="doc-node">
+			<div class="title"><h2>fn dorgbr_blocked <a href="#dorgbr_blocked">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dorgbr.v#L269"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dorgbr_blocked</span><span class="token punctuation">(</span>vect <span class="token type_name">GenOrtho</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> nb <span class="token builtin">int</span><span class="token punctuation">,</span> nx <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dorgbr_blocked is dorgbr with an explicit block size nb and crossover nx for the blocked generation of the orthogonal factor. It is an internal routine exported for testing purposes.</p>
+
+</section>
+
+		<section id="dorghr" class="doc-node">
+			<div class="title"><h2>fn dorghr <a href="#dorghr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dgehrd.v#L154"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dorghr</span><span class="token punctuation">(</span>n <span class="token builtin">int</span><span class="token punctuation">,</span> ilo <span class="token builtin">int</span><span class="token punctuation">,</span> ihi <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
+<p>dorghr generates the real orthogonal n×n column-major matrix Q determined by dgehrd, Q = H(ilo) * H(ilo+1) * ... * H(ihi-1). a and tau must be the output of dgehrd with the same n, ilo and ihi; on exit a contains Q.</p>
 
 </section>
 
@@ -1740,6 +2145,25 @@
 <p>tau must have length at least n-1, and dorgtr will panic otherwise.</p>
 <p>work is temporary storage, and lwork specifies the usable memory length. At minimum, lwork &gt;= max(1,n-1), and dorgtr will panic otherwise. The amount of blocking is limited by the usable length. If lwork == -1, instead of computing dorgtr the optimal work length is stored into work[0].</p>
 <p>dorgtr is an internal routine. It is exported for testing purposes.</p>
+
+</section>
+
+		<section id="dormbr" class="doc-node">
+			<div class="title"><h2>fn dormbr <a href="#dormbr">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dormbr.v#L24"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dormbr</span><span class="token punctuation">(</span>vect <span class="token type_name">ApplyOrtho</span><span class="token punctuation">,</span> left <span class="token builtin">bool</span><span class="token punctuation">,</span> trans <span class="token builtin">bool</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> c <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldc <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dormbr applies one of the orthogonal matrices Q or P produced by dgebrd to a general m×n column-major matrix C, from the left or from the right:</p>
+<p>C := Q<em>C    C := Qᵀ</em>C    C := C<em>Q    C := C</em>Qᵀ    (vect = apply_q) C := P<em>C    C := Pᵀ</em>C    C := C<em>P    C := C</em>Pᵀ    (vect = apply_p)</p>
+<p>left selects the side (Q<em>C or C</em>Q when true) and trans the transposed operator. nq is the order of the applied matrix: m if left, n otherwise. For apply_q, a is the nq×k (nq &gt;= k) or nq×(nq-1) array of reflectors returned by dgebrd for a matrix with k columns; Q is the product of k reflectors if nq &gt;= k and of nq-1 reflectors (stored one row lower) if nq &lt; k. For apply_p, a is the k×nq array returned by dgebrd for a matrix with k rows; P is the product of k reflectors if nq &gt; k and of nq-1 reflectors (stored one column to the right) if nq &lt;= k. tau holds the scalar factors (tauq or taup of dgebrd).</p>
+<p>The reflectors are applied in blocks of 32 with matrix-matrix products when there are more than 64 of them, otherwise one at a time.</p>
+
+</section>
+
+		<section id="dormbr_blocked" class="doc-node">
+			<div class="title"><h2>fn dormbr_blocked <a href="#dormbr_blocked">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dormbr.v#L31"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dormbr_blocked</span><span class="token punctuation">(</span>vect <span class="token type_name">ApplyOrtho</span><span class="token punctuation">,</span> left <span class="token builtin">bool</span><span class="token punctuation">,</span> trans <span class="token builtin">bool</span><span class="token punctuation">,</span> m <span class="token builtin">int</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> k <span class="token builtin">int</span><span class="token punctuation">,</span> a <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> lda <span class="token builtin">int</span><span class="token punctuation">,</span> tau <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> c <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldc <span class="token builtin">int</span><span class="token punctuation">,</span> nb <span class="token builtin">int</span><span class="token punctuation">,</span> nx <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dormbr_blocked is dormbr with an explicit block size nb and crossover nx: the blocked code is used when there are more than nx reflectors and nb &gt;= 2. It is an internal routine exported for testing purposes.</p>
 
 </section>
 
@@ -1840,6 +2264,18 @@
 
 </section>
 
+		<section id="dtrevc3" class="doc-node">
+			<div class="title"><h2>fn dtrevc3 <a href="#dtrevc3">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dtrevc3.v#L128"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">dtrevc3</span><span class="token punctuation">(</span>side <span class="token type_name">EigenVectorsSide</span><span class="token punctuation">,</span> howmny <span class="token type_name">EigenVectorsHowMany</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> <span class="token keyword">select</span> <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">bool</span><span class="token punctuation">,</span> n <span class="token builtin">int</span><span class="token punctuation">,</span> t <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldt <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vl <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvl <span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token keyword">mut</span> vr <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> ldvr <span class="token builtin">int</span><span class="token punctuation">,</span> mm <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token builtin">int</span><span class="token punctuation">,</span> <span class="token builtin">int</span><span class="token punctuation">)</span></code></pre>
+<p>dtrevc3 computes some or all of the right and/or left eigenvectors of a real upper quasi-triangular n×n column-major matrix T (the Schur form returned by dhseqr). Matrices of this type are produced by the Schur factorization of a real general matrix, A = Q<em>T</em>Qᵀ.</p>
+<p>The right eigenvector x and the left eigenvector y of T corresponding to an eigenvalue w are defined by T<em>x = w</em>x and yᴴ<em>T = w</em>yᴴ. The routine computes the eigenvectors by back substitution; the 2×2 diagonal blocks of T give complex conjugate eigenvalue pairs, whose eigenvectors are stored as two consecutive real columns holding the real and imaginary parts of the vector for the eigenvalue with positive imaginary part (the vector for the conjugate eigenvalue is its complex conjugate).</p>
+<p>side selects right (ev_right), left (ev_left) or both sets of eigenvectors. howmny selects all eigenvectors (ev_all), all eigenvectors back-transformed by the matrices in vr/vl (ev_all_mul_q, for which vr and/or vl must contain the Schur vectors Q on entry so that A's eigenvectors Q*x are returned), or the eigenvectors selected by select (ev_selected: a real eigenvector is selected with select[j]; a complex pair with select[j] or select[j+1]; on exit select is modified so that select[j] is true and select[j+1] false for a selected pair). mm is the number of columns available in vl and vr.</p>
+<p>Each eigenvector is scaled so that the element of largest magnitude has magnitude 1 (|re| + |im| for complex vectors). dtrevc3 returns the number of columns used (m) and info: 0 on success, -i if the i-th argument was illegal.</p>
+<p>This is the non-blocked back-substitution of LAPACK DTREVC (BSD-3-Clause, University of Tennessee et al.) with DLALN2 to solve the small shifted systems with overflow control.</p>
+
+</section>
+
 		<section id="dtrti2" class="doc-node">
 			<div class="title"><h2>fn dtrti2 <a href="#dtrti2">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dtrti2.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1874,6 +2310,14 @@
 
 </section>
 
+		<section id="not_implemented_message" class="doc-node">
+			<div class="title"><h2>fn not_implemented_message <a href="#not_implemented_message">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/errors.v#L346"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">not_implemented_message</span><span class="token punctuation">(</span>routine <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
+<p>not_implemented_message returns the error text for a routine that is not implemented in the pure-V backend.</p>
+
+</section>
+
 		<section id="ApplyOrtho.from" class="doc-node">
 			<div class="title"><h2>fn ApplyOrtho.from <a href="#ApplyOrtho.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/conversions.v#L55"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
@@ -1887,6 +2331,14 @@
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">BalanceJob</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">BalanceJob</span></code></pre>
 <p>from returns the <code>BalanceJob</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="BdsdcMode.from" class="doc-node">
+			<div class="title"><h2>fn BdsdcMode.from <a href="#BdsdcMode.from">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dbdsdc.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">BdsdcMode</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">BdsdcMode</span></code></pre>
+<p>from returns the <code>BdsdcMode</code> value of an integer or of a field name, or an error if there is none.</p>
 
 </section>
 
@@ -2073,6 +2525,19 @@
 	balance_none  <span class="token operator">=</span> <span class="token builtin">u8</span><span class="token punctuation">(</span><span class="token char">`N`</span><span class="token punctuation">)</span>
 <span class="token punctuation">}</span></code></pre>
 <p>BalanceJob specifies matrix balancing operation.</p>
+
+</section>
+
+		<section id="BdsdcMode" class="doc-node">
+			<div class="title"><h2>enum BdsdcMode <a href="#BdsdcMode">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/lapack/lapack64/dbdsdc.v#L10"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">enum</span> <span class="token type_name">BdsdcMode</span> <span class="token keyword">as</span> <span class="token builtin">u8</span> <span class="token punctuation">{</span>
+	<span class="token comment">// Compute the singular values only.</span>
+	values_only <span class="token operator">=</span> <span class="token builtin">u8</span><span class="token punctuation">(</span><span class="token char">`N`</span><span class="token punctuation">)</span>
+	<span class="token comment">// Compute the singular values and the left and right singular vectors.</span>
+	vectors <span class="token operator">=</span> <span class="token builtin">u8</span><span class="token punctuation">(</span><span class="token char">`I`</span><span class="token punctuation">)</span>
+<span class="token punctuation">}</span></code></pre>
+<p>BdsdcMode selects what dbdsdc computes.</p>
 
 </section>
 
@@ -2358,14 +2823,41 @@
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:56</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_lapack64">README</a></li>
 <li class="open"><a href="#Constants">Constants</a></li>
+<li class="open"><a href="#dbdsdc">fn dbdsdc</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dbdsdc_sml">fn dbdsdc_sml</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dbdsqr">fn dbdsqr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgebak_cm">fn dgebak_cm</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dgebal">fn dgebal</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dgebal_cm">fn dgebal_cm</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgebd2">fn dgebd2</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgebrd">fn dgebrd</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgebrd_blocked">fn dgebrd_blocked</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dgeev">fn dgeev</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgehd2">fn dgehd2</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dgehrd">fn dgehrd</a>        <ul>
@@ -2377,10 +2869,19 @@
 <li class="open"><a href="#dgeqrf">fn dgeqrf</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dgesdd">fn dgesdd</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgesdd_blocked">fn dgesdd_blocked</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dgesv">fn dgesv</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dgesvd">fn dgesvd</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dgesvd_blocked">fn dgesvd_blocked</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dgetf2">fn dgetf2</a>        <ul>
@@ -2395,6 +2896,12 @@
 <li class="open"><a href="#dgetrs">fn dgetrs</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dhseqr">fn dhseqr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlabrd">fn dlabrd</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dlacpy">fn dlacpy</a>        <ul>
 </ul>
 </li>
@@ -2404,6 +2911,15 @@
 <li class="open"><a href="#dlaev2">fn dlaev2</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dlahqr">fn dlahqr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlaln2">fn dlaln2</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlamrg">fn dlamrg</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dlange">fn dlange</a>        <ul>
 </ul>
 </li>
@@ -2411,6 +2927,9 @@
 </ul>
 </li>
 <li class="open"><a href="#dlansy">fn dlansy</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlanv2">fn dlanv2</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dlapy2">fn dlapy2</a>        <ul>
@@ -2431,10 +2950,43 @@
 <li class="open"><a href="#dlartg">fn dlartg</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dlas2">fn dlas2</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dlascl">fn dlascl</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dlasd0">fn dlasd0</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasd1">fn dlasd1</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasd2">fn dlasd2</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasd3">fn dlasd3</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasd4">fn dlasd4</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasd5">fn dlasd5</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasdq">fn dlasdq</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasdt">fn dlasdt</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dlaset">fn dlaset</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasq1">fn dlasq1</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasq2">fn dlasq2</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dlasr">fn dlasr</a>        <ul>
@@ -2444,6 +2996,9 @@
 </ul>
 </li>
 <li class="open"><a href="#dlassq">fn dlassq</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dlasv2">fn dlasv2</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dlaswp">fn dlaswp</a>        <ul>
@@ -2458,6 +3013,15 @@
 <li class="open"><a href="#dorg2r">fn dorg2r</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dorgbr">fn dorgbr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dorgbr_blocked">fn dorgbr_blocked</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dorghr">fn dorghr</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dorgql">fn dorgql</a>        <ul>
 </ul>
 </li>
@@ -2465,6 +3029,12 @@
 </ul>
 </li>
 <li class="open"><a href="#dorgtr">fn dorgtr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dormbr">fn dormbr</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#dormbr_blocked">fn dormbr_blocked</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#dpotf2">fn dpotf2</a>        <ul>
@@ -2488,6 +3058,9 @@
 <li class="open"><a href="#dsytrd">fn dsytrd</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#dtrevc3">fn dtrevc3</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#dtrti2">fn dtrti2</a>        <ul>
 </ul>
 </li>
@@ -2500,10 +3073,16 @@
 <li class="open"><a href="#iladlr">fn iladlr</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#not_implemented_message">fn not_implemented_message</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#ApplyOrtho.from">fn ApplyOrtho.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#BalanceJob.from">fn BalanceJob.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#BdsdcMode.from">fn BdsdcMode.from</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Direct.from">fn Direct.from</a>        <ul>
@@ -2570,6 +3149,9 @@
 </ul>
 </li>
 <li class="open"><a href="#BalanceJob">enum BalanceJob</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#BdsdcMode">enum BdsdcMode</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#Direct">enum Direct</a>        <ul>

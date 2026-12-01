@@ -36,7 +36,7 @@
 						<div class="info">
 							<div class="module">vsl</div>
 							<div class="toggle-version-container">
-								<span>0.2.0-beta.2 </span>
+								<span>0.2.0-beta.3 </span>
 								<div
 									id="dark-mode-toggle"
 									role="switch"
@@ -165,6 +165,9 @@
 <div class="menu-row"><a href="./mpi.html">mpi</a></div>
 </li>
 <li class="open">
+<div class="menu-row"><a href="./ndimage.html">ndimage</a></div>
+</li>
+<li class="open">
 <div class="menu-row"><a href="./noise.html">noise</a></div>
 </li>
 <li class="open">
@@ -187,6 +190,9 @@
 </li>
 <li class="open">
 <div class="menu-row"><a href="./roots.html">roots</a></div>
+</li>
+<li class="open">
+<div class="menu-row"><a href="./signal.html">signal</a></div>
 </li>
 <li class="open">
 <div class="menu-row"><a href="./stats.html">stats</a></div>
@@ -288,6 +294,63 @@ probability <span class="token operator">:=</span> loaded<span class="token punc
 <p><code>Lasso.train_with_sample_weights(sample_weights)</code> fits the model using finite, non-negative weights, one per sample. Zero-weight samples are ignored; the weights must have a positive sum. Passing an empty slice assigns unit weight to every sample. The data terms use the weights, and the L1 threshold scales with their sum so integer weights match fitting duplicated observations. The unweighted <code>train()</code> method uses the same solver with unit weights. Both methods center features using the corresponding sample-weighted means and recover the intercept from the weighted feature and target means.</p>
 <p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_weighted_lasso/README.md">weighted Lasso example</a> for a complete program.</p>
 <p><code>Kmeans</code>, <code>KNN</code>, <code>LinReg</code>, and <code>LogReg</code> implement <code>vsl.plot.Plottable</code> through their <code>to_plot()</code> methods, which return the same chart as <code>get_plotter()</code> without rendering it. Use <code>vsl.plot.render(model)</code> to work with any of them through one generic interface; see the <a href="https://github.com/vlang/vsl/blob/master/examples/plot_plottable/README.md">Plottable example</a>.</p>
+<h2 id="principal-component-analysis">Principal component analysis</h2>
+<p><code>vsl.ml.PCA</code> reduces dimensionality with a symmetric Jacobi eigensolver on the sample covariance matrix. It does not depend on a LAPACK backend.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">ml</span>
+
+<span class="token keyword">mut</span> model <span class="token operator">:=</span> <span class="token module_">ml</span><span class="token punctuation">.</span><span class="token type_name">PCA</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span><span class="token operator">!</span>
+scores <span class="token operator">:=</span> model<span class="token punctuation">.</span><span class="token function">fit_transform</span><span class="token punctuation">(</span><span class="token punctuation">[</span>
+    <span class="token punctuation">[</span><span class="token number">1.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token punctuation">[</span><span class="token number">2.0</span><span class="token punctuation">,</span> <span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token punctuation">[</span><span class="token number">3.0</span><span class="token punctuation">,</span> <span class="token number">3.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+    <span class="token punctuation">[</span><span class="token number">4.0</span><span class="token punctuation">,</span> <span class="token number">4.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+<span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span>
+reconstructed <span class="token operator">:=</span> model<span class="token punctuation">.</span><span class="token function">inverse_transform</span><span class="token punctuation">(</span>scores<span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'components: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>model<span class="token punctuation">.</span>components<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'explained variance ratio: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>model<span class="token punctuation">.</span>explained_variance_ratio<span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span>
+<span class="token function">println</span><span class="token punctuation">(</span><span class="token string">'first reconstruction: </span><span class="token string_interp">$</span><span class="token string_interp">{</span>reconstructed<span class="token punctuation">[</span><span class="token number">0</span><span class="token punctuation">]</span><span class="token string_interp">}</span><span class="token string">'</span><span class="token punctuation">)</span></code></pre>
+<p>Components are sorted by descending explained variance and their signs are fixed so the largest-magnitude coefficient is positive, which makes repeated fits identical. <code>fit</code> requires at least two finite, equal-width samples and <code>1 &lt;= n_components &lt;= n_features</code>. Rank-deficient data yields zero variances rather than NaN. <code>transform</code> and <code>inverse_transform</code> validate shapes against the fitted model; retaining all components reconstructs the training data to round-off. See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_pca/README.md">PCA example</a>.</p>
+<h2 id="model-artifacts">Model artifacts</h2>
+<p>Fitted <code>LinReg</code> models can be saved with <code>model.save_json(path)</code> and reloaded with <code>load_linear_artifact(path)</code> or <code>LinearArtifact.from_json(text)</code>. Artifacts carry a schema name, version, model identity, feature count, hyperparameters, weights, and bias. Loading rejects an unknown schema, an unsupported version, a different model identity, a weight-count mismatch, non-finite parameters, and files over 64 MiB. Artifacts contain only inference state — no code or training data is executed or retained. <code>LinearArtifact.predict(x)</code> reproduces the fitted model's output.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">ml</span>
+
+<span class="token comment">// after fitting `model` and saving with model.save_json('model.json')</span>
+artifact <span class="token operator">:=</span> <span class="token module_">ml</span><span class="token punctuation">.</span><span class="token function">load_linear_artifact</span><span class="token punctuation">(</span><span class="token string">'model.json'</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>artifact<span class="token punctuation">.</span><span class="token function">predict</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span></code></pre>
+<p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_artifact/README.md">persistence example</a>.</p>
+<h2 id="regression-trees">Regression trees</h2>
+<p><code>DecisionTreeRegressor</code> adds a CART-style regression tree to the linear, Ridge, Lasso, ElasticNet, and neighbor regressors. Splits minimize squared error; candidates are feature midpoints scanned in ascending order, so ties are resolved deterministically. <code>max_depth</code> limits tree growth and <code>min_samples_leaf</code> prevents tiny leaves; <code>min_split_gain</code> can suppress splits with negligible improvement.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">ml</span>
+
+<span class="token keyword">mut</span> model <span class="token operator">:=</span> <span class="token module_">ml</span><span class="token punctuation">.</span><span class="token type_name">DecisionTreeRegressor</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">4</span><span class="token punctuation">,</span> <span class="token number">1</span><span class="token punctuation">,</span> <span class="token number">0.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+model<span class="token punctuation">.</span><span class="token function">fit</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">3.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">4.0</span><span class="token punctuation">]</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">0.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">0.0</span><span class="token punctuation">,</span> <span class="token number">10.0</span><span class="token punctuation">,</span> <span class="token number">10.0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>model<span class="token punctuation">.</span><span class="token function">predict</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">3.5</span><span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span></code></pre>
+<p><code>fit</code> requires finite rectangular data and a matching finite target. <code>predict</code> and <code>predict_many</code> validate feature counts and reject non-finite inputs; <code>predict_many</code> also rejects an unfitted model for an empty batch. SVR and boosting regressors remain open in #517.</p>
+<h3 id="how-this-relates-to-decisiontree-and-randomforest">How this relates to <code>DecisionTree</code> and <code>RandomForest</code></h3>
+<p><code>vsl.ml</code> keeps two tree APIs with an intentional boundary:</p>
+<ul>
+<li><code>DecisionTree</code> is an observer of <code>Data[f64]</code>: it retrains when the data changes, uses setters for its limits, and can split with gini, entropy, or <code>CriterionType.mse</code>. <code>RandomForest</code> ensembles these observer trees with bootstrap sampling and a per-split feature limit.</li>
+<li><code>DecisionTreeRegressor</code> is a plain numeric-matrix model with the standalone <code>fit</code>/<code>predict</code> <code>!</code>-Result convention used by <code>KNNRegressor</code> and <code>LinReg</code>. It always minimizes squared error, validates every input explicitly, and does not observe mutable data.</li></ul>
+<p>They therefore do not share node or splitting internals: merging them would couple an observer/panic-based API to an explicit-error API and change both. For ensemble regression, use <code>RandomForest</code> with <code>CriterionType.mse</code>; for a deterministic tree on plain matrices, use <code>DecisionTreeRegressor</code>.</p>
+<p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_regression_tree/README.md">regression tree example</a>.</p>
+<h2 id="adaboost-classifier">AdaBoost classifier</h2>
+<p><code>AdaBoostClassifier</code> combines weighted decision stumps with the discrete AdaBoost update. Class labels may be any two finite values; <code>classes_</code> is sorted and the lower class maps to <code>-1</code> internally. <code>fit</code> uses uniform weights and <code>fit_weighted</code> accepts non-negative per-sample weights. Fitting stops early when no stump achieves weighted error below 0.5.</p>
+<pre><code class="language-v"><span class="token keyword">import</span> <span class="token module_">vsl</span><span class="token punctuation">.</span><span class="token module_">ml</span>
+
+<span class="token keyword">mut</span> model <span class="token operator">:=</span> <span class="token module_">ml</span><span class="token punctuation">.</span><span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token number">10</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">)</span><span class="token operator">!</span>
+model<span class="token punctuation">.</span><span class="token function">fit</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">1.0</span><span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">2.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">3.0</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token number">4.0</span><span class="token punctuation">]</span><span class="token punctuation">]</span><span class="token punctuation">,</span> <span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">0.0</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token number">0.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">,</span> <span class="token number">1.0</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span>
+<span class="token function">println</span><span class="token punctuation">(</span>model<span class="token punctuation">.</span><span class="token function">predict</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">3.5</span><span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span>
+<span class="token function">println</span><span class="token punctuation">(</span>model<span class="token punctuation">.</span><span class="token function">predict_proba</span><span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">(</span><span class="token number">3.5</span><span class="token punctuation">)</span><span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token operator">!</span><span class="token punctuation">)</span></code></pre>
+<p><code>decision_function</code> returns the signed ensemble score, <code>predict</code> returns the original class label, <code>predict_proba</code> returns <code>[P(lower), P(upper)]</code>, and <code>predict_many</code> validates a matrix. Features, thresholds, and polarities are scanned in ascending order, so repeated fits are identical. Gradient boosting, ExtraTrees, voting, and stacking remain open in #516.</p>
+<p>See the <a href="https://github.com/vlang/vsl/blob/master/examples/ml_adaboost/README.md">AdaBoost example</a>.</p>
+
+</section>
+
+		<section id="load_linear_artifact" class="doc-node">
+			<div class="title"><h2>fn load_linear_artifact <a href="#load_linear_artifact">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L214"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">load_linear_artifact</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">LinearArtifact</span></code></pre>
+<p>load_linear_artifact reads and validates a LinReg artifact from disk using the shared bounded regular-file reader.</p>
 
 </section>
 
@@ -296,6 +359,14 @@ probability <span class="token operator">:=</span> loaded<span class="token punc
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">load_logreg_artifact</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">LogRegArtifact</span></code></pre>
 <p>load_logreg_artifact reads a validated inference artifact from a JSON file.</p>
+
+</section>
+
+		<section id="new_pca" class="doc-node">
+			<div class="title"><h2>fn new_pca <a href="#new_pca">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L73"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token function">new_pca</span><span class="token punctuation">(</span>n_components <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">PCA</span></code></pre>
+<p>new_pca is a compatibility alias for PCA.new.</p>
 
 </section>
 
@@ -317,10 +388,18 @@ probability <span class="token operator">:=</span> loaded<span class="token punc
 </section>
 
 		<section id="safe_log_1p_exp" class="doc-node">
-			<div class="title"><h2>fn safe_log_1p_exp <a href="#safe_log_1p_exp">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L408"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn safe_log_1p_exp <a href="#safe_log_1p_exp">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L450"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token function">safe_log_1p_exp</span><span class="token punctuation">(</span>z <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>safe_log_1p_exp computes log(1+exp(-z)) safely by checking if exp(-z) is &gt;&gt; 1, thus returning -z. This is the case when z&lt;0 and |z| is too large</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.new" class="doc-node">
+			<div class="title"><h2>fn AdaBoostClassifier.new <a href="#AdaBoostClassifier.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L36"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>n_estimators <span class="token builtin">int</span><span class="token punctuation">,</span> learning_rate <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">AdaBoostClassifier</span></code></pre>
+<p>new constructs an unfitted classifier with at least one estimator and a positive, finite learning rate.</p>
 
 </section>
 
@@ -369,6 +448,14 @@ probability <span class="token operator">:=</span> loaded<span class="token punc
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">DecisionTree</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token keyword">mut</span> data <span class="token type_name">Data</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> name <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">DecisionTree</span></code></pre>
 <p>DecisionTree.new returns a new DecisionTree object Input: data   -- x,y data name   -- unique name of this (observer) object Output: new DecisionTree object</p>
+
+</section>
+
+		<section id="DecisionTreeRegressor.new" class="doc-node">
+			<div class="title"><h2>fn DecisionTreeRegressor.new <a href="#DecisionTreeRegressor.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/decision_tree_regressor.v#L43"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">DecisionTreeRegressor</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>max_depth <span class="token builtin">int</span><span class="token punctuation">,</span> min_samples_leaf <span class="token builtin">int</span><span class="token punctuation">,</span> min_split_gain <span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">DecisionTreeRegressor</span></code></pre>
+<p>DecisionTreeRegressor.new validates the tree limits and returns an unfitted regressor. max_depth must be non-negative, min_samples_leaf at least one, and min_split_gain finite and non-negative.</p>
 
 </section>
 
@@ -476,10 +563,18 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.new" class="doc-node">
-			<div class="title"><h2>fn LinReg.new <a href="#LinReg.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L33"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn LinReg.new <a href="#LinReg.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L34"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">LinReg</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span><span class="token keyword">mut</span> data <span class="token type_name">Data</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span><span class="token punctuation">,</span> name <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token type_name">LinReg</span></code></pre>
 <p>LinReg.new returns a new LinReg object Input: data   -- x,y data name   -- unique name of this (observer) object</p>
+
+</section>
+
+		<section id="LinearArtifact.from_json" class="doc-node">
+			<div class="title"><h2>fn LinearArtifact.from_json <a href="#LinearArtifact.from_json">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L131"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">LinearArtifact</span><span class="token punctuation">.</span><span class="token function">from_json</span><span class="token punctuation">(</span>text <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">LinearArtifact</span></code></pre>
+<p>from_json parses and validates a versioned LinReg artifact. JSON is data only: no code or executable object is deserialized.</p>
 
 </section>
 
@@ -520,6 +615,14 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token type_name">NeighborMetric</span><span class="token punctuation">.</span><span class="token function">from</span><span class="token punctuation">[</span><span class="token type_name">W</span><span class="token punctuation">]</span><span class="token punctuation">(</span>input <span class="token type_name">W</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token type_name">NeighborMetric</span></code></pre>
 <p>from returns the <code>NeighborMetric</code> value of an integer or of a field name, or an error if there is none.</p>
+
+</section>
+
+		<section id="PCA.new" class="doc-node">
+			<div class="title"><h2>fn PCA.new <a href="#PCA.new">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L65"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token type_name">PCA</span><span class="token punctuation">.</span><span class="token function">new</span><span class="token punctuation">(</span>n_components <span class="token builtin">int</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token operator">&amp;</span><span class="token type_name">PCA</span></code></pre>
+<p>new returns an unfitted estimator for the requested number of components.</p>
 
 </section>
 
@@ -894,6 +997,74 @@ to [10.0, 10.0] (which is class 1.0).</p>
 
 </section>
 
+		<section id="AdaBoostClassifier" class="doc-node">
+			<div class="title"><h2>struct AdaBoostClassifier <a href="#AdaBoostClassifier">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L21"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">AdaBoostClassifier</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	learners <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token type_name">WeakLearner</span>
+	majority <span class="token builtin">f64</span>
+	fitted   <span class="token builtin">bool</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	n_estimators  <span class="token builtin">int</span>
+	learning_rate <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">1.0</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	n_features_in_ <span class="token builtin">int</span>
+	classes_       <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>AdaBoostClassifier combines weighted decision stumps with the discrete AdaBoost update. It supports binary labels in any order and deterministic fitting: features, thresholds, and polarities are scanned in ascending order.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.fit" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) fit <a href="#AdaBoostClassifier.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L178"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> model <span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit trains on uniformly weighted samples.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.fit_weighted" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) fit_weighted <a href="#AdaBoostClassifier.fit_weighted">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L186"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> model <span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">fit_weighted</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit_weighted trains with non-negative per-sample weights.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.decision_function" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) decision_function <a href="#AdaBoostClassifier.decision_function">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L247"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">decision_function</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>decision_function returns the signed ensemble score.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.predict" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) predict <a href="#AdaBoostClassifier.predict">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L267"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">predict</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>predict returns the class label with the higher ensemble vote.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.predict_proba" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) predict_proba <a href="#AdaBoostClassifier.predict_proba">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L286"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">predict_proba</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>predict_proba returns [P(lower class), P(upper class)] for one sample.</p>
+
+</section>
+
+		<section id="AdaBoostClassifier.predict_many" class="doc-node">
+			<div class="title"><h2>fn (AdaBoostClassifier) predict_many <a href="#AdaBoostClassifier.predict_many">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/adaboost.v#L296"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">AdaBoostClassifier</span><span class="token punctuation">)</span> <span class="token function">predict_many</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>predict_many returns the predicted class label for every row, rejecting an unfitted model even when the batch is empty.</p>
+
+</section>
+
 		<section id="Data" class="doc-node">
 			<div class="title"><h2>struct Data <a href="#Data">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/data.v#L27"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <div class="attributes"><div class="attribute">@[heap]</div></div>
@@ -1016,6 +1187,50 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">DecisionTree</span><span class="token punctuation">)</span> <span class="token function">get_plotter</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>get_plotter returns a plot.Plot struct for plotting (2D only)</p>
+
+</section>
+
+		<section id="DecisionTreeRegressor" class="doc-node">
+			<div class="title"><h2>struct DecisionTreeRegressor <a href="#DecisionTreeRegressor">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/decision_tree_regressor.v#L28"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<div class="attributes"><div class="attribute">@[heap]</div></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">DecisionTreeRegressor</span> <span class="token punctuation">{</span>
+<span class="token keyword">mut</span><span class="token punctuation">:</span>
+	root <span class="token operator">?</span><span class="token operator">&amp;</span><span class="token type_name">RegressionNode</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	max_depth        <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">8</span>
+	min_samples_leaf <span class="token builtin">int</span> <span class="token operator">=</span> <span class="token number">1</span>
+	min_split_gain   <span class="token builtin">f64</span> <span class="token operator">=</span> <span class="token number">0.0</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	n_features_in_ <span class="token builtin">int</span>
+	fitted         <span class="token builtin">bool</span>
+<span class="token punctuation">}</span></code></pre>
+<p>DecisionTreeRegressor is a CART regression tree with squared-error splits. Splits are deterministic: features and midpoint thresholds are scanned in ascending order, and ties keep the first candidate.</p>
+<p>This is the standalone <code>fit</code>/<code>predict</code> <code>!</code>-Result API for numeric matrices, matching KNNRegressor and LinReg. It is intentionally separate from the observer-based <code>DecisionTree</code> (which binds to <code>Data[f64]</code>, retrains on data changes and selects <code>CriterionType.mse</code> for regression) and from <code>RandomForest</code>, which ensembles observer <code>DecisionTree</code> instances. Sharing their node/splitting internals would couple two different ownership and error-handling models, so the two implementations stay separate.</p>
+
+</section>
+
+		<section id="DecisionTreeRegressor.fit" class="doc-node">
+			<div class="title"><h2>fn (DecisionTreeRegressor) fit <a href="#DecisionTreeRegressor.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/decision_tree_regressor.v#L188"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> model <span class="token type_name">DecisionTreeRegressor</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> target <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit builds the regression tree from a finite rectangular sample matrix.</p>
+
+</section>
+
+		<section id="DecisionTreeRegressor.predict" class="doc-node">
+			<div class="title"><h2>fn (DecisionTreeRegressor) predict <a href="#DecisionTreeRegressor.predict">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/decision_tree_regressor.v#L223"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">DecisionTreeRegressor</span><span class="token punctuation">)</span> <span class="token function">predict</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>predict returns the leaf mean for one feature row.</p>
+
+</section>
+
+		<section id="DecisionTreeRegressor.predict_many" class="doc-node">
+			<div class="title"><h2>fn (DecisionTreeRegressor) predict_many <a href="#DecisionTreeRegressor.predict_many">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/decision_tree_regressor.v#L255"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">DecisionTreeRegressor</span><span class="token punctuation">)</span> <span class="token function">predict_many</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>predict_many returns one prediction per row, validating the fitted state before the batch so even an empty batch is rejected for an unfitted model.</p>
 
 </section>
 
@@ -1444,7 +1659,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="Kmeans.compute_centroids" class="doc-node">
-			<div class="title"><h2>fn (Kmeans) compute_centroids <a href="#Kmeans.compute_centroids">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L196"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (Kmeans) compute_centroids <a href="#Kmeans.compute_centroids">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L259"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">compute_centroids</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>compute_centroids update centroids based on new classes information (from find_closest_centroids)</p>
@@ -1452,7 +1667,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="Kmeans.train" class="doc-node">
-			<div class="title"><h2>fn (Kmeans) train <a href="#Kmeans.train">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L236"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (Kmeans) train <a href="#Kmeans.train">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L314"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">train</span><span class="token punctuation">(</span>config <span class="token type_name">TrainConfig</span><span class="token punctuation">)</span></code></pre>
 <p>train runs at most epochs iterations. A positive tol_norm_change stops when the Euclidean norm of the centroid update is small enough.</p>
@@ -1460,7 +1675,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="Kmeans.inertia" class="doc-node">
-			<div class="title"><h2>fn (Kmeans) inertia <a href="#Kmeans.inertia">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L261"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (Kmeans) inertia <a href="#Kmeans.inertia">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L335"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">inertia</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>inertia returns the sum of squared distances from samples to their assigned centroids. Call find_closest_centroids after changing centroids or data.</p>
@@ -1468,7 +1683,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="Kmeans.str" class="doc-node">
-			<div class="title"><h2>fn (Kmeans) str <a href="#Kmeans.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L276"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (Kmeans) str <a href="#Kmeans.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L354"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">str</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>str is a custom str function for observers to avoid printing data</p>
@@ -1476,7 +1691,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="Kmeans.get_plotter" class="doc-node">
-			<div class="title"><h2>fn (Kmeans) get_plotter <a href="#Kmeans.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L289"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (Kmeans) get_plotter <a href="#Kmeans.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L367"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">Kmeans</span><span class="token punctuation">)</span> <span class="token function">get_plotter</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>get_plotter returns a plot.Plot struct for plotting</p>
@@ -1565,6 +1780,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 	e              <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span> <span class="token comment">// vector e = b⋅o + x⋅theta - y [nb_samples]</span>
 	sample_weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
 	weight_sum     <span class="token builtin">f64</span>
+	fitted         <span class="token builtin">bool</span> <span class="token comment">// set only after a successful fit; params exist from new()</span>
 <span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
 	stat   <span class="token operator">&amp;</span><span class="token type_name">Stat</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span>      <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span> <span class="token comment">// statistics</span>
 	params <span class="token operator">&amp;</span><span class="token type_name">ParamsReg</span><span class="token punctuation">[</span><span class="token builtin">f64</span><span class="token punctuation">]</span> <span class="token operator">=</span> <span class="token keyword">unsafe</span> <span class="token punctuation">{</span> <span class="token keyword">nil</span> <span class="token punctuation">}</span>
@@ -1573,8 +1789,16 @@ to [10.0, 10.0] (which is class 1.0).</p>
 
 </section>
 
+		<section id="LinReg.save_json" class="doc-node">
+			<div class="title"><h2>fn (LinReg) save_json <a href="#LinReg.save_json">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L98"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">save_json</span><span class="token punctuation">(</span>path <span class="token builtin">string</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>save_json writes the fitted LinReg state as a versioned JSON artifact.</p>
+
+</section>
+
 		<section id="LinReg.name" class="doc-node">
-			<div class="title"><h2>fn (LinReg) name <a href="#LinReg.name">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L49"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) name <a href="#LinReg.name">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L50"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">name</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>name returns the name of this LinReg object (thus defining the Observer interface)</p>
@@ -1582,15 +1806,15 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.update" class="doc-node">
-			<div class="title"><h2>fn (LinReg) update <a href="#LinReg.update">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L53"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) update <a href="#LinReg.update">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L56"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">update</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
-
+<p>update resets stale cached sample weights so the Observer interface stays consistent after the training data changes.</p>
 
 </section>
 
 		<section id="LinReg.predict" class="doc-node">
-			<div class="title"><h2>fn (LinReg) predict <a href="#LinReg.predict">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L62"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) predict <a href="#LinReg.predict">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L65"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">predict</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>predict returns the model evaluation @ {x;theta,b} Input: x -- vector of features Output: y -- model prediction y(x)</p>
@@ -1598,7 +1822,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.cost" class="doc-node">
-			<div class="title"><h2>fn (LinReg) cost <a href="#LinReg.cost">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L82"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) cost <a href="#LinReg.cost">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L85"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">cost</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>cost returns the cost c(x;theta,b) Input: data -- x,y data params -- theta and b x -- vector of features Output: c -- total cost (model error)</p>
@@ -1606,7 +1830,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.gradients" class="doc-node">
-			<div class="title"><h2>fn (LinReg) gradients <a href="#LinReg.gradients">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L110"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) gradients <a href="#LinReg.gradients">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L113"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">gradients</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">(</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">,</span> <span class="token builtin">f64</span><span class="token punctuation">)</span></code></pre>
 <p>gradients returns ∂C/∂theta and ∂C/∂b Output: dcdtheta -- ∂C/∂theta dcdb -- ∂C/∂b</p>
@@ -1614,7 +1838,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.train" class="doc-node">
-			<div class="title"><h2>fn (LinReg) train <a href="#LinReg.train">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L149"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) train <a href="#LinReg.train">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L152"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">train</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>train finds theta and b using closed-form solution Input: data -- x,y data Output: params -- theta and b</p>
@@ -1622,7 +1846,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.train_with_sample_weights" class="doc-node">
-			<div class="title"><h2>fn (LinReg) train_with_sample_weights <a href="#LinReg.train_with_sample_weights">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L182"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) train_with_sample_weights <a href="#LinReg.train_with_sample_weights">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L186"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">train_with_sample_weights</span><span class="token punctuation">(</span>sample_weights <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
 <p>train_with_sample_weights fits the model using one finite, non-negative weight per sample. An empty slice assigns unit weight to every sample.</p>
@@ -1630,7 +1854,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.calce" class="doc-node">
-			<div class="title"><h2>fn (LinReg) calce <a href="#LinReg.calce">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L300"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) calce <a href="#LinReg.calce">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L305"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">calce</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>calce calculates e vector (save into o.e) Output: e = b⋅o + x⋅theta - y</p>
@@ -1638,7 +1862,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.str" class="doc-node">
-			<div class="title"><h2>fn (LinReg) str <a href="#LinReg.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L312"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) str <a href="#LinReg.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L317"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">str</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>str is a custom str function for observers to avoid printing data</p>
@@ -1646,7 +1870,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LinReg.get_plotter" class="doc-node">
-			<div class="title"><h2>fn (LinReg) get_plotter <a href="#LinReg.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L324"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LinReg) get_plotter <a href="#LinReg.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linreg.v#L329"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">get_plotter</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>get_plotter returns a plot.Plot struct for plotting the data and the linear regression model</p>
@@ -1658,6 +1882,40 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token type_name">LinReg</span><span class="token punctuation">)</span> <span class="token function">to_plot</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>to_plot returns the data and fitted line for the regression model.</p>
+
+</section>
+
+		<section id="LinearArtifact" class="doc-node">
+			<div class="title"><h2>struct LinearArtifact <a href="#LinearArtifact">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L32"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">LinearArtifact</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	schema        <span class="token builtin">string</span>
+	version       <span class="token builtin">int</span>
+	model         <span class="token builtin">string</span>
+	feature_count <span class="token builtin">int</span>
+	degree        <span class="token builtin">int</span>
+	lambda        <span class="token builtin">f64</span>
+	weights       <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	bias          <span class="token builtin">f64</span>
+<span class="token punctuation">}</span></code></pre>
+<p>LinearArtifact stores validated inference state for a fitted LinReg without retaining its training data. Only schema version 1 is accepted.</p>
+
+</section>
+
+		<section id="LinearArtifact.predict" class="doc-node">
+			<div class="title"><h2>fn (LinearArtifact) predict <a href="#LinearArtifact.predict">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L72"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>artifact <span class="token operator">&amp;</span><span class="token type_name">LinearArtifact</span><span class="token punctuation">)</span> <span class="token function">predict</span><span class="token punctuation">(</span>x <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token builtin">f64</span></code></pre>
+<p>predict returns the linear model's output for a feature row.</p>
+
+</section>
+
+		<section id="LinearArtifact.n_features" class="doc-node">
+			<div class="title"><h2>fn (LinearArtifact) n_features <a href="#LinearArtifact.n_features">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/linear_artifact.v#L93"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>artifact <span class="token operator">&amp;</span><span class="token type_name">LinearArtifact</span><span class="token punctuation">)</span> <span class="token function">n_features</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">int</span></code></pre>
+<p>n_features returns the feature count expected by this artifact.</p>
 
 </section>
 
@@ -1758,7 +2016,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LogReg.calcl" class="doc-node">
-			<div class="title"><h2>fn (LogReg) calcl <a href="#LogReg.calcl">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L370"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LogReg) calcl <a href="#LogReg.calcl">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L412"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">calcl</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>calcl calculates l vector (saves into o.l) (linear model) Output: l = b⋅o + x⋅θ</p>
@@ -1766,7 +2024,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LogReg.calcsumq" class="doc-node">
-			<div class="title"><h2>fn (LogReg) calcsumq <a href="#LogReg.calcsumq">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L387"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LogReg) calcsumq <a href="#LogReg.calcsumq">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L429"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">calcsumq</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">f64</span></code></pre>
 <p>calcsumq calculates Σq[i] where q[i] = log(1 + exp(-l[i])) Input: l -- precomputed o.l Output: sq -- sum(q)</p>
@@ -1774,7 +2032,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LogReg.calchmy" class="doc-node">
-			<div class="title"><h2>fn (LogReg) calchmy <a href="#LogReg.calchmy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L400"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LogReg) calchmy <a href="#LogReg.calchmy">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L442"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> o <span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">calchmy</span><span class="token punctuation">(</span><span class="token punctuation">)</span></code></pre>
 <p>calchmy calculates h(l) - y vector (saves into o.hmy) Input: l -- precomputed o.l Output: hmy -- computes hmy = h(l) - y</p>
@@ -1782,7 +2040,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LogReg.str" class="doc-node">
-			<div class="title"><h2>fn (LogReg) str <a href="#LogReg.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L416"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LogReg) str <a href="#LogReg.str">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L458"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">str</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token builtin">string</span></code></pre>
 <p>str is a custom str function for observers to avoid printing data</p>
@@ -1790,7 +2048,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="LogReg.get_plotter" class="doc-node">
-			<div class="title"><h2>fn (LogReg) get_plotter <a href="#LogReg.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L427"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>fn (LogReg) get_plotter <a href="#LogReg.get_plotter">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/logreg.v#L469"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">fn</span> <span class="token punctuation">(</span>o <span class="token operator">&amp;</span><span class="token type_name">LogReg</span><span class="token punctuation">)</span> <span class="token function">get_plotter</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">&amp;</span><span class="token module_">plot</span><span class="token punctuation">.</span><span class="token type_name">Plot</span></code></pre>
 <p>get_plotter returns a plot.Plot struct for plotting the data and the logistic regression model</p>
@@ -1980,6 +2238,56 @@ to [10.0, 10.0] (which is class 1.0).</p>
 	distances <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
 <span class="token punctuation">}</span></code></pre>
 <p>NeighborQueryResult stores the sorted neighbors for each query row. The outer arrays follow query order; each inner row is ordered by distance, then by original training-row index.</p>
+
+</section>
+
+		<section id="PCA" class="doc-node">
+			<div class="title"><h2>struct PCA <a href="#PCA">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L9"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">struct</span> <span class="token type_name">PCA</span> <span class="token punctuation">{</span>
+<span class="token keyword">pub</span><span class="token punctuation">:</span>
+	n_components <span class="token builtin">int</span>
+<span class="token keyword">pub</span> <span class="token keyword">mut</span><span class="token punctuation">:</span>
+	mean                     <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	components               <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	explained_variance       <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	explained_variance_ratio <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span>
+	n_samples                <span class="token builtin">int</span>
+	n_features               <span class="token builtin">int</span>
+<span class="token punctuation">}</span></code></pre>
+<p>PCA is a principal-component decomposition fitted with a symmetric Jacobi eigensolver on the sample covariance matrix. Components are ordered by descending explained variance and their signs are fixed deterministically.</p>
+
+</section>
+
+		<section id="PCA.fit" class="doc-node">
+			<div class="title"><h2>fn (PCA) fit <a href="#PCA.fit">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L78"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> model <span class="token type_name">PCA</span><span class="token punctuation">)</span> <span class="token function">fit</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span></code></pre>
+<p>fit computes the mean, principal axes, and explained variances of data.</p>
+
+</section>
+
+		<section id="PCA.transform" class="doc-node">
+			<div class="title"><h2>fn (PCA) transform <a href="#PCA.transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L261"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">PCA</span><span class="token punctuation">)</span> <span class="token function">transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>transform projects samples onto the retained principal components.</p>
+
+</section>
+
+		<section id="PCA.inverse_transform" class="doc-node">
+			<div class="title"><h2>fn (PCA) inverse_transform <a href="#PCA.inverse_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L286"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span>model <span class="token operator">&amp;</span><span class="token type_name">PCA</span><span class="token punctuation">)</span> <span class="token function">inverse_transform</span><span class="token punctuation">(</span>projected <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>inverse_transform reconstructs samples from their component scores. When all components are retained this recovers the original centered data exactly.</p>
+
+</section>
+
+		<section id="PCA.fit_transform" class="doc-node">
+			<div class="title"><h2>fn (PCA) fit_transform <a href="#PCA.fit_transform">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/pca.v#L315"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+<pre class="signature">
+<code><span class="token keyword">fn</span> <span class="token punctuation">(</span><span class="token keyword">mut</span> model <span class="token type_name">PCA</span><span class="token punctuation">)</span> <span class="token function">fit_transform</span><span class="token punctuation">(</span>data <span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span><span class="token punctuation">)</span> <span class="token operator">!</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token punctuation">[</span><span class="token punctuation">]</span><span class="token builtin">f64</span></code></pre>
+<p>fit_transform fits the model and returns the projected training samples.</p>
 
 </section>
 
@@ -2310,7 +2618,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 		<section id="TrainConfig" class="doc-node">
-			<div class="title"><h2>struct TrainConfig <a href="#TrainConfig">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L228"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
+			<div class="title"><h2>struct TrainConfig <a href="#TrainConfig">#</a></h2><a class="link" rel="noreferrer" target="_blank" href="https://github.com/vlang/vsl/blob/master/ml/kmeans.v#L306"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></a></div>
 <pre class="signature">
 <code><span class="token keyword">struct</span> <span class="token type_name">TrainConfig</span> <span class="token punctuation">{</span>
 <span class="token keyword">pub</span><span class="token punctuation">:</span>
@@ -2340,10 +2648,16 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </section>
 
 
-						<div class="footer">Powered by vdoc. Generated on: 30 Nov 2026 13:11:56</div>
+						<div class="footer">Powered by vdoc. Generated on: 1 Dec 2026 05:09:15</div>
 					</div>
 					<div class="doc-toc"><ul><li class="open"><a href="#readme_ml">README</a></li>
+<li class="open"><a href="#load_linear_artifact">fn load_linear_artifact</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#load_logreg_artifact">fn load_logreg_artifact</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#new_pca">fn new_pca</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#query_neighbors">fn query_neighbors</a>        <ul>
@@ -2353,6 +2667,9 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </ul>
 </li>
 <li class="open"><a href="#safe_log_1p_exp">fn safe_log_1p_exp</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#AdaBoostClassifier.new">fn AdaBoostClassifier.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#CriterionType.from">fn CriterionType.from</a>        <ul>
@@ -2371,6 +2688,9 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </ul>
 </li>
 <li class="open"><a href="#DecisionTree.new">fn DecisionTree.new</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#DecisionTreeRegressor.new">fn DecisionTreeRegressor.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#ElasticNet.new">fn ElasticNet.new</a>        <ul>
@@ -2412,6 +2732,9 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li class="open"><a href="#LinReg.new">fn LinReg.new</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#LinearArtifact.from_json">fn LinearArtifact.from_json</a>        <ul>
+</ul>
+</li>
 <li class="open"><a href="#LogReg.new">fn LogReg.new</a>        <ul>
 </ul>
 </li>
@@ -2425,6 +2748,9 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </ul>
 </li>
 <li class="open"><a href="#NeighborMetric.from">fn NeighborMetric.from</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PCA.new">fn PCA.new</a>        <ul>
 </ul>
 </li>
 <li class="open"><a href="#ParamsReg.new">fn ParamsReg.new</a>        <ul>
@@ -2502,6 +2828,15 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li class="open"><a href="#RegularizationType">enum RegularizationType</a>        <ul>
 </ul>
 </li>
+<li class="open"><a href="#AdaBoostClassifier">struct AdaBoostClassifier</a>        <ul>
+<li><a href="#AdaBoostClassifier.fit">fn fit</a></li>
+<li><a href="#AdaBoostClassifier.fit_weighted">fn fit_weighted</a></li>
+<li><a href="#AdaBoostClassifier.decision_function">fn decision_function</a></li>
+<li><a href="#AdaBoostClassifier.predict">fn predict</a></li>
+<li><a href="#AdaBoostClassifier.predict_proba">fn predict_proba</a></li>
+<li><a href="#AdaBoostClassifier.predict_many">fn predict_many</a></li>
+</ul>
+</li>
 <li class="open"><a href="#Data">struct Data</a>        <ul>
 </ul>
 </li>
@@ -2517,6 +2852,12 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#DecisionTree.predict_batch">fn predict_batch</a></li>
 <li><a href="#DecisionTree.str">fn str</a></li>
 <li><a href="#DecisionTree.get_plotter">fn get_plotter</a></li>
+</ul>
+</li>
+<li class="open"><a href="#DecisionTreeRegressor">struct DecisionTreeRegressor</a>        <ul>
+<li><a href="#DecisionTreeRegressor.fit">fn fit</a></li>
+<li><a href="#DecisionTreeRegressor.predict">fn predict</a></li>
+<li><a href="#DecisionTreeRegressor.predict_many">fn predict_many</a></li>
 </ul>
 </li>
 <li class="open"><a href="#ElasticNet">struct ElasticNet</a>        <ul>
@@ -2592,6 +2933,7 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </ul>
 </li>
 <li class="open"><a href="#LinReg">struct LinReg</a>        <ul>
+<li><a href="#LinReg.save_json">fn save_json</a></li>
 <li><a href="#LinReg.name">fn name</a></li>
 <li><a href="#LinReg.update">fn update</a></li>
 <li><a href="#LinReg.predict">fn predict</a></li>
@@ -2603,6 +2945,11 @@ to [10.0, 10.0] (which is class 1.0).</p>
 <li><a href="#LinReg.str">fn str</a></li>
 <li><a href="#LinReg.get_plotter">fn get_plotter</a></li>
 <li><a href="#LinReg.to_plot">fn to_plot</a></li>
+</ul>
+</li>
+<li class="open"><a href="#LinearArtifact">struct LinearArtifact</a>        <ul>
+<li><a href="#LinearArtifact.predict">fn predict</a></li>
+<li><a href="#LinearArtifact.n_features">fn n_features</a></li>
 </ul>
 </li>
 <li class="open"><a href="#LogReg">struct LogReg</a>        <ul>
@@ -2649,6 +2996,13 @@ to [10.0, 10.0] (which is class 1.0).</p>
 </ul>
 </li>
 <li class="open"><a href="#NeighborQueryResult">struct NeighborQueryResult</a>        <ul>
+</ul>
+</li>
+<li class="open"><a href="#PCA">struct PCA</a>        <ul>
+<li><a href="#PCA.fit">fn fit</a></li>
+<li><a href="#PCA.transform">fn transform</a></li>
+<li><a href="#PCA.inverse_transform">fn inverse_transform</a></li>
+<li><a href="#PCA.fit_transform">fn fit_transform</a></li>
 </ul>
 </li>
 <li class="open"><a href="#ParamsReg">struct ParamsReg</a>        <ul>
