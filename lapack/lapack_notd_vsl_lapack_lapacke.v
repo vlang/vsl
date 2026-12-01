@@ -343,9 +343,46 @@ pub fn dpotrf(uplo blas.Uplo, n int, mut a []f64, lda int) int {
 // The computed eigenvectors are normalized to have Euclidean norm
 // equal to 1 and largest component real.
 pub fn dgeev(calc_vl LeftEigenVectorsJob, calc_vr RightEigenVectorsJob, n int, mut a []f64, lda int, mut wr []f64, mut wi []f64, mut vl []f64, ldvl int, mut vr []f64, ldvr int) int {
-	return lapack64.dgeev(to_lapack64_left_eigen_vectors_job(calc_vl),
-		to_lapack64_right_eigen_vectors_job(calc_vr), n, mut a, lda, mut wr, mut wi, mut vl, ldvl, mut
-		vr, ldvr)
+	if n <= 0 {
+		return 0
+	}
+	// Convert from row-major (wrapper/C LAPACKE format) to column-major
+	// (the layout of the pure-V LAPACK port), run, and convert back.
+	mut a_col := []f64{len: n * n}
+	for i in 0 .. n {
+		for j in 0 .. n {
+			a_col[i + j * n] = a[i * lda + j]
+		}
+	}
+	wantvl := calc_vl == .left_ev_compute
+	wantvr := calc_vr == .right_ev_compute
+	mut vl_col := []f64{len: if wantvl { n * n } else { 1 }}
+	mut vr_col := []f64{len: if wantvr { n * n } else { 1 }}
+	info := lapack64.dgeev(to_lapack64_left_eigen_vectors_job(calc_vl),
+		to_lapack64_right_eigen_vectors_job(calc_vr), n, mut a_col, n, mut wr, mut wi, mut
+		vl_col, if wantvl { n } else { 1 }, mut vr_col, if wantvr { n } else { 1 })
+	for i in 0 .. n {
+		for j in 0 .. n {
+			a[i * lda + j] = a_col[i + j * n]
+		}
+	}
+	if info == 0 {
+		if wantvl {
+			for i in 0 .. n {
+				for j in 0 .. n {
+					vl[i * ldvl + j] = vl_col[i + j * n]
+				}
+			}
+		}
+		if wantvr {
+			for i in 0 .. n {
+				for j in 0 .. n {
+					vr[i * ldvr + j] = vr_col[i + j * n]
+				}
+			}
+		}
+	}
+	return info
 }
 
 // Low-level wrapper functions with standardized signatures
@@ -382,10 +419,7 @@ pub fn dsyev_standardized(jobz EigenVectorsJob, uplo blas.Uplo, n int, mut a []f
 // dgeev_standardized exposes this operation as part of the public API.
 @[inline]
 pub fn dgeev_standardized(jobvl LeftEigenVectorsJob, jobvr RightEigenVectorsJob, n int, mut a []f64, lda int, mut wr []f64, mut wi []f64, mut vl []f64, ldvl int, mut vr []f64, ldvr int) int {
-	info := lapack64.dgeev(to_lapack64_left_eigen_vectors_job(jobvl),
-		to_lapack64_right_eigen_vectors_job(jobvr), n, mut a, lda, mut wr, mut wi, mut vl, ldvl, mut
-		vr, ldvr)
-	return if info == 0 { 0 } else { info }
+	return dgeev(jobvl, jobvr, n, mut a, lda, mut wr, mut wi, mut vl, ldvl, mut vr, ldvr)
 }
 
 // dgeqrf_standardized - Standardized dgeqrf wrapper 

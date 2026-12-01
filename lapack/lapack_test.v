@@ -718,24 +718,92 @@ fn test_dgesvd_row_major_wrapper_wide_store() {
 	}
 }
 
-fn test_unimplemented_pure_v_dgehrd_returns_nonzero_info() {
+fn test_dgehrd_dorghr_pure_v() {
 	$if !vsl_lapack_lapacke ? {
-		mut a := []f64{len: 9, init: 1.0}
-		tau := []f64{len: 2}
-		assert lapack64.dgehrd(3, 1, 3, mut a, 3, tau) == lapack64.info_not_implemented
+		// Column-major 4x4 matrix; check A = Q H Qᵀ and Qᵀ Q = I.
+		n := 4
+		a0 := [2.0, -1.0, 0.5, 3.0, 1.0, 4.0, -2.0, 0.25, -3.0, 0.0, 1.5, 1.0, 0.75, 2.0, 1.0,
+			-1.0]
+		mut a := a0.clone()
+		mut tau := []f64{len: n - 1}
+		assert lapack64.dgehrd(n, 1, n, mut a, n, mut tau) == 0
+		mut q := a.clone()
+		lapack64.dorghr(n, 1, n, mut q, n, tau)
+		for j in 0 .. n {
+			for i in j + 2 .. n {
+				a[i + j * n] = 0
+			}
+		}
+		for i in 0 .. n {
+			for j in 0 .. n {
+				mut acc := 0.0
+				for k in 0 .. n {
+					for l in 0 .. n {
+						acc += q[i + k * n] * a[k + l * n] * q[j + l * n]
+					}
+				}
+				assert math.abs(acc - a0[i + j * n]) < 1e-13
+			}
+		}
 		// a single active row is already Hessenberg
-		assert lapack64.dgehrd(3, 2, 2, mut a, 3, tau) == 0
-		assert lapack64.dgehrd(0, 1, 0, mut a, 1, tau) == 0
+		assert lapack64.dgehrd(3, 2, 2, mut a, 3, mut tau) == 0
+		assert lapack64.dgehrd(0, 1, 0, mut a, 1, mut tau) == 0
 	}
 }
 
-fn test_unimplemented_pure_v_dgeev_larger_than_2x2_fails_loudly() {
-	$if !vsl_lapack_lapacke ? {
-		a := [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]]
-		geev(a, .left_ev_none, .right_ev_none) or {
-			assert err.msg().contains('not implemented in the pure-V backend')
-			return
-		}
-		assert false, 'geev n>2 must fail in the pure-V backend'
+fn test_geev_larger_matrices_pure_v() {
+	// Companion matrix of (x-1)(x-2)(x-3)(x²+1): row-major input.
+	a := [[0.0, 0.0, 0.0, 0.0, 6.0], [1.0, 0.0, 0.0, 0.0, -11.0], [0.0, 1.0, 0.0, 0.0, 12.0],
+		[0.0, 0.0, 1.0, 0.0, -12.0], [0.0, 0.0, 0.0, 1.0, 6.0]]
+	// Characteristic polynomial: x^5 - 6x^4 + 12x^3 - 12x^2 + 11x - 6 = (x-1)(x-2)(x-3)(x^2+1)
+	wr, wi, vl, vr := geev(a, .left_ev_compute, .right_ev_compute) or {
+		assert false, 'geev failed on 5x5 companion matrix: ${err}'
+		return
 	}
+	// Encode (re, im) as re*1000 + im to sort and compare the spectrum.
+	mut got := []f64{}
+	for i in 0 .. 5 {
+		got << wr[i] * 1000.0 + wi[i]
+	}
+	got.sort()
+	want := [-1.0, 1.0, 1000.0, 2000.0, 3000.0]
+	for i in 0 .. 5 {
+		assert math.abs(got[i] - want[i]) < 1e-6, 'eigenvalue key ${i}: ${got[i]}'
+	}
+	// Right eigenvectors of the real eigenvalues satisfy A v = lambda v.
+	assert vl.len == 5 && vr.len == 5
+	for j in 0 .. 5 {
+		if wi[j] != 0 {
+			continue
+		}
+		for i in 0 .. 5 {
+			mut av := 0.0
+			for k in 0 .. 5 {
+				av += a[i][k] * vr[k][j]
+			}
+			assert math.abs(av - wr[j] * vr[i][j]) < 1e-11
+		}
+	}
+	// Left eigenvectors: uᵀ A = lambda uᵀ for real eigenvalues.
+	for j in 0 .. 5 {
+		if wi[j] != 0 {
+			continue
+		}
+		for i in 0 .. 5 {
+			mut ua := 0.0
+			for k in 0 .. 5 {
+				ua += vl[k][j] * a[k][i]
+			}
+			assert math.abs(ua - wr[j] * vl[i][j]) < 1e-11
+		}
+	}
+	// eigenvalues only
+	wr2, wi2, vl2, vr2 := geev(a, .left_ev_none, .right_ev_none) or {
+		assert false, 'geev values-only failed: ${err}'
+		return
+	}
+	assert wr2.len == 5 && wi2.len == 5 && vl2.len == 0 && vr2.len == 0
+	// non-square and empty inputs are rejected
+	geev([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], .left_ev_none, .right_ev_none) or { return }
+	assert false, 'non-square matrix must be rejected'
 }
