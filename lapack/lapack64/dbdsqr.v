@@ -11,26 +11,79 @@ fn rot_rows(forward bool, nr int, ncols int, mut a []f64, off int, lda int, cs [
 	if nr < 2 || ncols <= 0 {
 		return
 	}
-	for k in 0 .. ncols {
-		base := off + k * lda
-		if forward {
-			for j in 0 .. nr - 1 {
-				ct := cs[j]
-				st := sn[j]
-				if ct != 1.0 || st != 0.0 {
-					temp := a[base + j + 1]
-					a[base + j + 1] = ct * temp - st * a[base + j]
-					a[base + j] = st * temp + ct * a[base + j]
+	if a.len < off + (ncols - 1) * lda + nr || cs.len < nr - 1 || sn.len < nr - 1 {
+		panic(short_a)
+	}
+	unsafe {
+		// Four columns are processed together: the rotation chain inside a
+		// column is serial, so independent columns hide the latency.
+		mut k := 0
+		for ; k + 3 < ncols; k += 4 {
+			p0 := &a[off + k * lda]
+			p1 := &a[off + (k + 1) * lda]
+			p2 := &a[off + (k + 2) * lda]
+			p3 := &a[off + (k + 3) * lda]
+			if forward {
+				for j in 0 .. nr - 1 {
+					ct := cs[j]
+					st := sn[j]
+					if ct != 1.0 || st != 0.0 {
+						t0 := p0[j + 1]
+						p0[j + 1] = ct * t0 - st * p0[j]
+						p0[j] = st * t0 + ct * p0[j]
+						t1 := p1[j + 1]
+						p1[j + 1] = ct * t1 - st * p1[j]
+						p1[j] = st * t1 + ct * p1[j]
+						t2 := p2[j + 1]
+						p2[j + 1] = ct * t2 - st * p2[j]
+						p2[j] = st * t2 + ct * p2[j]
+						t3 := p3[j + 1]
+						p3[j + 1] = ct * t3 - st * p3[j]
+						p3[j] = st * t3 + ct * p3[j]
+					}
+				}
+			} else {
+				for j := nr - 2; j >= 0; j-- {
+					ct := cs[j]
+					st := sn[j]
+					if ct != 1.0 || st != 0.0 {
+						t0 := p0[j + 1]
+						p0[j + 1] = ct * t0 - st * p0[j]
+						p0[j] = st * t0 + ct * p0[j]
+						t1 := p1[j + 1]
+						p1[j + 1] = ct * t1 - st * p1[j]
+						p1[j] = st * t1 + ct * p1[j]
+						t2 := p2[j + 1]
+						p2[j + 1] = ct * t2 - st * p2[j]
+						p2[j] = st * t2 + ct * p2[j]
+						t3 := p3[j + 1]
+						p3[j + 1] = ct * t3 - st * p3[j]
+						p3[j] = st * t3 + ct * p3[j]
+					}
 				}
 			}
-		} else {
-			for j := nr - 2; j >= 0; j-- {
-				ct := cs[j]
-				st := sn[j]
-				if ct != 1.0 || st != 0.0 {
-					temp := a[base + j + 1]
-					a[base + j + 1] = ct * temp - st * a[base + j]
-					a[base + j] = st * temp + ct * a[base + j]
+		}
+		for ; k < ncols; k++ {
+			p0 := &a[off + k * lda]
+			if forward {
+				for j in 0 .. nr - 1 {
+					ct := cs[j]
+					st := sn[j]
+					if ct != 1.0 || st != 0.0 {
+						t0 := p0[j + 1]
+						p0[j + 1] = ct * t0 - st * p0[j]
+						p0[j] = st * t0 + ct * p0[j]
+					}
+				}
+			} else {
+				for j := nr - 2; j >= 0; j-- {
+					ct := cs[j]
+					st := sn[j]
+					if ct != 1.0 || st != 0.0 {
+						t0 := p0[j + 1]
+						p0[j + 1] = ct * t0 - st * p0[j]
+						p0[j] = st * t0 + ct * p0[j]
+					}
 				}
 			}
 		}
@@ -59,10 +112,17 @@ fn rot_col_pair(nrows int, mut a []f64, c0 int, c1 int, ct f64, st f64) {
 	if ct == 1.0 && st == 0.0 {
 		return
 	}
-	for i in 0 .. nrows {
-		temp := a[c1 + i]
-		a[c1 + i] = ct * temp - st * a[c0 + i]
-		a[c0 + i] = st * temp + ct * a[c0 + i]
+	if a.len < c0 + nrows || a.len < c1 + nrows {
+		panic(short_a)
+	}
+	unsafe {
+		p0 := &a[c0]
+		p1 := &a[c1]
+		for i in 0 .. nrows {
+			temp := p1[i]
+			p1[i] = ct * temp - st * p0[i]
+			p0[i] = st * temp + ct * p0[i]
+		}
 	}
 }
 
@@ -121,6 +181,16 @@ pub fn dbdsqr(uplo MatrixType, n int, ncvt int, nru int, ncc int, mut d []f64, m
 	mut cs2 := []f64{len: n}
 	mut sn2 := []f64{len: n}
 
+	if n > 1 && ncvt == 0 && nru == 0 && ncc == 0 {
+		// No vectors are wanted: the dqds algorithm computes the singular
+		// values to high relative accuracy and is faster than implicit QR.
+		// If it does not finish, fall through to the QR iteration, which
+		// continues from the (still valid) bidiagonal matrix left in d and e.
+		mut work := []f64{len: 4 * n}
+		if dlasq1(n, mut d, mut e, mut work) == 0 {
+			return 0
+		}
+	}
 	if n > 1 {
 		if uplo == .lower_tri {
 			// Rotate to upper bidiagonal form.

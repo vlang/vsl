@@ -10,7 +10,7 @@ import vsl.lapack.lapack64
 // Jacobi path behind la.rank is reported for reference.
 
 const fixture_seed = u64(20261130)
-const sizes = [16, 32, 64, 128, 256]
+const sizes = [16, 32, 64, 128, 256, 512]
 
 struct Fixture {
 mut:
@@ -50,6 +50,7 @@ fn reps_for(n int) int {
 		32 { 100 }
 		64 { 20 }
 		128 { 5 }
+		512 { 1 }
 		else { 2 }
 	}
 }

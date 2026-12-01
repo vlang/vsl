@@ -14,13 +14,15 @@ pub fn dlasrt(s Sort, n int, mut d []f64) {
 		panic(short_d)
 	}
 
-	d = unsafe { d[..n] }
+	// Sort a view of the first n elements; reassigning d would truncate the
+	// caller's slice.
+	mut view := unsafe { d[..n] }
 	match s {
 		.sort_increasing {
-			d.sort()
+			view.sort()
 		}
 		.sort_decreasing {
-			d.sort(b < a)
+			view.sort(b < a)
 		}
 	}
 }

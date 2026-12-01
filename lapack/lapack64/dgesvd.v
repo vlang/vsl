@@ -31,13 +31,22 @@ import math
 // m much larger than n the matrix is first reduced by a QR factorization
 // (and for n much larger than m the transpose is used, which is the LQ
 // preconditioning of the reference implementation), then bidiagonalized with
-// dgebd2 and diagonalized with dbdsqr.
+// dgebrd and diagonalized with dbdsqr.
 //
 // The return value is info: 0 on success; -i if the i-th argument had an
 // illegal value; -4 is also returned if A contains NaN or Inf; and i > 0 if
 // dbdsqr did not converge, in which case i is the number of off-diagonal
 // elements of the intermediate bidiagonal form that did not converge to zero.
 pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int, superb []f64) int {
+	return dgesvd_blocked(jobu, jobvt, m, n, mut a, lda, s, mut u, ldu, mut vt, ldvt,
+		superb, 0, 0)
+}
+
+// dgesvd_blocked is dgesvd with an explicit block size nb and crossover nx for
+// the blocked bidiagonalization and orthogonal factor generation (nb <= 0 or
+// nx <= 0 select the defaults of each routine). It is an
+// internal routine exported for testing purposes.
+pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int, superb []f64, nb int, nx int) int {
 	minmn := math.min(m, n)
 	wntua := jobu == .svd_all
 	wntus := jobu == .svd_store
@@ -139,7 +148,7 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 		// ub is m×cu, vb is n×n (rv is n or 0).
 		ub = []f64{len: m * cu}
 		vb = []f64{len: rv * n}
-		info = svd_tall(m, n, mut w, mut sv, cu, mut ub, rv > 0, mut vb)
+		info = svd_tall(m, n, mut w, mut sv, cu, mut ub, rv > 0, mut vb, nb, nx)
 	} else {
 		// Work on Aᵀ (n×m, n > m): Aᵀ = U' Σ V'ᵀ so A = V' Σ U'ᵀ.
 		mut wt := []f64{len: m * n}
@@ -151,7 +160,7 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 		// U' is n×rv, V'ᵀ is m×m (when cu > 0).
 		mut ut := []f64{len: n * rv}
 		mut vtt := []f64{len: m * m}
-		info = svd_tall(n, m, mut wt, mut sv, rv, mut ut, cu > 0, mut vtt)
+		info = svd_tall(n, m, mut wt, mut sv, rv, mut ut, cu > 0, mut vtt, nb, nx)
 		// U = V' (m×cu).
 		ub = []f64{len: m * cu}
 		for j in 0 .. cu {
@@ -210,7 +219,11 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 // (length n). If cu > 0 the first cu columns (n or m) of U are stored in ub
 // (m×cu, leading dimension m); if wantvt, Vᵀ (n×n, leading dimension n) is
 // stored in vb.
-fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantvt bool, mut vb []f64) int {
+fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantvt bool, mut vb []f64, nb_ int, nx_ int) int {
+	nbs := if nb_ > 0 { nb_ } else { default_nb }
+	nx_brd := if nx_ > 0 { nx_ } else { default_nx_brd }
+	nx_q := if nx_ > 0 { nx_ } else { default_nx_orgq }
+	nx_l := if nx_ > 0 { nx_ } else { default_nx_orgl }
 	mut d := []f64{len: n}
 	mut e := []f64{len: if n > 1 { n - 1 } else { 0 }}
 	mut tauq := []f64{len: n}
@@ -229,7 +242,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 				r[i + j * n] = w[i + j * m]
 			}
 		}
-		dgebd2(n, n, mut r, n, mut d, mut e, mut tauq, mut taup)
+		dgebrd_blocked(n, n, mut r, n, mut d, mut e, mut tauq, mut taup, nbs, nx_brd)
 		nru := if cu > 0 { n } else { 0 }
 		mut u1 := []f64{len: n * nru}
 		if cu > 0 {
@@ -238,7 +251,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 					u1[i + j * n] = r[i + j * n]
 				}
 			}
-			dorgbr(.generate_q, n, n, n, mut u1, n, tauq)
+			dorgbr_blocked(.generate_q, n, n, n, mut u1, n, tauq, nbs, nx_q)
 		}
 		if wantvt {
 			for j in 0 .. n {
@@ -246,7 +259,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 					vb[i + j * n] = r[i + j * n]
 				}
 			}
-			dorgbr(.generate_pt, n, n, n, mut vb, n, taup)
+			dorgbr_blocked(.generate_pt, n, n, n, mut vb, n, taup, nbs, nx_l)
 		}
 		info = dbdsqr(.upper_tri, n, ncvt, nru, 0, mut d, mut e, mut vb, n, mut u1, n, mut
 			dummy, 1)
@@ -269,7 +282,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 			}
 		}
 	} else {
-		dgebd2(m, n, mut w, m, mut d, mut e, mut tauq, mut taup)
+		dgebrd_blocked(m, n, mut w, m, mut d, mut e, mut tauq, mut taup, nbs, nx_brd)
 		nru := if cu > 0 { m } else { 0 }
 		if cu > 0 {
 			for j in 0 .. n {
@@ -277,7 +290,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 					ub[i + j * m] = w[i + j * m]
 				}
 			}
-			dorgbr(.generate_q, m, cu, n, mut ub, m, tauq)
+			dorgbr_blocked(.generate_q, m, cu, n, mut ub, m, tauq, nbs, nx_q)
 		}
 		if wantvt {
 			for j in 0 .. n {
@@ -285,7 +298,7 @@ fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantv
 					vb[i + j * n] = w[i + j * m]
 				}
 			}
-			dorgbr(.generate_pt, n, n, n, mut vb, n, taup)
+			dorgbr_blocked(.generate_pt, n, n, n, mut vb, n, taup, nbs, nx_l)
 		}
 		info = dbdsqr(.upper_tri, n, ncvt, nru, 0, mut d, mut e, mut vb, n, mut ub, m, mut
 			dummy, 1)
