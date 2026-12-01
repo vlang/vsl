@@ -340,3 +340,32 @@ faster. Both used one thread. For this input, an `f64` sum of the rounded
 relative). This records a precision improvement on this input with a measured
 throughput cost; it does not imply that VSL is faster or that all NumPy/SciPy
 builds produce the same result.
+
+## Elementwise exp/log/tanh (`vmath_bench.v`)
+
+`vmath_bench.v` times the vectorized `float64`/`float32` `*_unitary_to` kernels against a scalar
+`math.*` loop on 1M contiguous elements; `vmath_numpy_baseline.py` times single-thread NumPy on the
+same inputs. Build with `-prod` and run the binary separately:
+
+```bash
+cd ~/.vmodules
+v -no-parallel -cc gcc -prod -o /tmp/vsl-vmath-bench ./vsl/benchmarks/vs_numpy/vmath_bench.v
+OMP_NUM_THREADS=1 taskset -c 2 /tmp/vsl-vmath-bench
+OMP_NUM_THREADS=1 taskset -c 2 python3 vsl/benchmarks/vs_numpy/vmath_numpy_baseline.py
+```
+
+Measured on an AMD Ryzen 9 5900X (single thread pinned with `taskset`, gcc `-prod`, NumPy 2.5.5,
+1M elements, best of 30, ms per call). NumPy has no AVX-512/SVML path on this CPU, so its numbers
+reflect its AVX2 loops:
+
+| op | VSL f64 | scalar `math` f64 | NumPy f64 | VSL f32 | scalar `math` f32 | NumPy f32 |
+|---|---|---|---|---|---|---|
+| exp | 1.42 | 4.01 | 3.52 | 0.59 | 4.42 | 0.90 |
+| expm1 | 1.74 | 6.69 | 6.41 | 0.66 | 6.50 | 3.86 |
+| log | 1.59 | 3.33 | 3.02 | 0.65 | 3.32 | 1.25 |
+| log1p | 2.31 | 5.81 | 5.55 | 0.87 | 6.02 | 3.52 |
+| tanh | 2.52 | 4.95 | 9.30 | 1.04 | 5.29 | 1.79 |
+| sigmoid | 2.05 | 4.44 | n/a | 0.79 | 4.36 | n/a |
+
+The kernels are compute bound (about 5 cycles per f64 element for exp), not memory bound, and trade
+some speed for accuracy (measured maximum error 0.8 ulp exp/log, about 1.4 ulp tanh/log1p).

@@ -68,6 +68,14 @@ generic CBLAS installs), and runtime-dispatched AVX2+FMA kernels (`level1_avx2.c
 micro-kernels) selected through CPU feature detection. `lapack/` follows the same pattern with `-d
 vsl_lapack_lapacke`.
 
+### Vectorized elementwise math
+
+`float/float64` and `float/float32` expose `exp_unitary_to`, `expm1_unitary_to`, `log_unitary_to`,
+`log1p_unitary_to`, `tanh_unitary_to` and `sigmoid_unitary_to` for contiguous slices. They use the
+same pattern as the BLAS kernels: an AVX2+FMA C kernel (`vmath_avx2.c`, about 1-1.5 ulp measured)
+selected at runtime through CPUID, and a pure-V loop over `math.*` on other targets (TCC, non-x86).
+`vmath_vectorized()` reports which path is active.
+
 ---
 
 ## 3. Layout Model: Row-Major Public API, Column-Major Kernels
