@@ -55,7 +55,10 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 \
 - `dsytrd` - Tridiagonal reduction for symmetric matrices
 
 **Singular Value Decomposition**:
-- `dgesvd` - General SVD
+- `dgesvd` - General SVD (pure V: bidiagonalization via `dgebrd`, `dorgbr`, implicit-shift QR via `dbdsqr`; jobs A/S/O/N, QR preconditioning for tall matrices, under/overflow scaling)
+- `dgebrd` / `dgebd2` - Bidiagonal reduction
+- `dorgbr` - Generate Q or Pᵀ from `dgebrd`
+- `dbdsqr` - SVD of a bidiagonal matrix (with `dlas2`, `dlasv2`)
 
 **Matrix Utilities**:
 - `dgebal` - Matrix balancing

@@ -145,6 +145,9 @@ fn row_major_dgesv(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b 
 //
 // NOTE: matrix 'a' will be modified
 pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int, superb []f64) int {
+	if m >= 0 && n >= 0 && (m == 0 || n == 0) {
+		return 0
+	}
 	// Convert from row-major (wrapper/C LAPACKE format) to column-major (BLAS/LAPACK format)
 	mut a_col := []f64{len: m * n}
 	for i in 0 .. m {
@@ -182,8 +185,9 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 			}
 		}
 	}
+	ldvt_col := if vt_rows > 0 { vt_rows } else { 1 }
 	info := lapack64.dgesvd(to_lapack64_svd_job(jobu), to_lapack64_svd_job(jobvt), m, n, mut a_col,
-		m, s, mut u_col, m, mut vt_col, n, superb)
+		m, s, mut u_col, m, mut vt_col, ldvt_col, superb)
 	// Convert back to row-major
 	for i in 0 .. m {
 		for j in 0 .. n {

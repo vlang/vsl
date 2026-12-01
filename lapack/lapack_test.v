@@ -558,8 +558,7 @@ fn test_geqrf_orgqr() {
 // ============================================================================
 
 fn test_gesvd_basic() {
-	// TODO: fix this test
-	$if false {
+	{
 		// Test 1: Simple 3x2 matrix
 		a := [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
 
@@ -674,33 +673,48 @@ fn test_lapack_integration() {
 	test_cholesky_vs_lu()
 }
 
-// The pure-V backend has no SVD, Hessenberg reduction or general eigensolver
-// beyond 2x2: those routines must report failure rather than success with
-// uncomputed output.
-fn test_unimplemented_pure_v_routines_fail_loudly() {
-	$if !vsl_lapack_lapacke ? {
-		a := [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
-		gesvd(a, .svd_all, .svd_all) or {
-			assert err.msg().contains('not implemented in the pure-V backend')
-			assert err.msg().contains('-d vsl_lapack_lapacke')
-			return
+fn test_dgesvd_row_major_wrapper_2x2() {
+	// Row-major wrapper: A = [[1,2],[3,4]]
+	mut a := [1.0, 2.0, 3.0, 4.0]
+	mut s := []f64{len: 2}
+	mut u := []f64{len: 4}
+	mut vt := []f64{len: 4}
+	superb := []f64{len: 2}
+	info := dgesvd(.svd_all, .svd_all, 2, 2, mut a, 2, s, mut u, 2, mut vt, 2, superb)
+	assert info == 0
+	assert math.abs(s[0] - 5.464985704219043) < 1e-13
+	assert math.abs(s[1] - 0.36596619062625746) < 1e-13
+	a0 := [1.0, 2.0, 3.0, 4.0]
+	for i in 0 .. 2 {
+		for j in 0 .. 2 {
+			mut acc := 0.0
+			for l in 0 .. 2 {
+				acc += u[i * 2 + l] * s[l] * vt[l * 2 + j]
+			}
+			assert math.abs(acc - a0[i * 2 + j]) < 1e-13
 		}
-		assert false, 'gesvd must fail in the pure-V backend'
 	}
+	// empty matrices are still a valid quick return
+	assert dgesvd(.svd_all, .svd_all, 0, 0, mut a, 1, s, mut u, 1, mut vt, 1, superb) == 0
 }
 
-fn test_unimplemented_pure_v_dgesvd_returns_nonzero_info() {
-	$if !vsl_lapack_lapacke ? {
-		mut a := [1.0, 2.0, 3.0, 4.0]
-		mut s := []f64{len: 2, init: -1.0}
-		mut u := []f64{len: 4}
-		mut vt := []f64{len: 4}
-		superb := []f64{len: 2}
-		info := dgesvd(.svd_all, .svd_all, 2, 2, mut a, 2, s, mut u, 2, mut vt, 2, superb)
-		assert info != 0
-		assert info == lapack64.info_not_implemented
-		// empty matrices are still a valid quick return
-		assert dgesvd(.svd_all, .svd_all, 0, 0, mut a, 1, s, mut u, 1, mut vt, 1, superb) == 0
+fn test_dgesvd_row_major_wrapper_wide_store() {
+	// 2x3 with jobs 'S': U is 2x2, VT is 2x3 (row-major).
+	a0 := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+	mut a := a0.clone()
+	mut s := []f64{len: 2}
+	mut u := []f64{len: 4}
+	mut vt := []f64{len: 6}
+	superb := []f64{len: 1}
+	assert dgesvd(.svd_store, .svd_store, 2, 3, mut a, 3, s, mut u, 2, mut vt, 3, superb) == 0
+	for i in 0 .. 2 {
+		for j in 0 .. 3 {
+			mut acc := 0.0
+			for l in 0 .. 2 {
+				acc += u[i * 2 + l] * s[l] * vt[l * 3 + j]
+			}
+			assert math.abs(acc - a0[i * 3 + j]) < 1e-13
+		}
 	}
 }
 
