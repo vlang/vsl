@@ -5,8 +5,9 @@ import time
 import vsl.la
 import vsl.lapack.lapack64
 
-// Matched SVD benchmark: pure-V lapack64.dgesvd vs numpy.linalg.svd on the
-// same deterministic square fixtures (see svd_baseline.py). The one-sided
+// Matched SVD benchmark: pure-V lapack64.dgesvd (QR iteration) and
+// lapack64.dgesdd (divide and conquer) vs numpy.linalg.svd (OpenBLAS dgesdd) on
+// the same deterministic square fixtures (see svd_baseline.py). The one-sided
 // Jacobi path behind la.rank is reported for reference.
 
 const fixture_seed = u64(20261130)
@@ -109,6 +110,44 @@ fn main() {
 			la.rank(mat, 1e-10)
 		}
 		jac_ms := f64(time.sys_mono_now() - t0) / 1e6 / f64(reps)
-		println('n=${n} reps=${reps} dgesvd_all_ms=${all_ms:.4} dgesvd_values_ms=${val_ms:.4} jacobi_rank_ms=${jac_ms:.4} recon_err=${err:.2e}')
+		// Divide and conquer driver.
+		mut w2 := a.clone()
+		mut s2 := []f64{len: n}
+		mut u2 := []f64{len: n * n}
+		mut vt2 := []f64{len: n * n}
+		info2 := lapack64.dgesdd(.svd_all, n, n, mut w2, n, s2, mut u2, n, mut vt2, n)
+		if info2 != 0 {
+			eprintln('dgesdd failed: ${info2}')
+			exit(1)
+		}
+		mut err2 := 0.0
+		for i in 0 .. n {
+			for j in 0 .. n {
+				mut acc := 0.0
+				for l in 0 .. n {
+					acc += u2[i + l * n] * s2[l] * vt2[l + j * n]
+				}
+				err2 = math.max(err2, math.abs(acc - a[i + j * n]))
+			}
+		}
+		if err2 > 1e-12 {
+			eprintln('dgesdd verification failed: err=${err2}')
+			exit(1)
+		}
+		w2 = a.clone()
+		lapack64.dgesdd(.svd_all, n, n, mut w2, n, s2, mut u2, n, mut vt2, n)
+		t0 = time.sys_mono_now()
+		for _ in 0 .. reps {
+			w2 = a.clone()
+			lapack64.dgesdd(.svd_all, n, n, mut w2, n, s2, mut u2, n, mut vt2, n)
+		}
+		dd_all_ms := f64(time.sys_mono_now() - t0) / 1e6 / f64(reps)
+		t0 = time.sys_mono_now()
+		for _ in 0 .. reps {
+			w2 = a.clone()
+			lapack64.dgesdd(.svd_none, n, n, mut w2, n, s2, mut u2, 1, mut vt2, 1)
+		}
+		dd_val_ms := f64(time.sys_mono_now() - t0) / 1e6 / f64(reps)
+		println('n=${n} reps=${reps} dgesvd_all_ms=${all_ms:.4} dgesvd_values_ms=${val_ms:.4} dgesdd_all_ms=${dd_all_ms:.4} dgesdd_values_ms=${dd_val_ms:.4} jacobi_rank_ms=${jac_ms:.4} recon_err=${err:.2e} dgesdd_recon_err=${err2:.2e}')
 	}
 }

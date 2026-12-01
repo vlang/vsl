@@ -211,6 +211,90 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 	return info
 }
 
+// dgesdd computes the singular value decomposition (SVD) of a real M-by-N matrix A, optionally computing the left and/or right singular vectors, using a divide and conquer algorithm for the bidiagonal SVD.
+//
+// See: http://www.netlib.org/lapack/explore-html/db/db4/dgesdd_8f.html
+//
+// The SingularValueDecomposition is written
+//
+// A = U * SIGMA * transpose(V)
+//
+// where SIGMA is an M-by-N matrix which is zero except for its
+// min(m,n) diagonal elements, U is an M-by-M orthogonal matrix, and
+// V is an N-by-N orthogonal matrix. The singular values are returned in
+// descending order. Note that the routine returns V**T, not V.
+//
+// jobz selects the vectors: svd_all (all of U and V**T), svd_store (the first
+// min(m,n) columns of U and rows of V**T), svd_overwrite (m >= n: the first n
+// columns of U overwrite a and V**T (n-by-n) is returned in vt; m < n: the
+// first m rows of V**T overwrite a and U (m-by-m) is returned in u) and
+// svd_none (singular values only). All matrices are row-major as in the
+// LAPACKE interface; for svd_all, u is M-by-M and vt N-by-N, for svd_store u
+// is M-by-min(m,n) and vt min(m,n)-by-N.
+//
+// NOTE: matrix 'a' will be modified
+pub fn dgesdd(jobz SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int) int {
+	if m >= 0 && n >= 0 && (m == 0 || n == 0) {
+		return 0
+	}
+	// Convert from row-major (wrapper/C LAPACKE format) to column-major (BLAS/LAPACK format)
+	mut a_col := []f64{len: m * n}
+	for i in 0 .. m {
+		for j in 0 .. n {
+			a_col[i + j * m] = a[i * lda + j]
+		}
+	}
+	minmn := math.min(m, n)
+	u_cols := match jobz {
+		.svd_all { m }
+		.svd_store { minmn }
+		.svd_overwrite {
+			if m < n { m } else { 0 }
+		}
+		else { 0 }
+	}
+	vt_rows := match jobz {
+		.svd_all { n }
+		.svd_store { minmn }
+		.svd_overwrite {
+			if m >= n { n } else { 0 }
+		}
+		else { 0 }
+	}
+	mut u_col := []f64{len: if u_cols > 0 { m * u_cols } else { 0 }}
+	mut vt_col := []f64{len: if vt_rows > 0 { vt_rows * n } else { 0 }}
+	ldu_col := if u_cols > 0 { m } else { 1 }
+	ldvt_col := if vt_rows > 0 { vt_rows } else { 1 }
+	info := lapack64.dgesdd(to_lapack64_svd_job(jobz), m, n, mut a_col, m, s, mut u_col,
+		ldu_col, mut vt_col, ldvt_col)
+	if info != 0 {
+		return info
+	}
+	// Convert back to row-major.
+	if jobz == .svd_overwrite {
+		for i in 0 .. m {
+			for j in 0 .. n {
+				a[i * lda + j] = a_col[i + j * m]
+			}
+		}
+	}
+	if u_cols > 0 {
+		for i in 0 .. m {
+			for j in 0 .. u_cols {
+				u[i * ldu + j] = u_col[i + j * m]
+			}
+		}
+	}
+	if vt_rows > 0 {
+		for i in 0 .. vt_rows {
+			for j in 0 .. n {
+				vt[i * ldvt + j] = vt_col[i + j * vt_rows]
+			}
+		}
+	}
+	return info
+}
+
 // dgetrf computes an LU factorization of a general M-by-N matrix A using partial pivoting with row interchanges.
 //
 // See: http://www.netlib.org/lapack/explore-html/d3/d6a/dgetrf_8f.html

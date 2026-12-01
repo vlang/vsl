@@ -56,9 +56,12 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 \
 
 **Singular Value Decomposition**:
 - `dgesvd` - General SVD (pure V: bidiagonalization via `dgebrd`, `dorgbr`, implicit-shift QR via `dbdsqr`; jobs A/S/O/N, QR preconditioning for tall matrices, under/overflow scaling)
+- `dgesdd` - General SVD by divide and conquer (pure V: `dgebrd`, `dbdsdc`, `dormbr`; jobs A/S/O/N, QR preconditioning for tall matrices, under/overflow scaling). Faster than `dgesvd` when vectors are wanted (1.2x at n = 16 up to 1.9x at n = 512 against NumPy's `dgesdd`, see `benchmarks/vs_numpy/svd.md`); values-only calls use the same dqds path as `dgesvd`. `lapack.gesdd` is the row-major nested-slice wrapper
 - `dgebrd` / `dgebd2` - Bidiagonal reduction
 - `dorgbr` - Generate Q or Pᵀ from `dgebrd`
+- `dormbr` - Apply Q or P from `dgebrd` to a matrix (blocked)
 - `dbdsqr` - SVD of a bidiagonal matrix (with `dlas2`, `dlasv2`)
+- `dbdsdc` - Divide and conquer SVD of a bidiagonal matrix (with `dlasd0`-`dlasd5`, `dlasdq`, `dlasdt`, `dlamrg`)
 
 **Matrix Utilities**:
 - `dgebal` - Matrix balancing

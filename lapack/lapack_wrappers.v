@@ -549,6 +549,68 @@ pub fn gesvd(a [][]f64, jobu SVDJob, jobvt SVDJob) !([]f64, [][]f64, [][]f64) {
 	return s, u_2d, vt_2d
 }
 
+// gesdd computes the singular value decomposition (SVD) of a real m×n matrix A
+// using a divide and conquer algorithm (LAPACK dgesdd). It returns the singular
+// values in descending order together with U and Vᵀ as row-major nested
+// slices: for jobz = svd_all U is m×m and Vᵀ is n×n, for svd_store U is
+// m×min(m,n) and Vᵀ is min(m,n)×n and for svd_none only the singular values
+// are returned (u and vt are empty). svd_overwrite is not supported here.
+pub fn gesdd(a [][]f64, jobz SVDJob) !([]f64, [][]f64, [][]f64) {
+	if a.len == 0 || a[0].len == 0 {
+		return error('gesdd: matrix A is empty')
+	}
+	if jobz == .svd_overwrite {
+		return error('gesdd: svd_overwrite is not supported by the nested-slice wrapper')
+	}
+	m := a.len
+	n := a[0].len
+	min_mn := int_min(m, n)
+	mut a_flat := []f64{len: m * n}
+	mut s := []f64{len: min_mn}
+	u_cols := match jobz {
+		.svd_all { m }
+		.svd_store { min_mn }
+		else { 0 }
+	}
+	vt_rows := match jobz {
+		.svd_all { n }
+		.svd_store { min_mn }
+		else { 0 }
+	}
+	mut u := []f64{len: if u_cols > 0 { m * u_cols } else { 1 }}
+	mut vt := []f64{len: if vt_rows > 0 { vt_rows * n } else { 1 }}
+	for i in 0 .. m {
+		if a[i].len != n {
+			return error('gesdd: ragged matrix A')
+		}
+		for j in 0 .. n {
+			a_flat[i * n + j] = a[i][j]
+		}
+	}
+	ldu := if u_cols > 0 { u_cols } else { 1 }
+	ldvt := if vt_rows > 0 { n } else { 1 }
+	info := dgesdd(jobz, m, n, mut a_flat, n, s, mut u, ldu, mut vt, ldvt)
+	if info != 0 {
+		if info == lapack64.info_not_implemented {
+			return error(lapack64.not_implemented_message('gesdd'))
+		}
+		return error('gesdd failed with info=${info}')
+	}
+	mut u_2d := [][]f64{len: if u_cols > 0 { m } else { 0 }, init: []f64{len: u_cols}}
+	mut vt_2d := [][]f64{len: vt_rows, init: []f64{len: if vt_rows > 0 { n } else { 0 }}}
+	for i in 0 .. u_2d.len {
+		for j in 0 .. u_cols {
+			u_2d[i][j] = u[i * u_cols + j]
+		}
+	}
+	for i in 0 .. vt_rows {
+		for j in 0 .. n {
+			vt_2d[i][j] = vt[i * n + j]
+		}
+	}
+	return s, u_2d, vt_2d
+}
+
 // Helper function to get minimum of two integers
 fn int_min(a int, b int) int {
 	if a < b {

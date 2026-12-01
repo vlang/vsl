@@ -111,6 +111,38 @@ pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda 
 		return -10
 	}
 
+	return svd_core(false, jobu, jobvt, m, n, mut a, lda, s, mut u, ldu, mut vt, ldvt, nb, nx)
+}
+
+// svd_core is the common driver of dgesvd and dgesdd for validated
+// arguments: it copies and scales A, reduces wide matrices by transposition,
+// runs the tall-matrix SVD (QR iteration when dc is false, divide and conquer
+// when true) and copies the factors out. See dgesvd for the argument
+// semantics.
+fn svd_core(dc bool, jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int, nb int, nx int) int {
+	minmn := math.min(m, n)
+	wntua := jobu == .svd_all
+	wntus := jobu == .svd_store
+	wntuo := jobu == .svd_overwrite
+	wntva := jobvt == .svd_all
+	wntvs := jobvt == .svd_store
+	wntvo := jobvt == .svd_overwrite
+	mut info := 0
+	cu := if wntua {
+		m
+	} else if wntus || wntuo {
+		minmn
+	} else {
+		0
+	}
+	rv := if wntva {
+		n
+	} else if wntvs || wntvo {
+		minmn
+	} else {
+		0
+	}
+
 	// Copy A into a contiguous working matrix (column-major, leading
 	// dimension m) and check for non-finite entries.
 	mut w := []f64{len: m * n}
@@ -148,7 +180,7 @@ pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda 
 		// ub is m×cu, vb is n×n (rv is n or 0).
 		ub = []f64{len: m * cu}
 		vb = []f64{len: rv * n}
-		info = svd_tall(m, n, mut w, mut sv, cu, mut ub, rv > 0, mut vb, nb, nx)
+		info = svd_tall(dc, m, n, mut w, mut sv, cu, mut ub, rv > 0, mut vb, nb, nx)
 	} else {
 		// Work on Aᵀ (n×m, n > m): Aᵀ = U' Σ V'ᵀ so A = V' Σ U'ᵀ.
 		mut wt := []f64{len: m * n}
@@ -160,7 +192,7 @@ pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda 
 		// U' is n×rv, V'ᵀ is m×m (when cu > 0).
 		mut ut := []f64{len: n * rv}
 		mut vtt := []f64{len: m * m}
-		info = svd_tall(n, m, mut wt, mut sv, rv, mut ut, cu > 0, mut vtt, nb, nx)
+		info = svd_tall(dc, n, m, mut wt, mut sv, rv, mut ut, cu > 0, mut vtt, nb, nx)
 		// U = V' (m×cu).
 		ub = []f64{len: m * cu}
 		for j in 0 .. cu {
@@ -210,8 +242,16 @@ pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda 
 			}
 		}
 	}
-	_ = superb
 	return info
+}
+
+// svd_tall dispatches to the QR-iteration or divide and conquer tall-matrix
+// SVD.
+fn svd_tall(dc bool, m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantvt bool, mut vb []f64, nb_ int, nx_ int) int {
+	if dc {
+		return svd_tall_dc(m, n, mut w, mut sv, cu, mut ub, wantvt, mut vb, nb_, nx_)
+	}
+	return svd_tall_qr(m, n, mut w, mut sv, cu, mut ub, wantvt, mut vb, nb_, nx_)
 }
 
 // svd_tall computes the SVD of the m×n (m >= n) column-major matrix w
@@ -219,7 +259,7 @@ pub fn dgesvd_blocked(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda 
 // (length n). If cu > 0 the first cu columns (n or m) of U are stored in ub
 // (m×cu, leading dimension m); if wantvt, Vᵀ (n×n, leading dimension n) is
 // stored in vb.
-fn svd_tall(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantvt bool, mut vb []f64, nb_ int, nx_ int) int {
+fn svd_tall_qr(m int, n int, mut w []f64, mut sv []f64, cu int, mut ub []f64, wantvt bool, mut vb []f64, nb_ int, nx_ int) int {
 	nbs := if nb_ > 0 { nb_ } else { default_nb }
 	nx_brd := if nx_ > 0 { nx_ } else { default_nx_brd }
 	nx_q := if nx_ > 0 { nx_ } else { default_nx_orgq }

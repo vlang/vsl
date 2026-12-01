@@ -6,6 +6,8 @@ fn C.LAPACKE_dgesv(matrix_layout int, n int, nrhs int, a &f64, lda int, ipiv &i3
 
 fn C.LAPACKE_dgesvd(matrix_layout int, jobu u8, jobvt u8, m int, n int, a &f64, lda int, s &f64, u &f64, ldu int, vt &f64, ldvt int, superb &f64) int
 
+fn C.LAPACKE_dgesdd(matrix_layout int, jobz u8, m int, n int, a &f64, lda int, s &f64, u &f64, ldu int, vt &f64, ldvt int) int
+
 fn C.LAPACKE_dgetrf(matrix_layout int, m int, n int, a &f64, lda int, ipiv &i32) int
 
 fn C.LAPACKE_dgetri(matrix_layout int, n int, a &f64, lda int, ipiv &i32) int
@@ -233,6 +235,17 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 	unsafe {
 		return C.LAPACKE_dgesvd(int(blas.MemoryLayout.row_major), u8(jobu), u8(jobvt), m, n, &a[0],
 			lda, &s[0], &u[0], ldu, &vt[0], ldvt, &superb[0])
+	}
+}
+
+// dgesdd - Direct wrapper for LAPACKE_dgesdd (flat array interface)
+
+// dgesdd computes the SVD of a real m×n matrix using divide and conquer.
+@[inline]
+pub fn dgesdd(jobz SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int) int {
+	unsafe {
+		return C.LAPACKE_dgesdd(int(blas.MemoryLayout.row_major), u8(jobz), m, n, &a[0],
+			lda, &s[0], &u[0], ldu, &vt[0], ldvt)
 	}
 }
 

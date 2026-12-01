@@ -718,6 +718,107 @@ fn test_dgesvd_row_major_wrapper_wide_store() {
 	}
 }
 
+// row_major_svd_error returns max|A - U*diag(s)*VT| for row-major factors with
+// u of shape m×ku (leading dimension ldu) and vt of shape kv×n (ldvt).
+fn row_major_svd_error(a0 []f64, m int, n int, s []f64, u []f64, ldu int, vt []f64, ldvt int) f64 {
+	mut err := 0.0
+	k := if m < n { m } else { n }
+	for i in 0 .. m {
+		for j in 0 .. n {
+			mut acc := 0.0
+			for l in 0 .. k {
+				acc += u[i * ldu + l] * s[l] * vt[l * ldvt + j]
+			}
+			err = math.max(err, math.abs(acc - a0[i * n + j]))
+		}
+	}
+	return err
+}
+
+fn test_dgesdd_row_major_wrapper() {
+	// 'A' and 'S' for square, tall and wide, small and above the D&C crossover.
+	for sh in [[2, 2], [3, 2], [2, 3], [40, 40], [60, 35], [35, 60]] {
+		m := sh[0]
+		n := sh[1]
+		k := if m < n { m } else { n }
+		mut a0 := []f64{len: m * n}
+		for i in 0 .. m * n {
+			a0[i] = math.sin(f64(i) * 1.7 + 0.3) + 0.1 * f64(i % 7)
+		}
+		// 'A'
+		mut a := a0.clone()
+		mut s := []f64{len: k}
+		mut u := []f64{len: m * m}
+		mut vt := []f64{len: n * n}
+		assert dgesdd(.svd_all, m, n, mut a, n, s, mut u, m, mut vt, n) == 0
+		assert row_major_svd_error(a0, m, n, s, u, m, vt, n) < 1e-12, "'A' ${m}x${n}"
+		assert a == a0
+		for i in 1 .. k {
+			assert s[i - 1] >= s[i]
+		}
+		// 'S'
+		mut s2 := []f64{len: k}
+		mut u2 := []f64{len: m * k}
+		mut vt2 := []f64{len: k * n}
+		mut a2 := a0.clone()
+		assert dgesdd(.svd_store, m, n, mut a2, n, s2, mut u2, k, mut vt2, n) == 0
+		assert row_major_svd_error(a0, m, n, s2, u2, k, vt2, n) < 1e-12, "'S' ${m}x${n}"
+		// 'N' agrees on the values.
+		mut s3 := []f64{len: k}
+		mut a3 := a0.clone()
+		mut dummy := []f64{len: 1}
+		assert dgesdd(.svd_none, m, n, mut a3, n, s3, mut dummy, 1, mut dummy, 1) == 0
+		for i in 0 .. k {
+			assert math.abs(s3[i] - s[i]) < 1e-12 * s[0]
+		}
+		// 'O': U (m >= n) or VT (m < n) overwrites a.
+		mut a4 := a0.clone()
+		mut s4 := []f64{len: k}
+		mut u4 := []f64{len: m * m}
+		mut vt4 := []f64{len: n * n}
+		assert dgesdd(.svd_overwrite, m, n, mut a4, n, s4, mut u4, m, mut vt4, n) == 0
+		if m >= n {
+			assert row_major_svd_error(a0, m, n, s4, a4, n, vt4, n) < 1e-12, "'O' ${m}x${n}"
+		} else {
+			assert row_major_svd_error(a0, m, n, s4, u4, m, a4, n) < 1e-12, "'O' ${m}x${n}"
+		}
+	}
+	mut e := []f64{len: 1}
+	mut es := []f64{len: 1}
+	assert dgesdd(.svd_all, 0, 0, mut e, 1, es, mut e, 1, mut e, 1) == 0
+}
+
+fn test_gesdd_nested_slices() {
+	a := [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
+	s, u, vt := gesdd(a, .svd_all) or {
+		assert false, 'gesdd failed'
+		return
+	}
+	assert s.len == 2 && u.len == 3 && u[0].len == 3 && vt.len == 2 && vt[0].len == 2
+	assert math.abs(s[0] - 9.525518091565107) < 1e-12
+	assert math.abs(s[1] - 0.5143005806586446) < 1e-12
+	assert nearly_equal_matrix(matrix_multiply(matrix_transpose(u), u), create_identity(3),
+		test_tolerance)
+	assert nearly_equal_matrix(matrix_multiply(vt, matrix_transpose(vt)), create_identity(2),
+		test_tolerance)
+	mut rec := [][]f64{len: 3, init: []f64{len: 2}}
+	for i in 0 .. 3 {
+		for j in 0 .. 2 {
+			for l in 0 .. 2 {
+				rec[i][j] += u[i][l] * s[l] * vt[l][j]
+			}
+		}
+	}
+	assert nearly_equal_matrix(rec, a, test_tolerance)
+	s2, u2, vt2 := gesdd(a, .svd_none) or {
+		assert false, 'gesdd failed'
+		return
+	}
+	assert u2.len == 0 && vt2.len == 0 && math.abs(s2[0] - s[0]) < 1e-12
+	gesdd([][]f64{}, .svd_all) or { return }
+	assert false, 'empty matrix must fail'
+}
+
 fn test_dgehrd_dorghr_pure_v() {
 	$if !vsl_lapack_lapacke ? {
 		// Column-major 4x4 matrix; check A = Q H Qᵀ and Qᵀ Q = I.
