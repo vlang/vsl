@@ -106,8 +106,8 @@ fn test_matrix_inv_small() {
 	assert math.abs(det4 - 14.0) <= matrix_tests_tol
 }
 
-// The pure-V LAPACK backend has no dgesvd, so rank and the pseudo-inverse of a
-// non-square matrix must not depend on it.
+// rank (values-only dgesvd) and the pseudo-inverse of a non-square matrix
+// (Jacobi least squares) in the pure-V build.
 fn test_rank_uses_an_implemented_svd_in_pure_v_build() {
 	$if !vsl_lapack_lapacke ? {
 		a := Matrix.raw(3, 3, [1.0, 0, 0, 0, 1.0, 0, 0, 0, 0])
@@ -127,6 +127,35 @@ fn test_matrix_inv_pseudo_inverse_is_computed_in_pure_v_build() {
 		for i in 0 .. 2 {
 			for j in 0 .. 3 {
 				assert math.abs(ai.get(i, j) - expected[i * 3 + j]) < 1e-12
+			}
+		}
+	}
+}
+
+fn test_matrix_svd_pure_v_reconstructs_tall_and_wide() {
+	for dims in [[3, 2], [2, 3], [4, 4], [1, 3], [5, 1]] {
+		m := dims[0]
+		n := dims[1]
+		mut raw := []f64{len: m * n}
+		for i in 0 .. m * n {
+			raw[i] = f64((i * 7 + 3) % 11) - 4.5 + 0.25 * f64(i)
+		}
+		mut a := Matrix.raw(m, n, raw.clone())
+		k := if m < n { m } else { n }
+		mut s := []f64{len: k}
+		mut u := Matrix.new[f64](m, m)
+		mut vt := Matrix.new[f64](n, n)
+		matrix_svd(mut s, mut u, mut vt, mut a, true)
+		for i in 1 .. k {
+			assert s[i - 1] >= s[i]
+		}
+		for i in 0 .. m {
+			for j in 0 .. n {
+				mut acc := 0.0
+				for l in 0 .. k {
+					acc += u.get(i, l) * s[l] * vt.get(l, j)
+				}
+				assert math.abs(acc - raw[i * n + j]) < 1e-12
 			}
 		}
 	}

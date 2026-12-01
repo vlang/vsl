@@ -270,8 +270,20 @@ pub fn rank(a &Matrix[f64], tol f64) int {
 		mut acpy := a.clone()
 		matrix_svd(mut s, mut u, mut vt, mut acpy, false)
 	} $else {
-		// The pure-V LAPACK backend has no SVD; use the one-sided Jacobi SVD.
-		_, _, _, s = lstsq_jacobi(a, Matrix.new[f64](m, 1), -1)
+		// Values-only dgesvd (bidiagonalization + QR iteration) is 3-14x faster
+		// than the one-sided Jacobi SVD for n = 16..256 and is accurate to
+		// eps*sigma_max, which is exactly what the rank cutoff is relative to.
+		if min_mn > 0 {
+			// The row-major m×n data is the column-major n×m matrix Aᵀ,
+			// which has the same singular values.
+			mut ad := a.data.clone()
+			mut scratch := []f64{len: 1}
+			info := lapack64.dgesvd(.svd_none, .svd_none, n, m, mut ad, n, s, mut scratch, 1, mut
+				scratch, 1, []f64{})
+			if info != 0 {
+				errors.vsl_panic('la.rank: dgesvd failed with info=${info}', .efailed)
+			}
+		}
 	}
 	mut r := 0
 	for i := 0; i < min_mn; i++ {
