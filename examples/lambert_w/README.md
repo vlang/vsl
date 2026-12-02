@@ -12,5 +12,5 @@ cd ~/.vmodules
 v run ./vsl/examples/lambert_w/main.v
 ```
 
-See the [`vsl.fun` API](../../fun/README.md) for domains, iteration
+See the public doc comments in `fun/lambert.v` for domains, iteration
 tolerances, and the omission of complex arguments.

@@ -41,7 +41,10 @@ pub fn lambert_w0(x f64) f64 {
 		fpp := w + 2.0
 		delta := g / (fp - g * fpp / (2.0 * fp))
 		w -= delta
-		if math.abs(delta) <= 1e-15 * (1.0 + math.abs(w)) {
+		// Do not accept a step that lands exactly on zero for a nonzero input:
+		// cancellation in the residual can make delta == w and falsely satisfy
+		// the tolerance while the true root is not zero.
+		if math.abs(delta) <= 1e-15 * (1.0 + math.abs(w)) && (x == 0.0 || w != 0.0) {
 			break
 		}
 	}
@@ -66,6 +69,22 @@ pub fn lambert_wm1(x f64) f64 {
 	}
 	mut w := lambert_wm1_initial(x)
 	for _ in 0 .. 64 {
+		// For very negative w, math.exp(w) underflows to zero. Use the
+		// logarithmic form of the residual, w + log(-w) - log(-x), whose
+		// derivative 1 + 1/w stays finite, instead of relying on exp(w).
+		if w < -700.0 {
+			lres := w + math.log(-w) - math.log(-x)
+			fp_log := 1.0 + 1.0 / w
+			if fp_log == 0.0 {
+				break
+			}
+			delta := lres / fp_log
+			w -= delta
+			if math.abs(delta) <= 1e-15 * (1.0 + math.abs(w)) {
+				break
+			}
+			continue
+		}
 		ew := math.exp(w)
 		f := w * ew - x
 		fp := ew * (w + 1.0)
@@ -83,6 +102,12 @@ pub fn lambert_wm1(x f64) f64 {
 }
 
 fn lambert_w0_initial(x f64) f64 {
+	// Small-argument seed: W_0(x) ~ x for |x| << 1, which keeps the Halley
+	// iteration from starting on the branch-point expansion for tiny negative
+	// inputs (where it would converge to the wrong root).
+	if math.abs(x) < 1e-3 {
+		return x
+	}
 	if x >= math.e {
 		l := math.log(x)
 		mut guess := l - math.log(l)
