@@ -21,3 +21,24 @@ fn test_dawson_domains() {
 	assert math.is_nan(dawson(math.nan()))
 	assert math.is_nan(dawson(math.inf(1)))
 }
+
+// Regression tests from CodeRabbit review: F(x) ~ 1/(2x) * sum_k
+// (2k-1)!!/(2x^2)^k for |x| > 5, with absolute tolerance 1e-10.
+fn test_dawson_asymptotic_reference_values() {
+	assert_close(dawson(5.001), 0.10211273824867609, 1e-10)
+	assert_close(dawson(6.0), 0.08454268897454385, 1e-10)
+	assert_close(dawson(10.0), 0.05025384718759853, 1e-10)
+	assert_close(dawson(20.0), 0.02503136792640367, 1e-10)
+	assert_close(dawson(50.0), 0.01000200120120168, 1e-10)
+}
+
+// The series region |x| <= 5 supports absolute error <= 1e-6; the worst
+// case is at the boundary (~4.5e-7), where alternating-term cancellation peaks.
+fn test_dawson_series_bound_near_boundary() {
+	assert_close(dawson(4.0), 0.12934800123600512, 1e-8)
+	assert_close(dawson(5.0), 0.10213407442427684, 1e-6)
+}
+
+fn test_dawson_oddness_at_branch_boundary() {
+	assert_close(dawson(-5.5), -dawson(5.5), 1e-15)
+}

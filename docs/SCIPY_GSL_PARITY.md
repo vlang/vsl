@@ -138,6 +138,10 @@ implemented here, as part of [#558](https://github.com/vlang/vsl/issues/558);
 see `examples/exponential_integrals`. The hypergeometric, Lambert W, zeta and
 orthogonal families in #558 are not started, and the general `En(x)` family is
 out of scope for this subfamily.
+Dawson's integral F(x) ships in `fun/dawson.v` as part of the exponential/Dawson
+subfamily tracked in [#558](https://github.com/vlang/vsl/issues/558); see
+`examples/dawson_integral`. Only that subfamily is implemented; the remaining
+families in #558 are still open.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
