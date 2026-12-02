@@ -46,6 +46,10 @@ gamma and beta, plus the two real Lambert W branches
 ([#719](https://github.com/vlang-science/vsl/pull/719)); hypergeometric, zeta, and
 orthogonal families remain open in
 [#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): overflow-safe Halley step in lambert_w0; correct lower-branch seed)
+gamma and beta, plus real Legendre polynomials
+([#720](https://github.com/vlang-science/vsl/pull/720)); hypergeometric, Lambert W,
+zeta, associated Legendre, and other orthogonal families remain open in
+[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): avoid intermediate overflow in legendre recurrence)
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
@@ -123,6 +127,11 @@ The two real Lambert W branches, `fun.lambert_w0` and `fun.lambert_wm1`, ship in
 [#558](https://github.com/vlang/vsl/issues/558), with reference-value,
 round-trip, and domain tests, plus `examples/lambert_w`; complex arguments and
 vectorized forms remain open in
+Real Legendre polynomials `fun.legendre(n, x)` for non-negative integer orders
+ship in [#720](https://github.com/vlang/vsl/pull/720) as part of
+endpoint, large-input, and derivative-identity tests plus
+`examples/legendre`; associated Legendre functions, Hermite, Laguerre, and
+complex arguments remain open in
 [#558](https://github.com/vlang/vsl/issues/558).
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
