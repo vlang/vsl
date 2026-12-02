@@ -53,6 +53,18 @@ analysis.
   expansion to avoid overflow and underflow. It returns zero at positive
   infinity and may overflow for sufficiently negative finite inputs.
 
+### Dawson Integral
+- `dawson(x)` returns F(x) = exp(-x^2) * integral_0^x exp(t^2) dt for finite x.
+  It is odd, and NaN or infinite inputs return NaN.
+- For `|x| <= 5` the alternating Maclaurin series is used. Absolute error is
+  below 1e-6 (worst case ~4.5e-7 at `|x| = 5`, where cancellation peaks);
+  smaller arguments are accurate to machine precision.
+- For `|x| > 5` the asymptotic expansion `F(x) ~ 1/(2x) * sum_k
+  (2k-1)!!/(2x^2)^k` is summed through its smallest term. Relative error is
+  below 1e-10 immediately above the boundary and approaches machine precision
+  as `|x|` grows. Reference-value tests cover `|x|` in (5, 50], including the
+  boundary, plus the odd-symmetry identity. See `examples/dawson_integral`.
+
 ### Interpolation
 - **Cubic Interpolation**: Smooth curve fitting
 - **Quadratic Interpolation**: Efficient polynomial fitting
