@@ -116,6 +116,11 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
+Only the exponential-integral subfamily (`ei`, `e1` in `fun/ei.v`) is marked
+implemented here, as part of [#558](https://github.com/vlang/vsl/issues/558);
+see `examples/exponential_integrals`. The hypergeometric, Lambert W, zeta and
+orthogonal families in #558 are not started, and the general `En(x)` family is
+out of scope for this subfamily.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang/vsl/issues/541), [#543](https://github.com/vlang/vsl/issues/543),
