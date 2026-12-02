@@ -116,6 +116,15 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang-science/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
+Exponentially scaled modified Bessel functions `bessel_i0e`, `bessel_i1e`,
+`bessel_k0e` and `bessel_k1e` ship in
+[PR #752](https://github.com/vlang/vsl/pull/752), tracked under the umbrella
+[#558](https://github.com/vlang/vsl/issues/558). Reference values, large-x
+asymptotes and the scaled Wronskian identity are tested; see
+`examples/scaled_bessel`. This is only the scaled I/K order-zero/one subfamily:
+fractional and spherical Bessel functions in [#541](https://github.com/vlang/vsl/issues/541),
+error estimators in [#543](https://github.com/vlang/vsl/issues/543), and the
+other #558 families remain unimplemented.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
