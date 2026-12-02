@@ -42,8 +42,10 @@ API. Recheck upstream documentation when updating this tracker.
 | Numerical differentiation | Implemented, limited scope | [deriv][vsl-deriv] | #564 |
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
-gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). In ML, `vsl.ml.PCA` now
+gamma and beta, plus the two real Lambert W branches
+([#719](https://github.com/vlang/vsl/pull/719)); hypergeometric, zeta, and
+orthogonal families remain open in
+[#558](https://github.com/vlang/vsl/issues/558). In ML, `vsl.ml.PCA` now
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang/vsl/issues/518). In
@@ -116,6 +118,12 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
+The two real Lambert W branches, `fun.lambert_w0` and `fun.lambert_wm1`, ship in
+[#719](https://github.com/vlang/vsl/pull/719) as part of
+[#558](https://github.com/vlang/vsl/issues/558), with reference-value,
+round-trip, and domain tests, plus `examples/lambert_w`; complex arguments and
+vectorized forms remain open in
+[#558](https://github.com/vlang/vsl/issues/558).
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang/vsl/issues/541), [#543](https://github.com/vlang/vsl/issues/543),
