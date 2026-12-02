@@ -37,3 +37,19 @@ fn test_lambert_wm1_domains() {
 	assert math.is_nan(lambert_wm1(-1.0))
 	assert math.is_nan(lambert_wm1(math.nan()))
 }
+
+fn test_lambert_w0_large_finite_input() {
+	x := 1e200
+	w := lambert_w0(x)
+	assert !math.is_inf(w, 0), 'expected a finite W_0(1e200), got ${w}'
+	round_trip := w * math.exp(w) / x
+	assert_close(round_trip, 1.0, 1e-12)
+}
+
+fn test_lambert_wm1_small_negative_input() {
+	x := -1e-100
+	w := lambert_wm1(x)
+	assert w < -230.0, 'lower branch did not reach its root: W_-1(${x})=${w}'
+	round_trip := w * math.exp(w) / x
+	assert_close(round_trip, 1.0, 1e-9)
+}
