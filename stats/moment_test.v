@@ -1,0 +1,28 @@
+module stats
+
+import math
+
+fn assert_close(actual f64, expected f64, tolerance f64) {
+	assert math.abs(actual - expected) <= tolerance, 'got ${actual}, expected ${expected}'
+}
+
+fn test_central_moment() {
+	// [1,2,3] mean=2, second central moment = 2/3
+	assert_close(central_moment([1.0, 2.0, 3.0], 0)!, 1.0, 1e-15)
+	assert_close(central_moment([1.0, 2.0, 3.0], 1)!, 0.0, 1e-15)
+	assert_close(central_moment([1.0, 2.0, 3.0], 2)!, 2.0 / 3.0, 1e-15)
+}
+
+fn test_raw_moment() {
+	assert_close(raw_moment([1.0, 2.0, 3.0], 1)!, 2.0, 1e-15)
+	assert_close(raw_moment([1.0, 2.0, 3.0], 2)!, 14.0 / 3.0, 1e-15)
+}
+
+fn test_moment_domains() {
+	if _ := central_moment([], 2) {
+		assert false, 'expected error for empty sample'
+	}
+	if _ := raw_moment([1.0], -1) {
+		assert false, 'expected error for negative k'
+	}
+}
