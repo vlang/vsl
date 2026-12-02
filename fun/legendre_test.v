@@ -29,3 +29,20 @@ fn test_legendre_domains() {
 	assert math.is_nan(legendre(2, math.nan()))
 	assert math.is_nan(legendre(2, math.inf(1)))
 }
+
+fn test_legendre_large_finite_input() {
+	got := legendre(2, 1e154)
+	assert !math.is_inf(got, 0), 'P_2(1e154) overflowed: ${got}'
+	// P_2(x) = (3*x*x - 1)/2, which is 1.5e308 here and still finite.
+	assert_close(got / 1.5e308, 1.0, 1e-12)
+}
+
+fn test_legendre_derivative_identity() {
+	// (1 - x^2) P_n'(x) = n (P_{n-1}(x) - x P_n(x)).
+	n := 5
+	x := 0.3
+	h := 1e-6
+	derivative := (legendre(n, x + h) - legendre(n, x - h)) / (2.0 * h)
+	expected := f64(n) * (legendre(n - 1, x) - x * legendre(n, x)) / (1.0 - x * x)
+	assert_close(derivative, expected, 1e-7)
+}
