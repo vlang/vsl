@@ -2,8 +2,19 @@ module fun
 
 import math
 
-// associated_legendre returns the associated Legendre function P_l^m(x) for
-// l >= m >= 0 and |x| <= 1. Returns NaN for invalid parameters or |x| > 1.
+// associated_legendre returns the degree-l, order-m associated Legendre
+// function P_l^m(x) with the Condon-Shortley phase (-1)^m.
+// Supported domain: integer l >= m >= 0 and |x| <= 1; m = 0 reduces to the
+// ordinary Legendre polynomial P_l(x).
+// NaN branches: l < 0, m < 0, m > l, |x| > 1, NaN x and infinite x.
+// Method: each diagonal factor -(2k-1) is combined with sqrt((1-x)*(1+x))
+// before multiplication, then the standard upward recurrence in l. This keeps
+// large-order diagonal values finite instead of overflowing the double
+// factorial first. Reference tests use ~1e-14 absolute tolerance for small
+// orders, 1e-12 relative for the large-order diagonal and exact zero at x = +/-1.
+// Values whose true magnitude exceeds f64 still overflow.
+// Omissions: real or negative orders, complex arguments, error estimates and
+// alternative normalizations are not implemented.
 pub fn associated_legendre(l int, m int, x f64) f64 {
 	if l < 0 || m < 0 || m > l || math.is_nan(x) || math.is_inf(x, 0) || math.abs(x) > 1.0 {
 		return math.nan()
@@ -11,13 +22,15 @@ pub fn associated_legendre(l int, m int, x f64) f64 {
 	if m == 0 {
 		return legendre_poly(l, x)
 	}
-	// P_m^m = (-1)^m (2m-1)!! (1-x^2)^(m/2)
+	// P_m^m = (-1)^m (2m-1)!! (1-x^2)^(m/2).
+	// Fold the sqrt into every factor so the double factorial never overflows
+	// or underflows on its own. (1-x)*(1+x) is also more accurate than 1-x*x
+	// near the endpoints, where the result must be exactly zero for m > 0.
+	s := math.sqrt((1.0 - x) * (1.0 + x))
 	mut pmm := 1.0
-	mut odd := 1.0
 	for k := 1; k <= m; k++ {
-		odd *= f64(2 * k - 1)
+		pmm *= -f64(2 * k - 1) * s
 	}
-	pmm = math.pow(-1.0, f64(m)) * odd * math.pow(1.0 - x * x, f64(m) / 2.0)
 	if l == m {
 		return pmm
 	}

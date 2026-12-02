@@ -50,6 +50,9 @@ gamma and beta, plus real Legendre polynomials
 ([#720](https://github.com/vlang-science/vsl/pull/720)); hypergeometric, Lambert W,
 zeta, associated Legendre, and other orthogonal families remain open in
 [#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): avoid intermediate overflow in legendre recurrence)
+gamma and beta and the associated Legendre subfamily; hypergeometric, Lambert
+W, zeta, Hermite and Laguerre families remain open in
+[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): scale associated Legendre diagonal factors before multiplication)
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
@@ -151,6 +154,12 @@ asymptotes and the scaled Wronskian identity are tested; see
 fractional and spherical Bessel functions in [#541](https://github.com/vlang/vsl/issues/541),
 error estimators in [#543](https://github.com/vlang/vsl/issues/543), and the
 other #558 families remain unimplemented.
+Associated Legendre functions `P_l^m(x)` ship in
+[PR #753](https://github.com/vlang/vsl/pull/753), tracked under the umbrella
+[#558](https://github.com/vlang/vsl/issues/558). Reference values, recurrence
+and parity identities, and the large-order diagonal are tested; see
+`examples/associated_legendre`. Hypergeometric, Lambert W, zeta, Hermite and
+Laguerre families in #558 remain unimplemented.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
