@@ -53,6 +53,26 @@ analysis.
   expansion to avoid overflow and underflow. It returns zero at positive
   infinity and may overflow for sufficiently negative finite inputs.
 
+### Exponential Integrals
+- `ei(x)` returns Ei(x) for all finite real x; `ei(0) = -inf`, and NaN or
+  infinite inputs return NaN. Negative arguments use the identity
+  `Ei(-x) = -E1(x)`. `e1(x)` returns E1(x) for `x > 0`; zero, negative, NaN
+  and infinite inputs return NaN.
+- Ei on `0 < x <= 40` uses the all-positive Maclaurin series (about 1e-14
+  relative); above 40 it uses an optimally truncated asymptotic expansion
+  (about 1e-12 relative, approaching machine precision as x grows). Large
+  arguments are evaluated in a scaled form so a representable result such as
+  `Ei(710)` does not overflow, while a genuinely unrepresentable result is
+  still +inf.
+- E1 on `0 < x < 8` uses the convergent alternating series (absolute error
+  about 5e-15 at x = 8), on `8 <= x < 40` a Lentz continued fraction, and on
+  `x >= 40` an optimally truncated asymptotic expansion. Both non-series
+  paths keep full double precision across their branch boundaries.
+- Reference-value tests cover both sides of each switch, including x = 8 and
+  negative Ei inputs, the `E1(x) = -Ei(-x)` identity and the derivative
+  recurrence `Ei'(x) = exp(x)/x`. Complex arguments and the general `En(x)`
+  family are intentionally omitted. See `examples/exponential_integrals`.
+
 ### Interpolation
 - **Cubic Interpolation**: Smooth curve fitting
 - **Quadratic Interpolation**: Efficient polynomial fitting

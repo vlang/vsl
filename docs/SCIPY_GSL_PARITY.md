@@ -133,6 +133,11 @@ endpoint, large-input, and derivative-identity tests plus
 `examples/legendre`; associated Legendre functions, Hermite, Laguerre, and
 complex arguments remain open in
 [#558](https://github.com/vlang/vsl/issues/558).
+Only the exponential-integral subfamily (`ei`, `e1` in `fun/ei.v`) is marked
+implemented here, as part of [#558](https://github.com/vlang/vsl/issues/558);
+see `examples/exponential_integrals`. The hypergeometric, Lambert W, zeta and
+orthogonal families in #558 are not started, and the general `En(x)` family is
+out of scope for this subfamily.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
