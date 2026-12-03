@@ -5,6 +5,8 @@ import vsl.fun
 
 // proportion_confidence_interval returns the Wilson score two-sided interval
 // for a binary proportion x/n at the given confidence level (0, 1).
+// The returned interval uses normal-score (Wilson) bounds; `df` is set to
+// n-1 for consistency with the shared contract but does not affect the result.
 pub fn proportion_confidence_interval(x int, n int, confidence f64) !ConfidenceInterval {
 	if n <= 0 || x < 0 || x > n || math.is_nan(confidence) || confidence <= 0.0 || confidence >= 1.0 {
 		return error('stats.proportion_confidence_interval: invalid inputs')
