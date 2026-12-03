@@ -32,6 +32,13 @@ pub fn false_position(f func.Fn, a f64, b f64, tol f64, max_iter int) !f64 {
 			return error('roots.false_position: zero denominator')
 		}
 		root = (lo * fhi - hi * flo) / denom
+		// Overflow-safe fallback when the interpolation products overflow.
+		if math.is_nan(root) || math.is_inf(root, 0) {
+			root = lo + (hi - lo) * 0.5
+		}
+		if math.is_nan(root) || math.is_inf(root, 0) {
+			return error('roots.false_position: non-finite estimate')
+		}
 		fr := f.eval(root)
 		if math.is_nan(fr) || math.is_inf(fr, 0) {
 			return error('roots.false_position: non-finite function value')
@@ -47,5 +54,5 @@ pub fn false_position(f func.Fn, a f64, b f64, tol f64, max_iter int) !f64 {
 			fhi = fr
 		}
 	}
-	return root
+	return error('roots.false_position: failed to converge')
 }
