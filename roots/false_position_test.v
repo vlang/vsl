@@ -35,3 +35,21 @@ fn test_false_position_domains() {
 		assert false, 'expected error for tol=0'
 	}
 }
+
+fn f_identity() func.Fn {
+	return func.Fn{
+		f: fn (x f64, _ []f64) f64 { return x }
+	}
+}
+
+fn test_false_position_overflow() {
+	f := f_identity()
+	assert_close(false_position(f, -1e200, 1e200, 1e-12, 100)!, 0.0, 1e-12)
+}
+
+fn test_false_position_exhaustion() {
+	fq := f_quadratic()
+	if _ := false_position(fq, 0.0, 3.0, 1e-12, 1) {
+		assert false, 'expected convergence error for exhausted budget'
+	}
+}
