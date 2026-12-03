@@ -36,7 +36,10 @@ pub:
 	df        f64
 }
 
-// ConfidenceInterval holds a two-sided estimate and its t-based bounds.
+// ConfidenceInterval holds a two-sided estimate and its bounds.
+// For t-based intervals the bounds use the Student t distribution with `df`
+// degrees of freedom. For Wilson score intervals (e.g. proportion intervals)
+// the bounds use normal scores and `df` does not affect the result.
 pub struct ConfidenceInterval {
 pub:
 	estimate   f64
