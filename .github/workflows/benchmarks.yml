@@ -21,15 +21,14 @@ on:
   # Run on pushes to main and release branches
   push:
     branches:
-      - main
-      - 'release/**'
+    - release/**
     paths:
-      - 'benchmarks/**/*.v'
-      - 'benchmarks/**/*.py'
-      - 'blas/**/*.v'
-      - 'lapack/**/*.v'
-      - 'fft/**/*.v'
-      - '.github/workflows/benchmarks.yml'
+    - benchmarks/**/*.v
+    - benchmarks/**/*.py
+    - blas/**/*.v
+    - lapack/**/*.v
+    - fft/**/*.v
+    - ".github/workflows/benchmarks.yml"
 
 jobs:
   run-benchmarks-linux:
