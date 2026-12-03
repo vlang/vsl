@@ -26,3 +26,10 @@ fn test_moment_domains() {
 		assert false, 'expected error for negative k'
 	}
 }
+
+fn test_moment_overflow_regressions() {
+	assert math.is_finite(central_moment([1e308, 1e308], 2) or { 0.0 }) == true
+	assert central_moment([1e308, 1e308], 2)! == 0.0
+	assert math.is_finite(raw_moment([1e308, 1e308], 1)!)
+	assert math.is_finite(central_moment([-1e154, 1e154], 2)!)
+}
