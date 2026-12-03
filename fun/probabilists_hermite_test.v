@@ -19,3 +19,7 @@ fn test_probabilists_hermite_domains() {
 	assert math.is_nan(probabilists_hermite(2, math.nan()))
 	assert math.is_nan(probabilists_hermite(2, math.inf(1)))
 }
+
+fn test_probabilists_hermite_zero_parity() {
+	assert probabilists_hermite(303, 0.0) == 0.0
+}
