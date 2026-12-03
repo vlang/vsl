@@ -12,6 +12,11 @@ pub fn probabilists_hermite(n int, x f64) f64 {
 	if n == 0 {
 		return 1.0
 	}
+	// He_n(0) is exactly 0 for odd n by parity; return early to avoid
+	// overflow-induced NaN from the recurrence (e.g. n=303).
+	if x == 0.0 && (n % 2) != 0 {
+		return 0.0
+	}
 	mut prev2 := 1.0 // He_0
 	mut prev1 := x // He_1
 	if n == 1 {
