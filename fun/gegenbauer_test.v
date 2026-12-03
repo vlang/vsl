@@ -19,3 +19,9 @@ fn test_gegenbauer_domains() {
 	assert math.is_nan(gegenbauer(2, math.nan(), 0.5))
 	assert math.is_nan(gegenbauer(2, 1.0, math.nan()))
 }
+
+fn test_gegenbauer_overflow_regressions() {
+	assert gegenbauer(1, 1e308, 0.0) == 0.0
+	assert math.abs(gegenbauer(2, 1e-20, 0.0) - (-1e-20)) <= 1e-40
+	assert math.is_finite(gegenbauer(2, 0.5, 1e154))
+}
