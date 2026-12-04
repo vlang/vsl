@@ -16,6 +16,14 @@ analysis.
   uses the all-positive series. Fractional Y and K orders remain tracked in
   [issue #541](https://github.com/vlang/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
+- `bessel_i0e`, `bessel_i1e`, `bessel_k0e` and `bessel_k1e` return exponentially
+  scaled I/K forms for orders zero and one. I variants accept finite `x` (NaN
+  and infinity yield NaN); K variants require `x > 0`. Large arguments reuse the
+  asymptotic rational approximations without their exponential factor, so the
+  scaled results stay finite where unscaled I/K overflow or underflow. Reference
+  tests use ~1e-13 absolute tolerance near `x=1` and 2e-6 (I) / 1e-7 (K)
+  absolute tolerance against the large-`x` asymptotes. Complex/vector variants
+  and error estimates are intentionally omitted; see `examples/scaled_bessel`.
 
 ### Airy Functions
 - `airy(x)` returns `AiryValues{ai, bi, aip, bip, err}`: Ai, Bi and their first
