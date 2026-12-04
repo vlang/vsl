@@ -14,10 +14,10 @@ pub fn kendall_tau_b(x []f64, y []f64) !f64 {
 		}
 	}
 	n := x.len
-	mut concordant := 0
-	mut discordant := 0
-	mut ties_x := 0
-	mut ties_y := 0
+	mut concordant := i64(0)
+	mut discordant := i64(0)
+	mut ties_x := i64(0)
+	mut ties_y := i64(0)
 	for i := 0; i < n - 1; i++ {
 		for j := i + 1; j < n; j++ {
 			dx := x[j] - x[i]
