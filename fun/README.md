@@ -17,6 +17,19 @@ analysis.
   [issue #541](https://github.com/vlang/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
 
+### Associated Legendre Functions
+- `associated_legendre(l, m, x)` returns the degree-`l`, order-`m` associated
+  Legendre function `P_l^m(x)` with the Condon-Shortley phase for integer
+  `l >= m >= 0` and `|x| <= 1`; `m = 0` gives the ordinary Legendre polynomial.
+  NaN is returned for negative/invalid parameters, `|x| > 1`, NaN and infinity.
+- Each diagonal factor is combined with `sqrt(1-x*x)` before multiplication, so
+  the double factorial cannot overflow before the small endpoint factor is
+  applied; results whose true magnitude exceeds `f64` still overflow. Reference
+  tests use ~1e-14 absolute tolerance for small orders, 1e-12 relative tolerance
+  for `P_160^160(0.99)` and exact zero at `x = ±1`. Real/complex orders, error
+  estimates and alternative normalizations are intentionally omitted; see
+  `examples/associated_legendre`.
+
 ### Airy Functions
 - `airy(x)` returns `AiryValues{ai, bi, aip, bip, err}`: Ai, Bi and their first
   derivatives, with `err` bounding the absolute error of the four values.
