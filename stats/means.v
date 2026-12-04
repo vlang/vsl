@@ -24,14 +24,24 @@ pub fn harmonic_mean(values []f64) !f64 {
 	if values.len == 0 {
 		return error('stats.harmonic_mean: values must not be empty')
 	}
-	mut sum := 0.0
+	// Find the smallest value to scale reciprocals and avoid overflow.
+	mut min_val := values[0]
 	for v in values {
 		if math.is_nan(v) || math.is_inf(v, 0) || v <= 0.0 {
 			return error('stats.harmonic_mean: values must be positive and finite')
 		}
-		sum += 1.0 / v
+		if v < min_val {
+			min_val = v
+		}
 	}
-	return f64(values.len) / sum
+	mut scaled_sum := 0.0
+	for v in values {
+		scaled_sum += min_val / v
+	}
+	if scaled_sum == 0.0 {
+		return error('stats.harmonic_mean: values must be positive and finite')
+	}
+	return f64(values.len) * min_val / scaled_sum
 }
 
 // weighted_mean returns the weighted arithmetic mean of values with weights.
@@ -40,18 +50,24 @@ pub fn weighted_mean(values []f64, weights []f64) !f64 {
 	if values.len == 0 || values.len != weights.len {
 		return error('stats.weighted_mean: samples must be non-empty and equal length')
 	}
-	mut weighted_sum := 0.0
-	mut total_weight := 0.0
 	for i, v in values {
 		w := weights[i]
 		if math.is_nan(v) || math.is_inf(v, 0) || math.is_nan(w) || math.is_inf(w, 0) || w < 0.0 {
 			return error('stats.weighted_mean: values must be finite and weights non-negative')
 		}
-		weighted_sum += v * w
+	}
+	// Range-safe online weighted accumulation.
+	mut total_weight := 0.0
+	mut mean := 0.0
+	for i, v in values {
+		w := weights[i]
 		total_weight += w
+		if total_weight > 0.0 && w != 0.0 {
+			mean += (w / total_weight) * (v - mean)
+		}
 	}
 	if total_weight == 0.0 {
 		return error('stats.weighted_mean: weights must not sum to zero')
 	}
-	return weighted_sum / total_weight
+	return mean
 }
