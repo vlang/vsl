@@ -16,6 +16,16 @@ fn test_padovan_reference_values() {
 	assert_close(padovan(10), 12.0, 1e-15)
 }
 
+fn test_padovan_recurrence() {
+	for n in 3 .. 30 {
+		assert_close(padovan(n), padovan(n - 2) + padovan(n - 3), 1e-12)
+	}
+}
+
 fn test_padovan_domains() {
 	assert math.is_nan(padovan(-1))
+}
+
+fn test_padovan_overflow() {
+	assert math.is_inf(padovan(3000), 1)
 }

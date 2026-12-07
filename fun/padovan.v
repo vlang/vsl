@@ -7,7 +7,8 @@ import math
 //
 // Domain: n >= 0. Negative n returns NaN. Results are computed in f64, so
 // large orders lose integer precision and eventually overflow to +Inf; the
-// function returns the (possibly infinite) f64 value without error.
+// function returns the (possibly infinite) f64 value without error. The
+// recurrence stops as soon as an overflow to +Inf is reached.
 pub fn padovan(n int) f64 {
 	if n < 0 {
 		return math.nan()
@@ -25,6 +26,9 @@ pub fn padovan(n int) f64 {
 		p0 = p1
 		p1 = p2
 		p2 = next
+		if math.is_inf(p2, 0) {
+			return p2
+		}
 		remaining--
 	}
 	return p2
