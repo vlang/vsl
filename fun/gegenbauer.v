@@ -23,7 +23,7 @@ pub fn gegenbauer(n int, lambda f64, x f64) f64 {
 	mut prev2 := 1.0 // C_0
 	// C_1 = 2 * lambda * x; compute scaled when doubling lambda would overflow.
 	mut prev1 := 2.0 * lambda * x
-	if math.is_inf(2.0*lambda, 0) {
+	if math.is_inf(2.0 * lambda, 0) {
 		prev1 = 2.0 * (lambda * x)
 	}
 	if n == 1 {
