@@ -116,6 +116,11 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang-science/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
+Gegenbauer (ultraspherical) polynomials C_n^lambda ship in
+[#558](https://github.com/vlang/vsl/issues/558) (`fun/gegenbauer.v`, non-negative
+integer orders with finite lambda/x and f64 overflow; see
+`examples/gegenbauer_polynomials`). Other listed special-function families
+remain unimplemented there.
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
