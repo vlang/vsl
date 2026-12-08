@@ -46,3 +46,15 @@ fn test_gegenbauer_overflow_regressions() {
 	x := math.pow(2.0, 27.0)
 	assert_close(gegenbauer(2, near_minus_one, x), 3.0 * near_minus_one, 1e-13)
 }
+
+fn test_gegenbauer_cancellation_near_integer_lambda() {
+	// C_3^L(x) = 4/3 L(L+1)(L+2) x^3 - 2 L(L+1) x with L = -2 + 2^-52, x = 2^27
+	// gives the exact rational 67608032012172212228492700767575/75557863725914323419136,
+	// i.e. 894784853.333333. Splitting the numerator as offset/k + lambda/k
+	// cancels away the 2^-52 offset at k = 3 and returns -536870912 instead.
+	lambda := -2.0 + math.pow(2.0, -52.0)
+	x := math.pow(2.0, 27.0)
+	expected := 894784853.333333
+	// 1e-6 is about 4 ulps at this magnitude (ulp(9e8) ~ 2.4e-7).
+	assert_close(gegenbauer(3, lambda, x), expected, 1e-6)
+}

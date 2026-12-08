@@ -37,11 +37,13 @@ pub fn gegenbauer(n int, lambda f64, x f64) f64 {
 	}
 	for k := 2; k <= n; k++ {
 		// C_n = (2(n+lambda-1) x C_{n-1} - (n+2lambda-2) C_{n-2}) / n
+		// Add the integer offset to lambda before the single division: splitting
+		// the numerator as offset/k + lambda/k cancels away small lambda near the
+		// offset (lambda = -2 + 2^-52 at n = 3 would lose the whole 2^-52 term).
 		// Divide by k before doubling lambda so large finite parameters do not
-		// overflow while constructing coefficients. Compute integer offsets first
-		// to preserve small lambda values that would otherwise round away.
-		coef1 := 2.0 * (f64(k - 1) / f64(k) + lambda / f64(k))
-		coef2 := 2.0 * (lambda / f64(k)) + f64(k - 2) / f64(k)
+		// overflow while constructing coefficients.
+		coef1 := 2.0 * ((f64(k - 1) + lambda) / f64(k))
+		coef2 := 2.0 * ((lambda + f64(k - 2) / 2.0) / f64(k))
 		next := coef1 * x * prev1 - coef2 * prev2
 		prev2 = prev1
 		prev1 = next
