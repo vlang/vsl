@@ -20,7 +20,23 @@ on:
         type: boolean
         default: false
 
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "static/DOCS.md"
+      - "docs/**"
+      - "examples/**/README.md"
 
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "static/DOCS.md"
+      - "docs/**"
+      - "examples/**/README.md"
 
 jobs:
   run-tests-on-linux:

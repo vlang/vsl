@@ -9,7 +9,23 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.md'
+      - '**.v'
+      - 'tools/audit_public_docs.py'
+      - '.github/workflows/v-lint.yml'
 
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '**.md'
+      - '**.v'
+      - 'tools/audit_public_docs.py'
+      - '.github/workflows/v-lint.yml'
 
 permissions:
   contents: read
