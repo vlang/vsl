@@ -173,6 +173,15 @@ jobs:
             mesa-vulkan-drivers \
             libvulkan-dev
 
+      # Ubuntu 22.04 ships OpenBLAS 0.3.20, whose AVX-512 dgemm kernel produces
+      # corrupt results on newer Intel Xeon CPUs (e.g. Granite Rapids 6973P-C).
+      - name: Pin OpenBLAS 0.3.20 to AVX2 Haswell on Intel ubuntu-22.04 runners
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          if grep -qi 'intel' /proc/cpuinfo; then
+            echo "OPENBLAS_CORETYPE=Haswell" >> "$GITHUB_ENV"
+          fi
+
       # Ubuntu 22.04's PoCL 1.8/LLVM 11 cannot identify the hosted AMD EPYC
       # CPU and fails kernel builds with "unknown target CPU 'generic'".
       # OpenCL runtime coverage is provided by the dedicated Ubuntu 24.04 job.
@@ -305,6 +314,15 @@ jobs:
             vulkan-tools \
             mesa-vulkan-drivers \
             libvulkan-dev
+
+      # Ubuntu 22.04 ships OpenBLAS 0.3.20, whose AVX-512 dgemm kernel produces
+      # corrupt results on newer Intel Xeon CPUs (e.g. Granite Rapids 6973P-C).
+      - name: Pin OpenBLAS 0.3.20 to AVX2 Haswell on Intel ubuntu-22.04 runners
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          if grep -qi 'intel' /proc/cpuinfo; then
+            echo "OPENBLAS_CORETYPE=Haswell" >> "$GITHUB_ENV"
+          fi
 
       - name: Compile production examples
         env:
