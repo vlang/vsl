@@ -1,6 +1,6 @@
 name: Benchmark Matrix (GPU)
 
-# CUDA benchmark suite on the owner's self-hosted runner (vlang/vsl#528).
+# CUDA benchmark suite on the owner's self-hosted runner (vlang-science/vsl#528).
 # SECURITY: workflow_dispatch ONLY. Never add pull_request, pull_request_target,
 # push or schedule triggers: a self-hosted runner must never execute untrusted
 # code. See docs/SELF_HOSTED_GPU_RUNNER.md.

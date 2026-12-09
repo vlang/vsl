@@ -293,9 +293,14 @@ VSL_F64V_TGT static inline __m256d f64v_sigmoid(__m256d x) {
 		} \
 		if (i < n) { \
 			double buf[4] = {0.0, 0.0, 0.0, 0.0}; \
-			memcpy(buf, x + i, (n - i) * sizeof(double)); \
+			int rem = n - i; \
+			for (int j = 0; j < rem; j++) { \
+				buf[j] = x[i + j]; \
+			} \
 			_mm256_storeu_pd(buf, fn(_mm256_loadu_pd(buf))); \
-			memcpy(dst + i, buf, (n - i) * sizeof(double)); \
+			for (int j = 0; j < rem; j++) { \
+				dst[i + j] = buf[j]; \
+			} \
 		} \
 	}
 

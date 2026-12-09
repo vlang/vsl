@@ -165,6 +165,7 @@ jobs:
 
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         backend:
           - name: "Pure V"

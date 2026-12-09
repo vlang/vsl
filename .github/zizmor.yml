@@ -1,0 +1,7 @@
+rules:
+  dangerous-triggers:
+    ignore:
+      # danger.yml safely checks out only the trusted base branch with
+      # persist-credentials: false and runs fork-safe dangerfile.js (verified
+      # by dangerfile.test.mjs) so fork PRs can receive policy status comments.
+      - danger.yml
