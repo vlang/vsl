@@ -304,7 +304,7 @@ pub fn softmax(dev &Device, dst &GpuBuffer, src &GpuBuffer, n u32) ! {
 	pl.update_buffer(1, dst)!
 	pl.update_buffer(2, params_buf)!
 	pl.update_buffer(3, scratch_buf)!
-	dispatch_sync(dev, pl, n, 1, 1)!
+	dispatch_sync(dev, pl, 1, 1, 1)!
 }
 
 // layernorm computes layer normalisation: out[i] = (x[i] - mean) * inv_std.
@@ -333,7 +333,7 @@ pub fn layernorm(dev &Device, dst &GpuBuffer, src &GpuBuffer, n u32, eps f32) ! 
 	pl.update_buffer(1, dst)!
 	pl.update_buffer(2, params_buf)!
 	pl.update_buffer(3, scratch_buf)!
-	dispatch_sync(dev, pl, n, 1, 1)!
+	dispatch_sync(dev, pl, 1, 1, 1)!
 }
 
 // ReductionOp selects the operation performed by the reduction kernel.

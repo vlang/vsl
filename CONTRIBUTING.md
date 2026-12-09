@@ -1,7 +1,7 @@
 # Contributing to VSL
 
-Thank you for contributing to `vlang-science/vsl`. Please read this guide before writing code or opening a
-pull request.
+Thank you for contributing to `vlang-science/vsl`. Please read this guide before writing code or
+opening a pull request.
 
 ---
 
@@ -78,8 +78,9 @@ git push -u origin HEAD
 gh pr create --repo vlang-science/vsl --title "la: add sparse Cholesky factorization" --body "Closes #123"
 ```
 
-Never push directly to `vlang-science/vsl`; push only to your fork. If your branch falls behind, rebase on
-`upstream/main` instead of merging, and use `--force-with-lease` for your own topic branch only.
+Never push directly to `vlang-science/vsl`; push only to your fork. If your branch falls behind,
+rebase on `upstream/main` instead of merging, and use `--force-with-lease` for your own topic
+branch only.
 
 ---
 
