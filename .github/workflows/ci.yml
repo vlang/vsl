@@ -242,8 +242,8 @@ jobs:
 
     strategy:
       fail-fast: false
-      # Run one example build alongside at most two test jobs.
-      max-parallel: 1
+      # Run two example builds in parallel alongside test/macOS jobs.
+      max-parallel: 2
       matrix:
         include:
           - os: ubuntu-22.04

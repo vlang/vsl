@@ -355,7 +355,12 @@ fn test_dscal_large_unitary_dispatch_and_zero_alpha() {
 	mut zeroed_finite := []f64{len: 128, init: 1.0}
 	zeroed_finite[0] = -42.5
 	dscal(zeroed_finite.len, 0, mut zeroed_finite, 1)
-	assert zeroed_finite == []f64{len: 128}
+	// IEEE-754 multiplication (-42.5 * 0.0) in CBLAS can yield -0.0; check numeric zero
+	// rather than raw bit-equality via []f64 == []f64.
+	assert zeroed_finite.len == 128
+	for v in zeroed_finite {
+		assert v == 0.0
+	}
 
 	mut zeroed := []f64{len: 128, init: 1.0}
 	zeroed[0] = math.inf(1)
@@ -363,7 +368,9 @@ fn test_dscal_large_unitary_dispatch_and_zero_alpha() {
 	$if vsl_blas_cblas ? {
 		// Standard BLAS/Accelerate yields 0.0 * +Inf == NaN, while some OpenBLAS builds zero it.
 		assert math.is_nan(zeroed[0]) || zeroed[0] == 0.0
-		assert zeroed[1..] == []f64{len: 127}
+		for v in zeroed[1..] {
+			assert v == 0.0
+		}
 	} $else {
 		assert zeroed == []f64{len: 128}
 	}
