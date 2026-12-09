@@ -13,17 +13,31 @@ pub fn central_moment(values []f64, k int) !f64 {
 	if k < 0 {
 		return error('stats.central_moment: k must be non-negative')
 	}
-	mut mean := 0.0
+	if k == 0 {
+		return 1.0
+	}
+	// Scale by the largest magnitude (at least one) so the sum cannot overflow.
+	mut scale := 1.0
 	for v in values {
 		if math.is_nan(v) || math.is_inf(v, 0) {
 			return error('stats.central_moment: values must be finite')
 		}
-		// Scale each term to avoid overflowing the sum.
-		mean += v / f64(values.len)
+		av := math.abs(v)
+		if av > scale {
+			scale = av
+		}
 	}
+	mut mean := 0.0
+	for v in values {
+		mean += v / scale
+	}
+	mean = mean / f64(values.len) * scale
+	// Divide the base by n^(1/k) so the power cannot overflow before the
+	// average is formed.
+	base_scale := math.pow(f64(values.len), 1.0 / f64(k))
 	mut moment := 0.0
 	for v in values {
-		moment += math.pow(v - mean, f64(k)) / f64(values.len)
+		moment += math.pow((v - mean) / base_scale, f64(k))
 	}
 	return moment
 }
@@ -38,12 +52,18 @@ pub fn raw_moment(values []f64, k int) !f64 {
 	if k < 0 {
 		return error('stats.raw_moment: k must be non-negative')
 	}
+	if k == 0 {
+		return 1.0
+	}
+	// Divide the base by n^(1/k) so the power cannot overflow before the
+	// average is formed.
+	base_scale := math.pow(f64(values.len), 1.0 / f64(k))
 	mut moment := 0.0
 	for v in values {
 		if math.is_nan(v) || math.is_inf(v, 0) {
 			return error('stats.raw_moment: values must be finite')
 		}
-		moment += math.pow(v, f64(k)) / f64(values.len)
+		moment += math.pow(v / base_scale, f64(k))
 	}
 	return moment
 }
