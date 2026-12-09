@@ -47,7 +47,7 @@ The map below reflects the real top-level tree of `main`.
 | `benchmarks/` (`util/`, `vs_numpy/`, `vs_scipy/`) | Reproducible benchmark programs and Python baselines | Not release API |
 | `examples/` | Runnable examples (one `main` per directory) | Compiled by `bin/test` unless `--skip-examples` |
 | `bin/`, `tools/`, `.github/` | Test runners (`bin/test`, `bin/test-windows`), `tools/audit_public_docs.py`, CI and Danger.js | |
-| `docs/`, `static/`, `website/`, `docker/` | Guides, ADRs, assets, website, container images | `docs/adr/` records architecture decisions |
+| `docs/`, `static/`, `docker/` | Guides, ADRs, assets, container images | `docs/adr/` records architecture decisions; public portal and API docs live in [`vlang-science.github.io`](https://vlang-science.github.io/vsl/) |
 
 ---
 

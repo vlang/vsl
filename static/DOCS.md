@@ -1,15 +1,18 @@
 <div align="center">
   <p>
     <img
-        style="width: 200px"
-        width="200"
-        src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png?sanitize=true"
+        width="188"
+        height="188"
+        src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png"
+        alt="VSL scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>
 
+[Vlang Science](https://github.com/vlang-science) |
 [vlang.io](https://vlang.io) |
-[Docs](https://vlang-science.github.io/vsl) |
+[Docs](https://vlang-science.github.io/vsl/) |
+[API](https://vlang-science.github.io/vsl/api/) |
 [Releases](https://github.com/vlang-science/vsl/releases) |
 [Contributing](https://github.com/vlang-science/vsl/blob/main/CONTRIBUTING.md)
 
@@ -24,7 +27,7 @@ VSL is a V library to develop Artificial Intelligence and High-Performance Scien
 
 ## 📖 Docs
 
-Visit [vsl docs](https://vlang-science.github.io/vsl) to know more about the supported features.
+Visit the [VSL documentation portal](https://vlang-science.github.io/vsl/) and [API reference](https://vlang-science.github.io/vsl/api/) to know more about the supported features.
 
 VSL is a Scientific Library with a great variety of different modules.
 Although most modules offer pure-V definitions, VSL also provides modules
