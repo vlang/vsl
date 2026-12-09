@@ -32,4 +32,9 @@ fn test_moment_overflow_regressions() {
 	assert central_moment([1e308, 1e308], 2)! == 0.0
 	assert math.is_finite(raw_moment([1e308, 1e308], 1)!)
 	assert math.is_finite(central_moment([-1e154, 1e154], 2)!)
+	// The mean itself must not overflow.
+	assert central_moment([1.7e308, 1.7e308, 1.7e308], 1)! == 0.0
+	// The power must not overflow before the average is formed.
+	assert_close(raw_moment([1.5e154, 0.0], 2)!, 1.125e308, 1e294)
+	assert math.is_finite(central_moment([2e154, 0.0, 0.0, 0.0], 2)!)
 }
