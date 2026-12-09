@@ -45,6 +45,8 @@ fn f_identity() func.Fn {
 fn test_false_position_overflow() {
 	f := f_identity()
 	assert_close(false_position(f, -1e200, 1e200, 1e-12, 100)!, 0.0, 1e-12)
+	// Near the f64 limit the interpolation products (and hi - lo) overflow.
+	assert_close(false_position(f, -1e308, 1e308, 1e-12, 100)!, 0.0, 1e-12)
 }
 
 fn test_false_position_exhaustion() {

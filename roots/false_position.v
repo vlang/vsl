@@ -31,11 +31,15 @@ pub fn false_position(f func.Fn, a f64, b f64, tol f64, max_iter int) !f64 {
 		if denom == 0.0 {
 			return error('roots.false_position: zero denominator')
 		}
-		root = (lo * fhi - hi * flo) / denom
-		// Overflow-safe fallback when the interpolation products overflow.
-		if math.is_nan(root) || math.is_inf(root, 0) {
-			root = lo + (hi - lo) * 0.5
-		}
+		// Scale the function values to [-1, 1] before forming the interpolation
+		// weight: the raw products lo*fhi and hi*flo (and hi - lo) overflow for
+		// brackets near the f64 limit even when the root itself is representable.
+		scale := math.max(math.abs(flo), math.abs(fhi))
+		flo_s := flo / scale
+		fhi_s := fhi / scale
+		t := flo_s / (flo_s - fhi_s)
+		// Convex combination: t is in [0, 1], so the estimate stays in [lo, hi].
+		root = lo * (1.0 - t) + hi * t
 		if math.is_nan(root) || math.is_inf(root, 0) {
 			return error('roots.false_position: non-finite estimate')
 		}
