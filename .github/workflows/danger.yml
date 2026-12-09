@@ -42,3 +42,9 @@ jobs:
         env:
           DANGER_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx --prefix .github/danger danger ci --dangerfile ./dangerfile.js
+
+      - name: Auto-close newly opened PRs without a linked issue
+        if: always() && github.event.action == 'opened'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/danger/auto-close-unlinked-pr.mjs
