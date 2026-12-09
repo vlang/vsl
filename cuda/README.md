@@ -10,7 +10,7 @@
 > implemented; CPU fallback when CUDA/cuDNN is unavailable.
 >
 > **VTL integration** (opt-in CUDA Linear/Conv2D): merged in
-> [vlang/vtl#93](https://github.com/vlang/vtl/pull/93) (issues #89–#91 closed).
+> [vlang-science/vtl#93](https://github.com/vlang-science/vtl/pull/93) (issues #89–#91 closed).
 
 | Operation | GPU (CUDA+cuDNN) | Fallback | Tracker |
 |-----------|------------------|----------|---------|
@@ -34,7 +34,7 @@ build can execute the GPU implementation. If it is available but execution
 fails, the error is propagated; only an unavailable GPU implementation uses
 the CPU fallback. Strict compute contexts reject that fallback. Numerical
 parity tests: `cuda/compute/numerical_validation_test.v`
-([#281](https://github.com/vlang/vsl/issues/281)).
+([#281](https://github.com/vlang-science/vsl/issues/281)).
 
 The V-owned LayerNorm PTX (`cuda/kernels/layernorm.cu`, rebuilt with
 `cuda/kernels/build_ptx.sh`) uses one warp per row with the row in registers
@@ -203,12 +203,12 @@ v -d cuda run cuda/examples/relu_example.v
 
 ## 🔗 Resources
 
-- [VSL Documentation](https://vlang.github.io/vsl)
+- [VSL Documentation](https://vlang-science.github.io/vsl)
 - [cuBLAS Documentation](https://docs.nvidia.com/cuda/cublas/index.html)
 - [cuDNN Documentation](https://docs.nvidia.com/cudnn/)
 - [CUDA Toolkit Download](https://developer.nvidia.com/cuda-downloads)
 - [VSL ADR-001: Multi-backend GPU compute](../docs/adr/ADR-001-multi-backend-gpu-compute-vsl.md)
-- [VTL CUDA example](https://github.com/vlang/vtl/tree/main/examples/nn_cifar10_cuda)
+- [VTL CUDA example](https://github.com/vlang-science/vtl/tree/main/examples/nn_cifar10_cuda)
 
 ---
 

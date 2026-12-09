@@ -9,10 +9,10 @@
   <h1>The V Scientific Library</h1>
 
 [vlang.io](https://vlang.io) |
-[Docs](https://vlang.github.io/vsl) |
+[Docs](https://vlang-science.github.io/vsl) |
 [ML Roadmap](./docs/ML_ROADMAP.md) |
 [Examples](./examples/) |
-[Releases](https://github.com/vlang/vsl/releases) |
+[Releases](https://github.com/vlang-science/vsl/releases) |
 [Contributing](CONTRIBUTING.md)
 
 [![Mentioned in Awesome V][awesomevbadge]][awesomevurl]
@@ -49,7 +49,7 @@ file](./LICENSE).
 
 <div align="center">
 
-<a href="https://github.com/vlang/vtl">
+<a href="https://github.com/vlang-science/vtl">
   <img
     src="static/vtl-promo-banner.svg"
     alt="Build machine learning in V with VTL"
@@ -57,8 +57,8 @@ file](./LICENSE).
   >
 </a>
 
-[Get started with VTL](https://github.com/vlang/vtl) ·
-[VTL tutorials](https://github.com/vlang/vtl/tree/main/docs) ·
+[Get started with VTL](https://github.com/vlang-science/vtl) ·
+[VTL tutorials](https://github.com/vlang-science/vtl/tree/main/docs) ·
 [ML roadmap](./docs/ML_ROADMAP.md)
 
 </div>
@@ -92,7 +92,7 @@ file](./LICENSE).
 
 ## 📖 Documentation
 
-Visit [VSL Documentation](https://vlang.github.io/vsl) to explore all supported features and APIs.
+Visit [VSL Documentation](https://vlang-science.github.io/vsl) to explore all supported features and APIs.
 
 <details>
   <summary>VSL architecture</summary>
@@ -113,7 +113,7 @@ Visit [VSL Documentation](https://vlang.github.io/vsl) to explore all supported 
 | CUDA backend | [cuda/README.md](cuda/README.md) |
 | Vulkan backend | [vulkan/README.md](vulkan/README.md) |
 | Benchmarks | [benchmarks/README.md](benchmarks/README.md) |
-| Tensor/autograd/NN layer | [VTL](https://github.com/vlang/vtl) |
+| Tensor/autograd/NN layer | [VTL](https://github.com/vlang-science/vtl) |
 
 VSL is a comprehensive Scientific Computing Library offering a rich ecosystem of
 mathematical and computational modules. The library provides both pure-V
@@ -177,7 +177,7 @@ are not required for the default CPU beta path.
 | CUDA | `-d cuda` | cuBLAS/cuDNN GEMM, activations, softmax, Conv2D, V-owned LayerNorm kernel (f32/f64) | VTL CUDA training |
 | Vulkan | `-d vulkan` | GEMM, Conv2D im2col, elementwise ops, fused Adam shader | VTL f32 Vulkan training |
 
-For neural networks, use [VTL](https://github.com/vlang/vtl): VSL owns the
+For neural networks, use [VTL](https://github.com/vlang-science/vtl): VSL owns the
 compute primitives, and VTL owns tensors, autograd, layers, losses, optimizers,
 datasets, and training loops.
 
@@ -197,7 +197,7 @@ v install vsl
 **Via vpkg:**
 
 ```sh
-vpkg get https://github.com/vlang/vsl
+vpkg get https://github.com/vlang-science/vsl
 ```
 
 ### 🐳 Docker Development Environment
@@ -285,17 +285,17 @@ See [benchmarks/README.md](./benchmarks/README.md) for detailed benchmark docume
 
 ## 👥 Contributors
 
-<a href="https://github.com/vlang/vsl/contributors">
-  <img src="https://contrib.rocks/image?repo=vlang/vsl" alt="VSL contributors"/>
+<a href="https://github.com/vlang-science/vsl/contributors">
+  <img src="https://contrib.rocks/image?repo=vlang-science/vsl" alt="VSL contributors"/>
 </a>
 
 Made with [contributors-img](https://contrib.rocks).
 
 [awesomevbadge]: https://awesome.re/mentioned-badge.svg
-[workflowbadge]: https://github.com/vlang/vsl/actions/workflows/ci.yml/badge.svg
-[deploydocsbadge]: https://github.com/vlang/vsl/actions/workflows/deploy-docs.yml/badge.svg
-[benchmarksbadge]: https://github.com/vlang/vsl/actions/workflows/benchmarks.yml/badge.svg
-[megalinterbadge]: https://github.com/vlang/vsl/actions/workflows/mega-linter.yml/badge.svg
+[workflowbadge]: https://github.com/vlang-science/vsl/actions/workflows/ci.yml/badge.svg
+[deploydocsbadge]: https://github.com/vlang-science/vsl/actions/workflows/deploy-docs.yml/badge.svg
+[benchmarksbadge]: https://github.com/vlang-science/vsl/actions/workflows/benchmarks.yml/badge.svg
+[megalinterbadge]: https://github.com/vlang-science/vsl/actions/workflows/mega-linter.yml/badge.svg
 [licensebadge]: https://img.shields.io/badge/License-MIT-blue.svg
 [ModulesBadge]: https://img.shields.io/badge/modules-reference-027d9c?logo=v
 [ScientificComputingBadge]: https://img.shields.io/badge/scientific-computing-027d9c
@@ -303,10 +303,10 @@ Made with [contributors-img](https://contrib.rocks).
 [VulkanOptionalBadge]: https://img.shields.io/badge/Vulkan-optional-ac162c?logo=vulkan
 [VtlPoweredBadge]: https://img.shields.io/badge/VTL-powered-027d9c?logo=v
 [awesomevurl]: https://github.com/vlang/awesome-v/blob/master/README.md#scientific-computing
-[workflowurl]: https://github.com/vlang/vsl/actions/workflows/ci.yml
-[deploydocsurl]: https://github.com/vlang/vsl/actions/workflows/deploy-docs.yml
-[benchmarksurl]: https://github.com/vlang/vsl/actions/workflows/benchmarks.yml
-[megalinterurl]: https://github.com/vlang/vsl/actions/workflows/mega-linter.yml
-[licenseurl]: https://github.com/vlang/vsl/blob/main/LICENSE
-[ModulesUrl]: https://vlang.github.io/vsl/
-[VtlPoweredUrl]: https://github.com/vlang/vtl
+[workflowurl]: https://github.com/vlang-science/vsl/actions/workflows/ci.yml
+[deploydocsurl]: https://github.com/vlang-science/vsl/actions/workflows/deploy-docs.yml
+[benchmarksurl]: https://github.com/vlang-science/vsl/actions/workflows/benchmarks.yml
+[megalinterurl]: https://github.com/vlang-science/vsl/actions/workflows/mega-linter.yml
+[licenseurl]: https://github.com/vlang-science/vsl/blob/main/LICENSE
+[ModulesUrl]: https://vlang-science.github.io/vsl/
+[VtlPoweredUrl]: https://github.com/vlang-science/vtl

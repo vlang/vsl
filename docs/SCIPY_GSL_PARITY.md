@@ -43,48 +43,48 @@ API. Recheck upstream documentation when updating this tracker.
 
 The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
 gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang/vsl/issues/558). In ML, `vsl.ml.PCA` now
+open in [#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
-mixtures remain open in [#518](https://github.com/vlang/vsl/issues/518). In
+mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
 `vsl.metrics`, sigmoid and isotonic calibration plus caller-partitioned
 cross-fitted calibration are available; multiclass calibration remains open in
-[#589](https://github.com/vlang/vsl/issues/589). `vsl.preprocessing` offers
+[#589](https://github.com/vlang-science/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
 scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
 and `LinReg`; other estimators, ONNX export, and cross-version compatibility
-matrices remain open in [#580](https://github.com/vlang/vsl/issues/580).
+matrices remain open in [#580](https://github.com/vlang-science/vsl/issues/580).
 `vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
 and boosting regressors remain open in
-[#517](https://github.com/vlang/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
+[#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
 `decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
-and stacking remain open in [#516](https://github.com/vlang/vsl/issues/516).
+and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
 `vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
 positive-definite CSR matrices with multiple right-hand sides;
 backend-dispatched sparse direct solvers remain in
-[#567](https://github.com/vlang/vsl/issues/567). `vsl.fun.bessel_jv` and
+[#567](https://github.com/vlang-science/vsl/issues/567). `vsl.fun.bessel_jv` and
 `bessel_iv` add real-order J and I; fractional Y and K remain open in
-[#541](https://github.com/vlang/vsl/issues/541). `vsl.la.CCMatrix` now supports
+[#541](https://github.com/vlang-science/vsl/issues/541). `vsl.la.CCMatrix` now supports
 validated matvec and transpose matvec; broader sparse formats and solvers remain
-in [#524](https://github.com/vlang/vsl/issues/524). `vsl.preprocessing` now has
+in [#524](https://github.com/vlang-science/vsl/issues/524). `vsl.preprocessing` now has
 versioned, validated scaler artifacts for train/inference parity; artifacts for
 the remaining transformers stay in
-[#514](https://github.com/vlang/vsl/issues/514). `vsl.compute` now has shared
+[#514](https://github.com/vlang-science/vsl/issues/514). `vsl.compute` now has shared
 deterministic stress fixtures with shape/seed/tolerance diagnostics for GEMM,
 GEMV, elementwise, reductions, and convolution; hosted cross-backend coverage
-remains in [#527](https://github.com/vlang/vsl/issues/527). A matched VSL/NumPy
+remains in [#527](https://github.com/vlang-science/vsl/issues/527). A matched VSL/NumPy
 linear-fit benchmark with identical seeded fixtures and pre-timing verification
 is available; broader scikit-learn and GSL comparisons remain in
-[#529](https://github.com/vlang/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
+[#529](https://github.com/vlang-science/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
 partitioning layer; real multi-device execution remains in
-[#525](https://github.com/vlang/vsl/issues/525). `vsl.ndimage` now provides N-dimensional arrays with five boundary modes,
+[#525](https://github.com/vlang-science/vsl/issues/525). `vsl.ndimage` now provides N-dimensional arrays with five boundary modes,
 Gaussian and median filters, Sobel gradients, binary morphology, and
 face-connected component labeling; additional filter families and connectivity
-options remain in [#585](https://github.com/vlang/vsl/issues/585). Authoritative API
+options remain in [#585](https://github.com/vlang-science/vsl/issues/585). Authoritative API
 references for each domain follow:
 
 ### Dense and sparse linear algebra
@@ -108,18 +108,18 @@ See SciPy [`linalg`][scipy-linalg] and [`sparse`][scipy-sparse], and GSL
 
 VSL includes gamma/log-gamma, digamma, error functions, integer-order
 cylindrical and spherical Bessel functions, and selected other functions.
-Inverse error functions shipped in [#540](https://github.com/vlang/vsl/issues/540).
+Inverse error functions shipped in [#540](https://github.com/vlang-science/vsl/issues/540).
 Airy functions Ai, Bi and their derivatives, with scaled forms, ship in
-[#556](https://github.com/vlang/vsl/issues/556) (`fun/airy.v`, validated against high-precision
+[#556](https://github.com/vlang-science/vsl/issues/556) (`fun/airy.v`, validated against high-precision
 references and the Wronskian identity; see `examples/airy_turning_point`).
 Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
-[#557](https://github.com/vlang/vsl/issues/557) (`fun/elliptic.v`, using the
+[#557](https://github.com/vlang-science/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, and other special functions remain tracked in
-[#541](https://github.com/vlang/vsl/issues/541), [#543](https://github.com/vlang/vsl/issues/543),
-and [#558](https://github.com/vlang/vsl/issues/558).
+[#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
+and [#558](https://github.com/vlang-science/vsl/issues/558).
 Compare SciPy [`special`][scipy-special] and GSL [`special functions`][gsl-special].
 
 ### Statistics and probability
@@ -147,8 +147,8 @@ See the
 [statistics module](../stats/README.md) and SciPy
 [`stats`][scipy-stats]
 and GSL [`statistics`][gsl-statistics], [`random generation`][gsl-rng], and
-[`distributions`][gsl-randist]. Follow-ups: [#523](https://github.com/vlang/vsl/issues/523)
-and [#572](https://github.com/vlang/vsl/issues/572).
+[`distributions`][gsl-randist]. Follow-ups: [#523](https://github.com/vlang-science/vsl/issues/523)
+and [#572](https://github.com/vlang-science/vsl/issues/572).
 
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
@@ -174,8 +174,8 @@ See SciPy
 [`optimize`][scipy-optimize], and [`integrate`][scipy-integrate], plus GSL
 [`interpolation`][gsl-interp], [`roots`][gsl-roots], [`minimization`][gsl-min],
 [`integration`][gsl-integration], and [`ODE solvers`][gsl-ode]. Track these in
-[#520](https://github.com/vlang/vsl/issues/520), [#521](https://github.com/vlang/vsl/issues/521),
-[#522](https://github.com/vlang/vsl/issues/522), and [#562](https://github.com/vlang/vsl/issues/562).
+[#520](https://github.com/vlang-science/vsl/issues/520), [#521](https://github.com/vlang-science/vsl/issues/521),
+[#522](https://github.com/vlang-science/vsl/issues/522), and [#562](https://github.com/vlang-science/vsl/issues/562).
 The existing VSL integration guide is not evidence of an implementation.
 
 ### FFT and signal processing
@@ -187,10 +187,10 @@ Bartlett, boxcar, Kaiser), direct convolution and correlation with
 filtering with reusable streaming state, and one-level orthonormal Haar
 forward/inverse transforms. FIR/IIR design routines, resampling, filter-design
 fixtures beyond hand-checked coefficients, and wavelet families other than
-Haar are intentionally omitted; see [#560](https://github.com/vlang/vsl/issues/560).
+Haar are intentionally omitted; see [#560](https://github.com/vlang-science/vsl/issues/560).
 See SciPy [`fft`][scipy-fft] and [`signal`][scipy-signal], and GSL [`FFT`][gsl-fft]
-and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang/vsl/issues/527)
-and [#528](https://github.com/vlang/vsl/issues/528).
+and [`wavelets`][gsl-wavelet]. Follow-ups: [#527](https://github.com/vlang-science/vsl/issues/527)
+and [#528](https://github.com/vlang-science/vsl/issues/528).
 
 ### Multidimensional image processing
 
@@ -199,19 +199,19 @@ components, or binary morphology was found. These N-dimensional operations are
 distinct from the time-series filters, windows, convolution, and wavelets in
 the signal-processing scope. SciPy's [`ndimage`][scipy-ndimage] is the
 reference; VSL tracks the portable API and differential coverage in
-[#585](https://github.com/vlang/vsl/issues/585).
+[#585](https://github.com/vlang-science/vsl/issues/585).
 
 ### Machine learning, plotting, and backends
 
 VSL has selected ML estimators and workflows; its coverage is much smaller than
 scikit-learn. SciPy and GSL are not direct plotting-framework comparators;
-VSL's model plotting adapters are tracked in [#545](https://github.com/vlang/vsl/issues/545).
+VSL's model plotting adapters are tracked in [#545](https://github.com/vlang-science/vsl/issues/545).
 VSL's optional CUDA, VCL/OpenCL, and Vulkan paths add backend capabilities, but
 their supported operations depend on build flags, libraries, and hardware.
 See the [scikit-learn API](https://scikit-learn.org/stable/api/index.html) and
-follow-ups [#514](https://github.com/vlang/vsl/issues/514)–[#519](https://github.com/vlang/vsl/issues/519),
-[#525](https://github.com/vlang/vsl/issues/525), [#526](https://github.com/vlang/vsl/issues/526),
-[#529](https://github.com/vlang/vsl/issues/529), and [#530](https://github.com/vlang/vsl/issues/530).
+follow-ups [#514](https://github.com/vlang-science/vsl/issues/514)–[#519](https://github.com/vlang-science/vsl/issues/519),
+[#525](https://github.com/vlang-science/vsl/issues/525), [#526](https://github.com/vlang-science/vsl/issues/526),
+[#529](https://github.com/vlang-science/vsl/issues/529), and [#530](https://github.com/vlang-science/vsl/issues/530).
 
 ### Numerical differentiation
 
@@ -220,7 +220,7 @@ all methods, error estimates, or edge cases. Compare SciPy [`differentiate`][sci
 and GSL [`numerical differentiation`][gsl-diff]. VSL exposes multivariable
 Jacobian estimates and symmetric Hessian estimates, both with per-entry error
 estimates; continued coverage, including boundary-aware methods, is tracked in
-[#564](https://github.com/vlang/vsl/issues/564).
+[#564](https://github.com/vlang-science/vsl/issues/564).
 
 [scipy-linalg]: https://docs.scipy.org/doc/scipy-1.18.0/reference/linalg.html
 [scipy-sparse]: https://docs.scipy.org/doc/scipy-1.18.0/reference/sparse.html
@@ -281,8 +281,8 @@ contains workload-specific comparisons; those measurements do not establish
 overall superiority over SciPy, GSL, or scikit-learn. Compare equivalent
 algorithms, inputs, precision, threading, and backend configuration, and keep
 the environment and raw measurements with each result. VSL tracks matched ML
-comparisons in [#529](https://github.com/vlang/vsl/issues/529) and accelerator
-comparisons in [#528](https://github.com/vlang/vsl/issues/528).
+comparisons in [#529](https://github.com/vlang-science/vsl/issues/529) and accelerator
+comparisons in [#528](https://github.com/vlang-science/vsl/issues/528).
 
 ## Updating this tracker
 

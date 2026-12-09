@@ -1,7 +1,7 @@
 # VSL Architecture Guide
 
 This document describes the module boundaries, layout contracts, conditional compilation rules,
-persistence safety bar, and verification model of `vlang/vsl`. For operational rules and commands,
+persistence safety bar, and verification model of `vlang-science/vsl`. For operational rules and commands,
 see [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -10,13 +10,13 @@ see [`../AGENTS.md`](../AGENTS.md).
 
 ```text
 +-------------------------------------------------------------------+
-|                    vlang/vtl (Tensor & ML layer)                  |
+|                    vlang-science/vtl (Tensor & ML layer)                  |
 |  Tensor[T] | autograd | nn | amp | quantization | datasets | npy   |
 +---------------------------------+---------------------------------+
                                   | v.mod lockstep: vsl@v<version>
                                   v
 +-------------------------------------------------------------------+
-|                 vlang/vsl (numerical foundation)                  |
+|                 vlang-science/vsl (numerical foundation)                  |
 |  ml/ preprocessing/ metrics/ model_selection/ stats/ dist/ fit/   |
 |  la/ (dense + sparse)  fft/  fun/  ode/ integrate/ roots/ poly/   |
 |  blas/ (pure V, CBLAS, AVX2)  |  lapack/ (pure V, LAPACKE)        |

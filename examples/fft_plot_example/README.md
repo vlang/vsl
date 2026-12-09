@@ -19,7 +19,7 @@ visualization. Learn how to analyze frequency components of signals and visualiz
 ## 📋 Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - Optional: FFTW3 library for enhanced performance
 
 ## 🚀 Running the Example
@@ -109,7 +109,7 @@ Try modifying the example:
 
 - [FFT Algorithm Theory](https://en.wikipedia.org/wiki/Fast_Fourier_transform)
 - [FFTW3 Documentation](http://www.fftw.org/fftw3_doc/)
-- [VSL FFT Module Reference](https://github.com/vlang/vsl/tree/main/fft)
+- [VSL FFT Module Reference](https://github.com/vlang-science/vsl/tree/main/fft)
 ---
 
 Dive into signal processing with VSL! 🚀 Explore more examples in the

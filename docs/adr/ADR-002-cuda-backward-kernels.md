@@ -2,7 +2,7 @@
 
 **Status:** Accepted; phases 1–3 landed in vtl, with the LSTM revision recorded below
 
-**Tracks:** [vlang/vtl#161](https://github.com/vlang/vtl/issues/161) (backward for LSTM, Attention,
+**Tracks:** [vlang-science/vtl#161](https://github.com/vlang-science/vtl/issues/161) (backward for LSTM, Attention,
 BatchNorm, LayerNorm, Embedding, Pooling). Builds on
 [ADR-001](./ADR-001-multi-backend-gpu-compute-vsl.md).
 

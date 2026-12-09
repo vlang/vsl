@@ -306,7 +306,7 @@ coverage is added. Prefer scoped smoke tests for PR validation.
 | GEMV | square `m=n` same sizes |
 | Conv2D | `1×1×32×32`, kernel `3×3`, stride 1 |
 
-Tracked in [issue #282](https://github.com/vlang/vsl/issues/282).
+Tracked in [issue #282](https://github.com/vlang-science/vsl/issues/282).
 
 ## f32 dot precision and SciPy BLAS comparison
 

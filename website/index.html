@@ -19,7 +19,7 @@
       <a href="#modules">Modules</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="api/">API reference</a>
-      <a href="https://github.com/vlang/vsl">GitHub</a>
+      <a href="https://github.com/vlang-science/vsl">GitHub</a>
     </nav>
   </div>
 </header>
@@ -29,7 +29,7 @@
     <div>
       <div class="eyebrow">Pure V · SIMD kernels · explicit backends</div>
       <h1>The scientific engine <span class="hl">under V computing.</span></h1>
-      <p class="lede">VSL is the V Scientific Library — linear algebra, FFT, statistics, differentiation, optimization and machine-learning primitives, with SIMD kernels and optional OpenBLAS, LAPACKE, CUDA and Vulkan backends. It is the backend that powers <a href="https://vlang.github.io/vtl">VTL</a> tensors.</p>
+      <p class="lede">VSL is the V Scientific Library — linear algebra, FFT, statistics, differentiation, optimization and machine-learning primitives, with SIMD kernels and optional OpenBLAS, LAPACKE, CUDA and Vulkan backends. It is the backend that powers <a href="https://vlang-science.github.io/vtl">VTL</a> tensors.</p>
       <div class="btns">
         <a class="btn primary" href="getting-started.html">Start computing</a>
         <a class="btn" href="api/">Browse the API</a>
@@ -85,32 +85,32 @@ fn main() {
       <article class="feature">
         <h3>Linear algebra &amp; BLAS</h3>
         <p><code>vsl.la</code>, <code>vsl.blas</code> and <code>vsl.lapack</code>: dense matrices, solvers, least squares, eigensolvers — SIMD-vectorized pure-V kernels with optional OpenBLAS/LAPACKE acceleration.</p>
-        <a class="more" href="https://github.com/vlang/vsl/tree/main/la">vsl.la →</a>
+        <a class="more" href="https://github.com/vlang-science/vsl/tree/main/la">vsl.la →</a>
       </article>
       <article class="feature">
         <h3>Transforms &amp; calculus</h3>
         <p><code>vsl.fft</code> for spectral work, <code>vsl.deriv</code> and <code>vsl.diff</code> for numerical differentiation (GSL-inspired), plus integration and interpolation helpers.</p>
-        <a class="more" href="https://github.com/vlang/vsl/tree/main/fft">vsl.fft →</a>
+        <a class="more" href="https://github.com/vlang-science/vsl/tree/main/fft">vsl.fft →</a>
       </article>
       <article class="feature">
         <h3>Statistics &amp; ML primitives</h3>
         <p><code>vsl.dist</code>, <code>vsl.metrics</code>, <code>vsl.ml</code> and <code>vsl.model_selection</code>: distributions, histograms, evaluation metrics and classic model building blocks.</p>
-        <a class="more" href="https://github.com/vlang/vsl/tree/main/ml">vsl.ml →</a>
+        <a class="more" href="https://github.com/vlang-science/vsl/tree/main/ml">vsl.ml →</a>
       </article>
       <article class="feature">
         <h3>Geometry &amp; quaternions</h3>
         <p><code>vsl.gm</code> and quaternion support for 3D work, alongside graph algorithms in <code>vsl.graph</code> and data I/O in <code>vsl.inout</code>.</p>
-        <a class="more" href="https://github.com/vlang/vsl/tree/main/gm">vsl.gm →</a>
+        <a class="more" href="https://github.com/vlang-science/vsl/tree/main/gm">vsl.gm →</a>
       </article>
       <article class="feature">
         <h3>Accelerators</h3>
         <p>Optional CUDA and Vulkan compute paths, MPI parallelism, and a multi-backend compute layer — enabled explicitly, never silently assumed.</p>
-        <a class="more" href="https://github.com/vlang/vsl/blob/main/docs/advanced/02a-cuda-gpu.md">GPU guide →</a>
+        <a class="more" href="https://github.com/vlang-science/vsl/blob/main/docs/advanced/02a-cuda-gpu.md">GPU guide →</a>
       </article>
       <article class="feature">
         <h3>The tensor frontend</h3>
         <p>VTL builds N-dimensional tensors, autograd and neural networks on top of these kernels — NumPy/PyTorch-style computing with VSL underneath.</p>
-        <a class="more" href="https://vlang.github.io/vtl">VTL website →</a>
+        <a class="more" href="https://vlang-science.github.io/vtl">VTL website →</a>
       </article>
     </div>
   </section>
@@ -124,14 +124,14 @@ fn main() {
       <div class="stat"><div class="big">8.47 ms</div><div class="lbl">VSL + OpenBLAS — 1024×1024 GEMM (NumPy: 17.38 ms)</div></div>
       <div class="stat"><div class="big">1.9×</div><div class="lbl">SIMD vs scalar f64 unit-stride dot, 1M elements, -prod build</div></div>
     </div>
-    <p class="note">Method: compile with <code>-prod</code> first, then execute the binary — never <code>v run</code> for timings. Reproduce from the <a href="https://github.com/vlang/vsl/tree/main/benchmarks">benchmarks directory</a>.</p>
+    <p class="note">Method: compile with <code>-prod</code> first, then execute the binary — never <code>v run</code> for timings. Reproduce from the <a href="https://github.com/vlang-science/vsl/tree/main/benchmarks">benchmarks directory</a>.</p>
   </section>
 
   <hr class="rule">
   <section id="roadmap">
     <h2>Where VSL is heading</h2>
     <p class="sub">The ML roadmap tracks the march toward a complete scientific backend for VTL: broader decompositions, correctly-rounded elementary functions, operator coverage for every public struct, and Enoki-style SIMD data layouts for hot kernels.</p>
-    <p><a href="https://github.com/vlang/vsl/blob/main/docs/ML_ROADMAP.md">Read the ML roadmap →</a> · <a href="https://github.com/vlang/vsl/issues">Open issues →</a></p>
+    <p><a href="https://github.com/vlang-science/vsl/blob/main/docs/ML_ROADMAP.md">Read the ML roadmap →</a> · <a href="https://github.com/vlang-science/vsl/issues">Open issues →</a></p>
   </section>
 
   </main>
@@ -142,23 +142,23 @@ fn main() {
         <ul>
           <li><a href="getting-started.html">Getting started</a></li>
           <li><a href="api/">API reference</a></li>
-          <li><a href="https://github.com/vlang/vsl/tree/main/examples">Examples</a></li>
+          <li><a href="https://github.com/vlang-science/vsl/tree/main/examples">Examples</a></li>
         </ul>
       </div>
       <div>
         <h4>Project</h4>
         <ul>
-          <li><a href="https://github.com/vlang/vsl">GitHub repository</a></li>
-          <li><a href="https://github.com/vlang/vsl/issues">Issues</a></li>
-          <li><a href="https://github.com/vlang/vsl/blob/main/docs/ML_ROADMAP.md">ML roadmap</a></li>
+          <li><a href="https://github.com/vlang-science/vsl">GitHub repository</a></li>
+          <li><a href="https://github.com/vlang-science/vsl/issues">Issues</a></li>
+          <li><a href="https://github.com/vlang-science/vsl/blob/main/docs/ML_ROADMAP.md">ML roadmap</a></li>
         </ul>
       </div>
       <div>
         <h4>Family</h4>
         <ul>
-          <li><a href="https://vlang.github.io/vtl">VTL — V Tensor Library</a></li>
+          <li><a href="https://vlang-science.github.io/vtl">VTL — V Tensor Library</a></li>
           <li><a href="https://vlang.io">V language</a></li>
-          <li><a href="https://github.com/vlang/vsl/blob/main/LICENSE">MIT License</a></li>
+          <li><a href="https://github.com/vlang-science/vsl/blob/main/LICENSE">MIT License</a></li>
         </ul>
       </div>
     </div>

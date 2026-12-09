@@ -65,7 +65,7 @@ Added a helper function and verified tests locally.`;
 	});
 	assert.equal(resBlank.fails.length, 1);
 	assert.match(resBlank.fails[0], /CONTRIBUTING\.md/);
-	assert.match(resBlank.fails[0], /projects\/8/);
+	assert.match(resBlank.fails[0], /vlang-science\/projects\/1/);
 
 	const resCommented = runEval({
 		title: 'nn: add helper',
@@ -80,8 +80,8 @@ test('passes issue gate for keyword + reference forms', () => {
 		'refs #456\n\nImplemented helper and ran local tests.',
 		'Part of #12\n\nImplemented helper and ran local tests.',
 		'Fixed: #9 and verified locally with the targeted tests.',
-		'Resolves vlang/vsl#77 after discussion, tests pass locally.',
-		'Closes https://github.com/vlang/vsl/issues/732 with local tests.',
+		'Resolves vlang-science/vsl#77 after discussion, tests pass locally.',
+		'Closes https://github.com/vlang-science/vsl/issues/732 with local tests.',
 		'Fixes other-org/other-repo#5 as discussed; verified locally.',
 	]) {
 		const res = runEval({ title: 'nn: add helper', body });
@@ -95,7 +95,7 @@ test('fails for bare issue numbers, title-only PR numbers and commented keywords
 		['nn: add helper', 'Implemented helper (#123) and ran local tests cleanly.'],
 		['nn: add helper (#789)', 'Implemented helper and ran local tests cleanly.'],
 		['Closes #789', 'Implemented helper and ran local tests cleanly.'],
-		['nn: add helper', 'Bare URL https://github.com/vlang/vsl/issues/732 only.'],
+		['nn: add helper', 'Bare URL https://github.com/vlang-science/vsl/issues/732 only.'],
 		['nn: add helper', '<!-- Closes #999 -->\nImplemented helper and ran tests.'],
 		['nn: add helper', 'Closes #\n\nImplemented helper and ran local tests.'],
 		['nn: add helper', 'Disclosed #123 is unrelated; implemented helper and tests.'],

@@ -27,7 +27,7 @@ Each example should contain:
 ## 📋 Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - [Any additional system dependencies]
 - [Recommended: Link to relevant tutorial if applicable]
 

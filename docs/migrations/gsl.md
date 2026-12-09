@@ -51,8 +51,8 @@ v run ./vsl/examples/migration_gsl/main.v
 | `gsl_sf_erf`, `gsl_sf_gamma` | `vsl.fun.erf`, `vsl.fun.gamma` | Portable pure-V |
 
 `solve_implicit_euler` and `ellipk` are both available on `main`, added by
-[PR #695](https://github.com/vlang/vsl/pull/695) and
-[PR #694](https://github.com/vlang/vsl/pull/694) respectively.
+[PR #695](https://github.com/vlang-science/vsl/pull/695) and
+[PR #694](https://github.com/vlang-science/vsl/pull/694) respectively.
 
 ## Conventions
 
@@ -67,11 +67,11 @@ These capabilities are not on `main` yet. Track them with the linked PRs and
 issues rather than assuming a drop-in replacement:
 
 - Real-order Bessel `Jv` / `Iv` (`gsl_sf_bessel_Jnu`) —
-  [PR #708](https://github.com/vlang/vsl/pull/708) and
-  [#541](https://github.com/vlang/vsl/issues/541).
+  [PR #708](https://github.com/vlang-science/vsl/pull/708) and
+  [#541](https://github.com/vlang-science/vsl/issues/541).
 - Seeded, independent RNG state (`gsl_rng`). There is no `vsl.random` module;
-  the work targets `vsl.dist` — [#523](https://github.com/vlang/vsl/issues/523).
+  the work targets `vsl.dist` — [#523](https://github.com/vlang-science/vsl/issues/523).
 - Broader ODE families and general dense output —
-  [#521](https://github.com/vlang/vsl/issues/521).
+  [#521](https://github.com/vlang-science/vsl/issues/521).
 - Backend-dispatched sparse direct solvers and iterative solvers for
-  `CCMatrix` — [#567](https://github.com/vlang/vsl/issues/567).
+  `CCMatrix` — [#567](https://github.com/vlang-science/vsl/issues/567).

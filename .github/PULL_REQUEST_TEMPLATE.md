@@ -7,12 +7,12 @@ A bare #123 or a PR number in the title does not count. Text in HTML comments is
 Closes #
 
 ## Summary
-<!-- Describe what this PR changes and why; link ROADMAP.md / Project #8 context. -->
+<!-- Describe what this PR changes and why; link ROADMAP.md / Project #1 context. -->
 
 ## Architecture & Module Placement
 - [ ] This change fits into canonical existing modules documented in `AGENTS.md` and
   `docs/ARCHITECTURE.md` (no unnecessary new top-level directories or submodules).
-- [ ] Tensors, autograd, and neural-network code belong in `vlang/vtl`, not here.
+- [ ] Tensors, autograd, and neural-network code belong in `vlang-science/vtl`, not here.
 - [ ] Paired `_d_*` / `_notd_*` stubs remain synchronized (if touching conditional backend code).
 - [ ] Row-major public API and column-major backend conversions are preserved (if touching
   `blas/`, `compute/`, or GPU backends).

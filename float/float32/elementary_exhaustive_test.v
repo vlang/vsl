@@ -29,7 +29,7 @@ import vsl.float.float64 as f64m
 // There is no input
 // in those ranges whose f32 result could round the wrong way.
 // Extending this style of proof to every range is the remaining work
-// of vlang/vsl#65; a full f64 exhaustive pass is impossible (2^52
+// of vlang-science/vsl#65; a full f64 exhaustive pass is impossible (2^52
 // inputs per binade), so f64 relies on the double-double evaluation
 // validated against 200-bit references.
 //

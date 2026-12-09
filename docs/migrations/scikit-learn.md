@@ -70,17 +70,17 @@ These capabilities are not on `main` yet. Track them with the linked PRs and
 issues rather than assuming a drop-in replacement:
 
 - `AdaBoostClassifier` and other probabilistic or ensemble estimators —
-  [#516](https://github.com/vlang/vsl/issues/516).
+  [#516](https://github.com/vlang-science/vsl/issues/516).
 - SVR, gradient boosting, ExtraTrees, voting, and stacking —
-  [#517](https://github.com/vlang/vsl/issues/517).
+  [#517](https://github.com/vlang-science/vsl/issues/517).
 - DBSCAN, agglomerative clustering, Gaussian mixtures, and PCA beyond the
-  available estimator — [#518](https://github.com/vlang/vsl/issues/518).
+  available estimator — [#518](https://github.com/vlang-science/vsl/issues/518).
 - Artifact persistence for `LinReg` and other estimators —
-  [#580](https://github.com/vlang/vsl/issues/580).
+  [#580](https://github.com/vlang-science/vsl/issues/580).
 - Artifact persistence for transformers (`StandardScaler.save_json` /
   `preprocessing.load_scaler_artifact`) —
-  [PR #710](https://github.com/vlang/vsl/pull/710).
+  [PR #710](https://github.com/vlang-science/vsl/pull/710).
 - ONNX export and cross-version artifact compatibility —
-  [#580](https://github.com/vlang/vsl/issues/580).
+  [#580](https://github.com/vlang-science/vsl/issues/580).
 - Leakage-safe RFE and sequential feature selection are available with
   caller-supplied scoring; see `preprocessing/README.md`.

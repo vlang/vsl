@@ -1,6 +1,6 @@
 # VSL — ML Roadmap & Launch Tracking
 
-Maintainer planning: **https://github.com/orgs/vlang/projects/8** (Vlang ML Roadmap — VSL + VTL; may require project access)
+Maintainer planning: **https://github.com/orgs/vlang-science/projects/1** (Vlang ML Roadmap — VSL + VTL; may require project access)
 
 Repo roadmap: [ROADMAP.md](../ROADMAP.md) · CUDA: [cuda/README.md](../cuda/README.md)
 
@@ -8,30 +8,30 @@ Repo roadmap: [ROADMAP.md](../ROADMAP.md) · CUDA: [cuda/README.md](../cuda/READ
 
 | Issue | Topic |
 |-------|--------|
-| [#236](https://github.com/vlang/vsl/issues/236) | Multi-backend GPU architecture |
-| [#237](https://github.com/vlang/vsl/issues/237)–[#239](https://github.com/vlang/vsl/issues/239) | Vulkan / CUDA / OpenCL foundations |
-| [#280](https://github.com/vlang/vsl/issues/280) | Core CUDA kernels; LayerNorm follow-up: [#550](https://github.com/vlang/vsl/issues/550) |
-| [#281](https://github.com/vlang/vsl/issues/281) | GPU numerical validation tests |
-| [#282](https://github.com/vlang/vsl/issues/282) | vs NumPy benchmarks + PR comments |
-| [#283](https://github.com/vlang/vsl/issues/283)–[#285](https://github.com/vlang/vsl/issues/285) | Vulkan gating, conv2d, `ComputeContext` tests |
-| [#304](https://github.com/vlang/vsl/pull/304) | Vulkan Conv2D backward `d_weight` GEMM layout fix |
-| [#305](https://github.com/vlang/vsl/pull/305) | Vulkan `vector_mul`, `vector_sqrt`, fused f32 `adam_step` shader |
-| [#328](https://github.com/vlang/vsl/issues/328) | Expanded Windows test coverage and portable test-runner cleanup (#394) |
-| [#534](https://github.com/vlang/vsl/issues/534) | Incremental and sample-weighted GaussianNB fitting (#536) |
-| [#540](https://github.com/vlang/vsl/issues/540) | Inverse error functions with domain and tail coverage |
-| [#547](https://github.com/vlang/vsl/issues/547) | Scaled complementary error function with positive-tail handling |
-| [#546](https://github.com/vlang/vsl/issues/546)/[#561](https://github.com/vlang/vsl/pull/561) | SciPy/GSL capability parity tracker |
-| [#562](https://github.com/vlang/vsl/issues/562)/[#563](https://github.com/vlang/vsl/pull/563) | Public Brent root solver with bounded diagnostics |
-| [#559](https://github.com/vlang/vsl/issues/559)/[#582](https://github.com/vlang/vsl/pull/582) | Descriptive sample statistics and runnable example |
+| [#236](https://github.com/vlang-science/vsl/issues/236) | Multi-backend GPU architecture |
+| [#237](https://github.com/vlang-science/vsl/issues/237)–[#239](https://github.com/vlang-science/vsl/issues/239) | Vulkan / CUDA / OpenCL foundations |
+| [#280](https://github.com/vlang-science/vsl/issues/280) | Core CUDA kernels; LayerNorm follow-up: [#550](https://github.com/vlang-science/vsl/issues/550) |
+| [#281](https://github.com/vlang-science/vsl/issues/281) | GPU numerical validation tests |
+| [#282](https://github.com/vlang-science/vsl/issues/282) | vs NumPy benchmarks + PR comments |
+| [#283](https://github.com/vlang-science/vsl/issues/283)–[#285](https://github.com/vlang-science/vsl/issues/285) | Vulkan gating, conv2d, `ComputeContext` tests |
+| [#304](https://github.com/vlang-science/vsl/pull/304) | Vulkan Conv2D backward `d_weight` GEMM layout fix |
+| [#305](https://github.com/vlang-science/vsl/pull/305) | Vulkan `vector_mul`, `vector_sqrt`, fused f32 `adam_step` shader |
+| [#328](https://github.com/vlang-science/vsl/issues/328) | Expanded Windows test coverage and portable test-runner cleanup (#394) |
+| [#534](https://github.com/vlang-science/vsl/issues/534) | Incremental and sample-weighted GaussianNB fitting (#536) |
+| [#540](https://github.com/vlang-science/vsl/issues/540) | Inverse error functions with domain and tail coverage |
+| [#547](https://github.com/vlang-science/vsl/issues/547) | Scaled complementary error function with positive-tail handling |
+| [#546](https://github.com/vlang-science/vsl/issues/546)/[#561](https://github.com/vlang-science/vsl/pull/561) | SciPy/GSL capability parity tracker |
+| [#562](https://github.com/vlang-science/vsl/issues/562)/[#563](https://github.com/vlang-science/vsl/pull/563) | Public Brent root solver with bounded diagnostics |
+| [#559](https://github.com/vlang-science/vsl/issues/559)/[#582](https://github.com/vlang-science/vsl/pull/582) | Descriptive sample statistics and runnable example |
 
 **VTL (downstream):** CUDA Phases 1–4, f32 autograd/training, Vulkan Linear,
 Conv2D, ReLU/Sigmoid, and Adam are wired into the `nn_cifar10_vulkan` smoke.
 
 ## Beta gate (platform validation)
 
-The OpenBLAS and macOS issues [#91](https://github.com/vlang/vsl/issues/91) and
-[#330](https://github.com/vlang/vsl/issues/330) are closed after the build and
-test-runner fixes landed. PR [#507](https://github.com/vlang/vsl/pull/507) was
+The OpenBLAS and macOS issues [#91](https://github.com/vlang-science/vsl/issues/91) and
+[#330](https://github.com/vlang-science/vsl/issues/330) are closed after the build and
+test-runner fixes landed. PR [#507](https://github.com/vlang-science/vsl/pull/507) was
 merged on 2026-10-14. Its Windows job failed during **Setup V** before tests
 ran; Linux and macOS jobs remained queued at the latest check. The merge does
 not establish that exhaustive-test ranges pass on those platforms.
@@ -40,7 +40,7 @@ not establish that exhaustive-test ranges pass on those platforms.
 
 | Tracking item | Remaining work |
 |---------------|----------------|
-| [#160](https://github.com/vlang/vsl/issues/160) (closed) | Automatic GPU selection/partial offload; multi-GPU execution remains TODO. |
+| [#160](https://github.com/vlang-science/vsl/issues/160) (closed) | Automatic GPU selection/partial offload; multi-GPU execution remains TODO. |
 | Phase I | GPU memory pool / zero-copy |
 | — | CUDA variants of `benchmarks/vs_numpy/` in CI |
 | — | Extended Vulkan↔CUDA numerical cross-check |
@@ -53,39 +53,39 @@ remain part of the benchmark suite. Issue #34's closure records operator
 support for the arithmetic struct types present at that time.
 
 **Current open issue inventory (checked 2026-10-14):**
-[#65](https://github.com/vlang/vsl/issues/65) and the following scoped
+[#65](https://github.com/vlang-science/vsl/issues/65) and the following scoped
 follow-ups. The repository issue list is the source for live status.
 
-- [#514](https://github.com/vlang/vsl/issues/514) preprocessing transformers and pipelines
-- [#515](https://github.com/vlang/vsl/issues/515) cross-validation and model selection
-- [#516](https://github.com/vlang/vsl/issues/516) probabilistic and ensemble estimators
-- [#517](https://github.com/vlang/vsl/issues/517) regression estimator coverage
-- [#518](https://github.com/vlang/vsl/issues/518) clustering and decomposition
-- [#519](https://github.com/vlang/vsl/issues/519) nearest-neighbor APIs
-- [#520](https://github.com/vlang/vsl/issues/520) root finding and minimization
-- [#521](https://github.com/vlang/vsl/issues/521) quadrature and ODE solvers
-- [#522](https://github.com/vlang/vsl/issues/522) interpolation and splines
-- [#523](https://github.com/vlang/vsl/issues/523) probability distributions and RNG
-- [#524](https://github.com/vlang/vsl/issues/524) sparse formats and iterative solvers
-- [#525](https://github.com/vlang/vsl/issues/525) multi-GPU dispatch
-- [#526](https://github.com/vlang/vsl/issues/526) GPU memory pools and zero-copy storage
-- [#527](https://github.com/vlang/vsl/issues/527) cross-backend numerical stress validation
-- [#528](https://github.com/vlang/vsl/issues/528) CUDA benchmark variants
-- [#529](https://github.com/vlang/vsl/issues/529) scikit-learn and GSL comparisons
-- [#530](https://github.com/vlang/vsl/issues/530) migration guides
-- [#541](https://github.com/vlang/vsl/issues/541) fractional-order and spherical Bessel families
-- [#543](https://github.com/vlang/vsl/issues/543) Bessel numerical error estimates
-- [#545](https://github.com/vlang/vsl/issues/545) generic plotting adapters for VSL models
-- [#550](https://github.com/vlang/vsl/issues/550) CUDA LayerNorm GPU path and capability reporting
-- [#556](https://github.com/vlang/vsl/issues/556) Airy functions
-- [#557](https://github.com/vlang/vsl/issues/557) elliptic integrals and Jacobi functions
-- [#558](https://github.com/vlang/vsl/issues/558) broader special-function families
-- [#567](https://github.com/vlang/vsl/issues/567) sparse direct solvers and reusable factorizations
-- [#572](https://github.com/vlang/vsl/issues/572) inferential tests and confidence intervals
-- [#580](https://github.com/vlang/vsl/issues/580) model persistence and portable export
-- [#585](https://github.com/vlang/vsl/issues/585) multidimensional image filters and morphology (SciPy `ndimage`)
-- [#560](https://github.com/vlang/vsl/issues/560) signal processing and wavelet APIs
-- [#564](https://github.com/vlang/vsl/issues/564) numerical differentiation
+- [#514](https://github.com/vlang-science/vsl/issues/514) preprocessing transformers and pipelines
+- [#515](https://github.com/vlang-science/vsl/issues/515) cross-validation and model selection
+- [#516](https://github.com/vlang-science/vsl/issues/516) probabilistic and ensemble estimators
+- [#517](https://github.com/vlang-science/vsl/issues/517) regression estimator coverage
+- [#518](https://github.com/vlang-science/vsl/issues/518) clustering and decomposition
+- [#519](https://github.com/vlang-science/vsl/issues/519) nearest-neighbor APIs
+- [#520](https://github.com/vlang-science/vsl/issues/520) root finding and minimization
+- [#521](https://github.com/vlang-science/vsl/issues/521) quadrature and ODE solvers
+- [#522](https://github.com/vlang-science/vsl/issues/522) interpolation and splines
+- [#523](https://github.com/vlang-science/vsl/issues/523) probability distributions and RNG
+- [#524](https://github.com/vlang-science/vsl/issues/524) sparse formats and iterative solvers
+- [#525](https://github.com/vlang-science/vsl/issues/525) multi-GPU dispatch
+- [#526](https://github.com/vlang-science/vsl/issues/526) GPU memory pools and zero-copy storage
+- [#527](https://github.com/vlang-science/vsl/issues/527) cross-backend numerical stress validation
+- [#528](https://github.com/vlang-science/vsl/issues/528) CUDA benchmark variants
+- [#529](https://github.com/vlang-science/vsl/issues/529) scikit-learn and GSL comparisons
+- [#530](https://github.com/vlang-science/vsl/issues/530) migration guides
+- [#541](https://github.com/vlang-science/vsl/issues/541) fractional-order and spherical Bessel families
+- [#543](https://github.com/vlang-science/vsl/issues/543) Bessel numerical error estimates
+- [#545](https://github.com/vlang-science/vsl/issues/545) generic plotting adapters for VSL models
+- [#550](https://github.com/vlang-science/vsl/issues/550) CUDA LayerNorm GPU path and capability reporting
+- [#556](https://github.com/vlang-science/vsl/issues/556) Airy functions
+- [#557](https://github.com/vlang-science/vsl/issues/557) elliptic integrals and Jacobi functions
+- [#558](https://github.com/vlang-science/vsl/issues/558) broader special-function families
+- [#567](https://github.com/vlang-science/vsl/issues/567) sparse direct solvers and reusable factorizations
+- [#572](https://github.com/vlang-science/vsl/issues/572) inferential tests and confidence intervals
+- [#580](https://github.com/vlang-science/vsl/issues/580) model persistence and portable export
+- [#585](https://github.com/vlang-science/vsl/issues/585) multidimensional image filters and morphology (SciPy `ndimage`)
+- [#560](https://github.com/vlang-science/vsl/issues/560) signal processing and wavelet APIs
+- [#564](https://github.com/vlang-science/vsl/issues/564) numerical differentiation
   coverage: Jacobian estimates are implemented; second derivatives and
   boundary-aware methods remain open.
 

@@ -7,7 +7,7 @@ module float64
 // value hi+lo with roughly 106 bits of precision), so sums and dot products
 // stay accurate on inputs where naive left-to-right evaluation cancels
 // catastrophically. They are the building blocks for correctly rounded
-// elementary functions (see vlang/vsl#65).
+// elementary functions (see vlang-science/vsl#65).
 
 // two_sum returns (s, e) with s = fl(a + b) and s + e == a + b exactly,
 // for any a and b (Knuth's TwoSum, no ordering requirement).

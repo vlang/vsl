@@ -10,7 +10,7 @@ both beginners and advanced users.
 ### Prerequisites
 
 1. **V Compiler**: Download from [vlang.io](https://vlang.io)
-2. **VSL Library**: Follow the [installation guide](https://github.com/vlang/vsl#-installation--quick-start)
+2. **VSL Library**: Follow the [installation guide](https://github.com/vlang-science/vsl#-installation--quick-start)
 3. **Optional Dependencies**: Some examples require additional libraries (documented per example)
 
 ### Running Examples
@@ -296,7 +296,7 @@ end-user examples.
 - **Dependencies**: Check for system requirements in individual example READMEs
 - **Output**: Examples may generate plots, files, or terminal output - check the
   documentation for expected results
-- **Troubleshooting**: If an example fails, verify all prerequisites are installed and refer to the main [VSL documentation](https://vlang.github.io/vsl)
+- **Troubleshooting**: If an example fails, verify all prerequisites are installed and refer to the main [VSL documentation](https://vlang-science.github.io/vsl)
 
 ### 🔧 Building & Compilation
 

@@ -1,6 +1,6 @@
 # Contributing to VSL
 
-Thank you for contributing to `vlang/vsl`. Please read this guide before writing code or opening a
+Thank you for contributing to `vlang-science/vsl`. Please read this guide before writing code or opening a
 pull request.
 
 ---
@@ -10,7 +10,7 @@ pull request.
 **Every new feature, refactor, API addition, or module change must be discussed in a GitHub issue
 BEFORE you open a PR.**
 
-1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #8 (Vlang ML Roadmap)](https://github.com/orgs/vlang/projects/8) for an existing scoped issue you can claim.
+1. Check [`ROADMAP.md`](ROADMAP.md) and [GitHub Project #1 (Vlang ML Roadmap)](https://github.com/orgs/vlang-science/projects/1) for an existing scoped issue you can claim.
 2. If no issue exists, open one using
    [`feature-request.yml`](.github/ISSUE_TEMPLATE/feature-request.yml) (or `bug-report.yml` /
    `documentation.yml`) so maintainers can align on scope, API shape, and module placement.
@@ -27,7 +27,7 @@ BEFORE you open a PR.**
 Before creating any file, read [`AGENTS.md`](AGENTS.md) and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-- VSL is the numerical foundation. Tensors, autograd, and neural networks belong in [`vlang/vtl`](https://github.com/vlang/vtl).
+- VSL is the numerical foundation. Tensors, autograd, and neural networks belong in [`vlang-science/vtl`](https://github.com/vlang-science/vtl).
 - **Do not create new top-level directories or `v.mod` submodules** unless the linked issue
   explicitly approves them. Danger.js warns on every PR that adds one.
 - Extend the canonical module: RNG and distributions in `dist/`, interpolation and splines in
@@ -41,15 +41,15 @@ Before creating any file, read [`AGENTS.md`](AGENTS.md) and
 
 VSL uses `main` as its default branch.
 
-1. Fork `vlang/vsl` and clone it:
+1. Fork `vlang-science/vsl` and clone it:
 
 ```bash
-gh repo fork vlang/vsl --clone
+gh repo fork vlang-science/vsl --clone
 cd vsl
-git remote -v   # origin -> your fork, upstream -> https://github.com/vlang/vsl.git
+git remote -v   # origin -> your fork, upstream -> https://github.com/vlang-science/vsl.git
 ```
 
-If you cloned `vlang/vsl` directly, rename the remotes instead:
+If you cloned `vlang-science/vsl` directly, rename the remotes instead:
 
 ```bash
 git remote rename origin upstream
@@ -75,10 +75,10 @@ git commit -m "la: add sparse Cholesky factorization (#123)"
 ```bash
 git pull --rebase upstream main
 git push -u origin HEAD
-gh pr create --repo vlang/vsl --title "la: add sparse Cholesky factorization" --body "Closes #123"
+gh pr create --repo vlang-science/vsl --title "la: add sparse Cholesky factorization" --body "Closes #123"
 ```
 
-Never push directly to `vlang/vsl`; push only to your fork. If your branch falls behind, rebase on
+Never push directly to `vlang-science/vsl`; push only to your fork. If your branch falls behind, rebase on
 `upstream/main` instead of merging, and use `--force-with-lease` for your own topic branch only.
 
 ---

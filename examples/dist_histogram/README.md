@@ -7,7 +7,7 @@ for creating a distribution histogram.
 
 1. Ensure you have the V compiler installed. You can download it from [here](https://vlang.io).
 2. Ensure you have the VSL installed. You can do it
-following the [installation guide](https://github.com/vlang/vsl?tab=readme-ov-file#-installation)!
+following the [installation guide](https://github.com/vlang-science/vsl?tab=readme-ov-file#-installation)!
 3. From `~/.vmodules`, compile and run the example:
 
 ```sh

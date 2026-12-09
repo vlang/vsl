@@ -21,7 +21,7 @@ import math
 // bit-exact tables in elementary_dd_test.v pin this behavior.
 //
 // This is the f64 analogue of the f32 baseline in float32/elementary.v
-// and progress toward vlang/vsl#65; a proof for all inputs remains open.
+// and progress toward vlang-science/vsl#65; a proof for all inputs remains open.
 
 // ln(2) split into hi + lo double-double parts.
 const ln2_hi = 0.6931471805599453

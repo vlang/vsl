@@ -13,7 +13,7 @@ demonstrating the combination of quaternion mathematics with visualization.
 ## Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - Basic understanding of fractals (helpful but not required)
 
 ## Running the Example

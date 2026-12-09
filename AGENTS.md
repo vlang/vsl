@@ -1,24 +1,24 @@
-# AGENTS.md — Maintainer & AI Agent Guide for `vlang/vsl`
+# AGENTS.md — Maintainer & AI Agent Guide for `vlang-science/vsl`
 
 This file is the canonical operational contract for human maintainers and AI coding agents working
-on `vlang/vsl`. Read it together with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+on `vlang-science/vsl`. Read it together with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 [`ROADMAP.md`](ROADMAP.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md) before modifying code.
 
 ---
 
 ## 1. Purpose and Ecosystem Boundary (VSL vs VTL)
 
-`vsl` (`v.mod`: `name: 'vsl'`, `version: '0.2.0-beta.3'`, `dependencies: []`) is the **numerical foundation** of the V scientific stack. It has no dependency on [`vlang/vtl`](https://github.com/vlang/vtl); `vtl` depends on `vsl@v<version>`.
+`vsl` (`v.mod`: `name: 'vsl'`, `version: '0.2.0-beta.3'`, `dependencies: []`) is the **numerical foundation** of the V scientific stack. It has no dependency on [`vlang-science/vtl`](https://github.com/vlang-science/vtl); `vtl` depends on `vsl@v<version>`.
 
 | Layer | Owns | Does NOT own |
 |---|---|---|
 | `vsl` (this repo) | BLAS/LAPACK, dense and sparse linear algebra, special functions, ODEs, quadrature, roots, polynomials/interpolation, FFT, statistics and distributions, classical ML estimators, plotting, MPI, multi-backend compute primitives (`compute/`, `cuda/`, `vulkan/`, `vcl/`) | N-dimensional tensors, broadcasting/ufuncs, autograd, neural-network layers/models/optimizers, mixed precision, quantization, dataset loaders |
-| [`vtl`](https://github.com/vlang/vtl) | `Tensor[T]`, views/strides/broadcasting, `autograd/`, `nn/`, `amp/`, `quantization/`, tensor sparse formats, `datasets/`, `.npy`/`.npz` I/O | Reimplementing BLAS/LAPACK or GPU runtime bindings that already live in `vsl` |
+| [`vtl`](https://github.com/vlang-science/vtl) | `Tensor[T]`, views/strides/broadcasting, `autograd/`, `nn/`, `amp/`, `quantization/`, tensor sparse formats, `datasets/`, `.npy`/`.npz` I/O | Reimplementing BLAS/LAPACK or GPU runtime bindings that already live in `vsl` |
 
 Rule of thumb: if the feature needs a `Tensor[T]`, a gradient tape, or a neural-network layer, it
 belongs in **VTL**. If it is a scalar/vector/matrix numerical algorithm or a hardware kernel
 binding, it belongs in **VSL**. Both repositories publish lockstep `v<version>` tags; never change
-a public VSL signature that VTL consumes without opening a paired issue in `vlang/vtl`.
+a public VSL signature that VTL consumes without opening a paired issue in `vlang-science/vtl`.
 
 ---
 
@@ -71,7 +71,7 @@ module.
 | FFT, filtering, wavelets, signal processing | `fft/` (new filter/wavelet APIs may extend it) | `signal/` |
 | Classical ML estimators, calibration, feature selection | `ml/`, `preprocessing/`, `metrics/`, `model_selection/` | `sklearn/`, `learn/` |
 | New GPU kernels | the existing backend (`cuda/compute/`, `vulkan/compute/`, `vcl/compute/`) plus `compute/` dispatch | a fourth parallel backend tree |
-| Tensors, autograd, neural networks | [`vlang/vtl`](https://github.com/vlang/vtl) | any of these in VSL |
+| Tensors, autograd, neural networks | [`vlang-science/vtl`](https://github.com/vlang-science/vtl) | any of these in VSL |
 
 > Sync note: when a PR legitimately adds a new top-level directory, update this table,
 > `docs/ARCHITECTURE.md`, and `knownTopLevelDirs` in `.github/danger/danger-core.mjs` together.
@@ -218,7 +218,7 @@ the matrix. Never use `systemd-run` on GitHub-hosted runners.
 
 ## 10. Issue-First PR and Commit Hygiene
 
-- Every PR **must** reference a discussed GitHub issue (`Closes #<n>`, `Fixes #<n>`, `Resolves #<n>`, `Refs #<n>`, or an issue URL) in its title or description. Danger.js fails PRs without a linked issue. Pick an issue from [`ROADMAP.md`](ROADMAP.md) or [GitHub Project #8](https://github.com/orgs/vlang/projects/8), or open one first and align on scope and module placement.
+- Every PR **must** reference a discussed GitHub issue (`Closes #<n>`, `Fixes #<n>`, `Resolves #<n>`, `Refs #<n>`, or an issue URL) in its title or description. Danger.js fails PRs without a linked issue. Pick an issue from [`ROADMAP.md`](ROADMAP.md) or [GitHub Project #1](https://github.com/orgs/vlang-science/projects/1), or open one first and align on scope and module placement.
 - Write commits, PRs, issues, and docs in English using Conventional Commits or area prefixes
   (`blas:`, `la:`, `ml:`, `compute:`, `cuda:`, `docs:`, `ci:`, `tests:`, `bench:`).
 - Branch from an up-to-date `upstream/main`; follow [`CONTRIBUTING.md`](CONTRIBUTING.md) and

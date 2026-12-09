@@ -1,4 +1,4 @@
-// ODE solves: VSL side of the SciPy / GSL comparison (vlang/vsl#529).
+// ODE solves: VSL side of the SciPy / GSL comparison (vlang-science/vsl#529).
 //
 // Usage: ode_bench [lotka_volterra|stiff_linear|all]
 //

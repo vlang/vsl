@@ -3,15 +3,15 @@
     <img
         style="width: 200px"
         width="200"
-        src="https://raw.githubusercontent.com/vlang/vsl/main/static/vsl-logo.png?sanitize=true"
+        src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png?sanitize=true"
     >
   </p>
   <h1>The V Scientific Library</h1>
 
 [vlang.io](https://vlang.io) |
-[Docs](https://vlang.github.io/vsl) |
-[Releases](https://github.com/vlang/vsl/releases) |
-[Contributing](https://github.com/vlang/vsl/blob/main/CONTRIBUTING.md)
+[Docs](https://vlang-science.github.io/vsl) |
+[Releases](https://github.com/vlang-science/vsl/releases) |
+[Contributing](https://github.com/vlang-science/vsl/blob/main/CONTRIBUTING.md)
 
 </div>
 
@@ -24,7 +24,7 @@ VSL is a V library to develop Artificial Intelligence and High-Performance Scien
 
 ## 📖 Docs
 
-Visit [vsl docs](https://vlang.github.io/vsl) to know more about the supported features.
+Visit [vsl docs](https://vlang-science.github.io/vsl) to know more about the supported features.
 
 VSL is a Scientific Library with a great variety of different modules.
 Although most modules offer pure-V definitions, VSL also provides modules
@@ -75,7 +75,7 @@ v install vsl
 ### Via [vpkg](https://github.com/v-pkg/vpkg)
 
 ```sh
-vpkg get https://github.com/vlang/vsl
+vpkg get https://github.com/vlang-science/vsl
 ```
 
 Done. Installation completed.
@@ -90,19 +90,19 @@ v test ./vsl/static
 
 ## 👥 Contributors
 
-<a href="https://github.com/vlang/vsl/contributors">
-  <img src="https://contrib.rocks/image?repo=vlang/vsl"/>
+<a href="https://github.com/vlang-science/vsl/contributors">
+  <img src="https://contrib.rocks/image?repo=vlang-science/vsl"/>
 </a>
 
 Made with [contributors-img](https://contrib.rocks).
 
 <!-- Images -->
 
-[sierpinski_triangle]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/sierpinski_triangle.png
-[mandelbrot_blue_red_black]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/mandelbrot_blue_red_black.png
-[julia]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/julia.png
-[mandelbrot_basic]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/mandelbrot_basic.png
-[mandelbrot_pseudo_random_colors]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/mandelbrot_pseudo_random_colors.png
-[sierpinski_triangle2]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/sierpinski_triangle2.png
-[julia_set]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/julia_set.png
-[julia_basic]: https://raw.githubusercontent.com/vlang/vsl/main/vcl/static/julia_basic.png
+[sierpinski_triangle]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/sierpinski_triangle.png
+[mandelbrot_blue_red_black]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/mandelbrot_blue_red_black.png
+[julia]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/julia.png
+[mandelbrot_basic]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/mandelbrot_basic.png
+[mandelbrot_pseudo_random_colors]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/mandelbrot_pseudo_random_colors.png
+[sierpinski_triangle2]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/sierpinski_triangle2.png
+[julia_set]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/julia_set.png
+[julia_basic]: https://raw.githubusercontent.com/vlang-science/vsl/main/vcl/static/julia_basic.png

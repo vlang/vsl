@@ -14,7 +14,7 @@ Learn how decision trees make predictions by recursively splitting data based on
 ## 📋 Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - Basic understanding of machine learning concepts
 
 ## 🚀 Running the Example

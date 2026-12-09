@@ -1,6 +1,6 @@
 // Copyright (c) 2024-2026 VSL Contributors
 // SPDX-License-Identifier: MIT
-// CUDA benchmark variants for the VSL benchmark matrix (vlang/vsl#528).
+// CUDA benchmark variants for the VSL benchmark matrix (vlang-science/vsl#528).
 //
 // Each case separates allocation, host-to-device transfer, warm-up, kernel time (CUDA
 // events on the device stream), device-to-host transfer and the pooled end-to-end API

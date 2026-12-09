@@ -1,4 +1,4 @@
-// Special-function sweeps: VSL side of the GSL / SciPy comparison (vlang/vsl#529).
+// Special-function sweeps: VSL side of the GSL / SciPy comparison (vlang-science/vsl#529).
 //
 // Usage: special_bench [case|all]
 //

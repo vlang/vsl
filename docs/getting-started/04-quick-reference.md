@@ -289,4 +289,4 @@ import vsl.roots // Root finding
 
 - Explore [Examples Directory](../../examples/)
 - Read [Full Tutorials](../README.md)
-- Check [API Documentation](https://vlang.github.io/vsl)
+- Check [API Documentation](https://vlang-science.github.io/vsl)
