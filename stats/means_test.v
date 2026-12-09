@@ -41,4 +41,8 @@ fn test_means_overflow_regressions() {
 	assert_close(harmonic_mean([1e-308, 1e-308])!, 1e-308, 1e-324)
 	assert_close(weighted_mean([1e308], [2.0])!, 1e308, 1e292)
 	assert_close(weighted_mean([1.0, 1.0], [1e308, 1e308])!, 1.0, 1e-15)
+	// Huge weights must not overflow the running total, and opposite values
+	// must not overflow the incremental update.
+	assert_close(weighted_mean([1.0, 3.0], [1e308, 1e308])!, 2.0, 1e-15)
+	assert_close(weighted_mean([1e308, -1e308], [1.0, 1.0])!, 0.0, 1e-15)
 }
