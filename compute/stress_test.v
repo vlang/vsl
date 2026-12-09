@@ -99,11 +99,15 @@ fn stress_skip(run StressRun, family string, op string) {
 	println('SKIP ${family}: backend=${run.be.name()} does not implement ${op}')
 }
 
-// Accelerators may sum in a different order than the portable CPU loops; use
-// a looser tolerance there while keeping CPU checks tight.
+// Accelerators may sum in a different order than the portable CPU loops; in
+// addition, the Vulkan backend executes in f32 (unit roundoff ~6e-8), so keep
+// CPU checks tight while calibrating Vulkan assertions to f32 precision.
 fn stress_tolerance(run StressRun, base f64) f64 {
 	if run.backend == .cpu {
 		return base
+	}
+	if run.backend == .vulkan {
+		return math.max(base * 1000.0, 5e-5)
 	}
 	return base * 1000.0
 }
@@ -294,7 +298,7 @@ fn test_stress_reductions() {
 				assert value >= 0.0 && value <= 1.0
 				total += value
 			}
-			assert math.abs(total - 1.0) < 1e-12
+			assert math.abs(total - 1.0) < stress_tolerance(run, 1e-12)
 		} else {
 			stress_skip(run, 'softmax', 'softmax')
 		}

@@ -4,11 +4,23 @@ import math
 import os
 import vsl.vulkan
 
+fn is_vulkan_unavailable_err(err IError) bool {
+	msg := err.msg()
+	return msg.contains('vkCreateInstance failed: -9') || msg.contains('no GPU found')
+		|| msg.contains('no physical devices found') || msg.contains('no compute queue family')
+}
+
 fn test_elementwise_vulkan_f64_paths_match_cpu() ! {
 	if os.getenv('VSL_TEST_VULKAN') != '1' {
 		return
 	}
-	dev := vulkan.new_device()!
+	dev := vulkan.new_device() or {
+		if is_vulkan_unavailable_err(err) {
+			eprintln('SKIP: test_elementwise_vulkan_f64_paths_match_cpu — no Vulkan ICD/device available: ${err}')
+			return
+		}
+		return err
+	}
 	defer { dev.release() or {} }
 
 	input := [-1000.0, -50.0, -2.0, -0.5, -1e-5, 0.0, 1e-5, 1.5, 50.0, 1000.0]
@@ -51,7 +63,13 @@ fn test_binary_vulkan_rejects_mismatched_vector_lengths() ! {
 	if os.getenv('VSL_TEST_VULKAN') != '1' {
 		return
 	}
-	dev := vulkan.new_device()!
+	dev := vulkan.new_device() or {
+		if is_vulkan_unavailable_err(err) {
+			eprintln('SKIP: test_binary_vulkan_rejects_mismatched_vector_lengths — no Vulkan ICD/device available: ${err}')
+			return
+		}
+		return err
+	}
 	defer { dev.release() or {} }
 
 	add_vec_vulkan(dev, [1.0, 2.0], [1.0]) or {
