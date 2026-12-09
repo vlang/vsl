@@ -1,4 +1,4 @@
-// Matched estimator benchmark: VSL side of the scikit-learn comparison (vlang/vsl#529).
+// Matched estimator benchmark: VSL side of the scikit-learn comparison (vlang-science/vsl#529).
 //
 // Usage: ml_bench [linreg|logreg|kmeans|pca|all]
 //

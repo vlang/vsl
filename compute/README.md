@@ -61,7 +61,7 @@ the split is uneven. `device_capability(backend, count)` is a query only, and
 No operation splits work implicitly: a policy must be supplied. The callback is
 invoked sequentially so gathering is deterministic; actual multi-device
 execution with transfers, synchronization, and uneven-workload recovery remains
-open in [#525](https://github.com/vlang/vsl/issues/525). The tests use the
+open in [#525](https://github.com/vlang-science/vsl/issues/525). The tests use the
 portable CPU backend and fake device sets to validate policy and partition
 boundaries without accelerator hardware.
 
@@ -92,7 +92,7 @@ diagnostic rather than reported as a pass. Assertion messages include the
 fixture seed, shape, tolerance, backend name, and the list of compiled-in
 backends, so a failure identifies the exact input. Results observed locally are
 not a claim about hosted CI coverage; see
-[#527](https://github.com/vlang/vsl/issues/527) for the broader cross-backend
+[#527](https://github.com/vlang-science/vsl/issues/527) for the broader cross-backend
 matrix.
 
 Backend guides: [Vulkan](../vulkan/README.md), [VCL/OpenCL](../vcl/README.md),

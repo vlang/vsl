@@ -238,8 +238,18 @@ fn test_gesv_square_systems() {
 		mut a_copy := a.clone()
 		gesv(mut a_copy, mut b) or { assert false, 'gesv failed for n=${n}' }
 
-		// Check solution accuracy
-		assert nearly_equal_matrix(b, x_exact, test_tolerance), 'gesv solution incorrect for n=${n}'
+		// Use a mixed absolute-relative scale: a relative-only tolerance is too
+		// strict for small solution components, while the residual below still
+		// independently verifies the solved system.
+		mut solution_error := x_exact.clone()
+		for i in 0 .. n {
+			for j in 0 .. 2 {
+				solution_error[i][j] -= b[i][j]
+			}
+		}
+		solution_error_norm := matrix_norm(solution_error, 'fro')
+		solution_scale := math.max(1.0, matrix_norm(x_exact, 'fro'))
+		assert solution_error_norm <= test_tolerance * solution_scale, 'gesv solution incorrect for n=${n}: ${solution_error_norm}'
 
 		// Verify residual: ||A*x - b_original|| should be small
 		mut residual := matrix_multiply(a, b)
@@ -493,20 +503,39 @@ fn test_geqrf_orgqr() {
 			assert false, 'geqrf failed for ${m}x${n} matrix'
 			return
 		}
-		mut factorization_residual := 0.0
-		for i in 0 .. m {
-			for j in 0 .. n {
-				factorization_residual = math.max(factorization_residual, math.abs(a[i][j] - standardized_a[i * n + j]))
+		n_q := if m < n { m } else { n }
+		mut standardized_r := [][]f64{len: n_q, init: []f64{len: n, init: 0.0}}
+		for i in 0 .. n_q {
+			for j in i .. n {
+				standardized_r[i][j] = standardized_a[i * n + j]
 			}
 		}
-		assert factorization_residual <= test_tolerance * matrix_norm(a_original, 'fro'), 'standardized and high-level geqrf differ for ${m}x${n}'
-		for i in 0 .. tau.len {
-			assert math.abs(tau[i] - standardized_tau[i]) <= test_tolerance, 'standardized and high-level geqrf tau differ for ${m}x${n}'
-		}
-		n_q := if m < n { m } else { n }
 		mut standardized_q := standardized_a.clone()
 		orgqr_info := dorgqr(m, n_q, n_q, mut standardized_q, n, standardized_tau)
 		assert orgqr_info == 0, 'standardized dorgqr failed for ${m}x${n} with info=${orgqr_info}'
+		mut standardized_q_matrix := [][]f64{len: m, init: []f64{len: n_q, init: 0.0}}
+		for i in 0 .. m {
+			for j in 0 .. n_q {
+				standardized_q_matrix[i][j] = standardized_q[i * n + j]
+			}
+		}
+		standardized_qt := matrix_transpose(standardized_q_matrix)
+		standardized_qtq := matrix_multiply(standardized_qt, standardized_q_matrix)
+		standardized_identity := create_identity(n_q)
+		assert nearly_equal_matrix(standardized_qtq, standardized_identity, if m * n > 1000 {
+			test_tolerance
+		} else {
+			ortho_tolerance
+		}), 'standardized QR: Q not orthonormal for ${m}x${n}'
+		standardized_qr := matrix_multiply(standardized_q_matrix, standardized_r)
+		mut standardized_residual := a_original.clone()
+		for i in 0 .. m {
+			for j in 0 .. n {
+				standardized_residual[i][j] -= standardized_qr[i][j]
+			}
+		}
+		assert matrix_norm(standardized_residual, 'fro') <= test_tolerance * matrix_norm(a_original,
+			'fro'), 'standardized QR: Q*R != A for ${m}x${n}'
 
 		// Extract R (upper triangular part)
 		mut r := [][]f64{len: m, init: []f64{len: n, init: 0.0}}

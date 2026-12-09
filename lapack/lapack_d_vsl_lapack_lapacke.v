@@ -241,11 +241,29 @@ pub fn dgesvd(jobu SVDJob, jobvt SVDJob, m int, n int, mut a []f64, lda int, s [
 // dgesdd - Direct wrapper for LAPACKE_dgesdd (flat array interface)
 
 // dgesdd computes the SVD of a real m×n matrix using divide and conquer.
-@[inline]
 pub fn dgesdd(jobz SVDJob, m int, n int, mut a []f64, lda int, s []f64, mut u []f64, ldu int, mut vt []f64, ldvt int) int {
+	if m >= 0 && n >= 0 && (m == 0 || n == 0) {
+		return 0
+	}
+	// Reference LAPACK's LAPACKE_dgesdd_work checks `ldvt < n` in
+	// LAPACK_ROW_MAJOR even when `jobz == .svd_none` or `jobz == .svd_overwrite && m < n`
+	// (where `vt` is unused), and always copies `a_t` back into `a`. Clone `a`
+	// unless `.svd_overwrite` is explicitly requested so input `a` stays unchanged.
+	mut a_work := if jobz == .svd_overwrite { []f64{} } else { a.clone() }
+	effective_ldvt := if (jobz == .svd_none || (jobz == .svd_overwrite && m < n)) && ldvt < n
+		&& n > 0 {
+		n
+	} else {
+		ldvt
+	}
 	unsafe {
-		return C.LAPACKE_dgesdd(int(blas.MemoryLayout.row_major), u8(jobz), m, n, &a[0],
-			lda, &s[0], &u[0], ldu, &vt[0], ldvt)
+		a_ptr := if jobz == .svd_overwrite {
+			if a.len > 0 { &a[0] } else { nil }
+		} else {
+			if a_work.len > 0 { &a_work[0] } else { nil }
+		}
+		return C.LAPACKE_dgesdd(int(blas.MemoryLayout.row_major), u8(jobz), m, n, a_ptr,
+			lda, &s[0], &u[0], ldu, &vt[0], effective_ldvt)
 	}
 }
 

@@ -51,7 +51,7 @@ Before you begin, make sure you have the following installed:
 v install vsl
 ```
 
-you can check out the [official documentation of vsl](https://vlang.github.io/vsl) for more information.
+you can check out the [official documentation of vsl](https://vlang-science.github.io/vsl) for more information.
 
 ### Compile the Example
 
@@ -162,7 +162,7 @@ indicating successful MPI communication.
 
 Congratulations! You've completed the MPI with `vsl.mpi` tutorial. This introduction
 should help you get started with parallel programming in V using MPI. For more detailed
-information, refer to the [vsl.mpi module source](https://github.com/vlang/vsl/tree/main/mpi).
+information, refer to the [vsl.mpi module source](https://github.com/vlang-science/vsl/tree/main/mpi).
 
 Feel free to explore additional MPI functions and experiment with different
 parallel algorithms to harness the full power of MPI in your V programs.

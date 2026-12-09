@@ -3,7 +3,6 @@ name: "🐛 Bug Report"
 description: Report a bug
 title: "(short issue description)"
 labels: [bug]
-assignees: []
 body:
   - type: textarea
     id: description

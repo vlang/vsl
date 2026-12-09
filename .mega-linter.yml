@@ -4,7 +4,7 @@
 # linters documentation
 
 # all, none, or list of linter keys
-APPLY_FIXES: all
+APPLY_FIXES: none
 
 # Disable some linters that are not applicable to V language or too heavy
 DISABLE:
@@ -50,7 +50,6 @@ FILTER_REGEX_EXCLUDE: |
 MARKDOWN_MARKDOWNLINT_DISABLE_ERRORS: true  # Don't fail on markdown issues
 SPELL_CSPELL_DISABLE_ERRORS: true           # Don't fail on spell check issues
 REPOSITORY_SECRETLINT_DISABLE_ERRORS: true  # Don't fail on secrets check
-REPOSITORY_GITLEAKS_DISABLE_ERRORS: true    # Don't fail on git leaks check
 ACTION_ACTIONLINT_DISABLE_ERRORS: true      # Self-hosted runner labels are valid in this repo
 BASH_EXEC_DISABLE_ERRORS: true              # Existing scripts are linted, not executed, in CI
 BASH_SHELLCHECK_DISABLE_ERRORS: true        # Existing shell debt is tracked separately

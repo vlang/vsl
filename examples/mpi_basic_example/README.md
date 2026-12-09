@@ -14,7 +14,7 @@ computing across multiple processes. Learn the fundamentals of parallel programm
 ## 📋 Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - **OpenMPI library** installed on your system
 - Basic understanding of parallel computing concepts
 
@@ -130,7 +130,7 @@ After mastering this example, explore:
 
 - [MPI Tutorial](https://mpitutorial.com/)
 - [OpenMPI Documentation](https://www.open-mpi.org/doc/)
-- [VSL MPI Module Reference](https://github.com/vlang/vsl/tree/main/mpi)
+- [VSL MPI Module Reference](https://github.com/vlang-science/vsl/tree/main/mpi)
 
 ---
 

@@ -23,25 +23,67 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - "**.md"
-      - "static/DOCS.md"
-      - "docs/**"
-      - "examples/**/README.md"
 
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "**.md"
-      - "static/DOCS.md"
-      - "docs/**"
-      - "examples/**/README.md"
 
 jobs:
+  changes:
+    name: Detect relevant changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_code: ${{ steps.filter.outputs.run_code }}
+    steps:
+      - name: Checkout VSL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
+          else
+            base="$PUSH_BEFORE_SHA"
+            head="HEAD"
+          fi
+          if [[ -z "$base" || "$base" =~ ^0{40}$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "run_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t changed < <(git diff --name-only "$base" "$head")
+          if [[ ${#changed[@]} -eq 0 ]]; then
+            echo "run_code=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          run_code=false
+          for f in "${changed[@]}"; do
+            case "$f" in
+              *.md|static/DOCS.md|docs/*) ;;
+              *) run_code=true; break ;;
+            esac
+          done
+          echo "run_code=$run_code" >> "$GITHUB_OUTPUT"
+
   run-tests-on-linux:
+    needs: changes
+    if: needs.changes.outputs.run_code == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       VJOBS: "2"
 
@@ -112,8 +154,8 @@ jobs:
         id: install_dependencies
         if: ${{ success() && !cancelled() && steps.v_doctor.outcome == 'success' }}
         run: |
-          sudo apt-get update && \
-          sudo apt-get install --quiet -y --no-install-recommends \
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update && \
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install --quiet -y --no-install-recommends \
             gfortran \
             libxi-dev \
             libxcursor-dev \
@@ -189,6 +231,8 @@ jobs:
             "$HOME/.vmodules/vsl/bin/test" ${{ matrix.flags }} --use-vulkan --skip-examples
 
   compile-examples-on-linux:
+    needs: changes
+    if: needs.changes.outputs.run_code == 'true'
     runs-on: ${{ matrix.os }}
     # Production examples include CBLAS/LAPACKE and Vulkan builds; allow the
     # matrix job to finish without masking progress as a timeout cancellation.
@@ -198,8 +242,8 @@ jobs:
 
     strategy:
       fail-fast: false
-      # Run one example build alongside at most two test jobs.
-      max-parallel: 1
+      # Run two example builds in parallel alongside test/macOS jobs.
+      max-parallel: 2
       matrix:
         include:
           - os: ubuntu-22.04
@@ -243,8 +287,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update && \
-          sudo apt-get install --quiet -y --no-install-recommends \
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update && \
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install --quiet -y --no-install-recommends \
             gfortran \
             libxi-dev \
             libxcursor-dev \
@@ -273,6 +317,8 @@ jobs:
 
   run-windows-smoke:
     name: Windows portable test suites
+    needs: changes
+    if: needs.changes.outputs.run_code == 'true'
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -502,13 +548,16 @@ jobs:
             env VSL_TEST_CUDA=1 v -d cuda -d cudnn_layernorm test vsl/cuda/compute/numerical_validation_test.v
 
   run-tests-on-macos:
+    needs: changes
+    if: needs.changes.outputs.run_code == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       VJOBS: "2"
 
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - os: macos-latest
@@ -587,3 +636,35 @@ jobs:
           cd ~/.vmodules
           v wipe-cache
           vsl/bin/test --use-cblas --use-lapacke
+
+  ci-gate:
+    name: CI Gate
+    needs:
+      - changes
+      - run-tests-on-linux
+      - compile-examples-on-linux
+      - run-windows-smoke
+      - run-tests-on-macos
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify CI Gate status
+        env:
+          CHANGES_RES: ${{ needs.changes.result }}
+          LINUX_TESTS_RES: ${{ needs.run-tests-on-linux.result }}
+          LINUX_EXAMPLES_RES: ${{ needs.compile-examples-on-linux.result }}
+          WINDOWS_RES: ${{ needs.run-windows-smoke.result }}
+          MACOS_RES: ${{ needs.run-tests-on-macos.result }}
+        run: |
+          echo "changes=$CHANGES_RES"
+          echo "linux_tests=$LINUX_TESTS_RES"
+          echo "linux_examples=$LINUX_EXAMPLES_RES"
+          echo "windows=$WINDOWS_RES"
+          echo "macos=$MACOS_RES"
+          for r in "$CHANGES_RES" "$LINUX_TESTS_RES" "$LINUX_EXAMPLES_RES" "$WINDOWS_RES" "$MACOS_RES"; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "Upstream job failed or was cancelled: $r"; exit 1 ;;
+            esac
+          done

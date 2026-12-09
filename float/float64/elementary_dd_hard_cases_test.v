@@ -15,7 +15,7 @@ import math
 // ulps (log), tens of millions of double-double ulps away, while the
 // evaluation error is ~2^-100 relative. This is strong evidence, not a
 // proof for all inputs; the proof remains the open part of
-// vlang/vsl#65. The ten hardest inputs per function are pinned below
+// vlang-science/vsl#65. The ten hardest inputs per function are pinned below
 // as bit-exact regression tests.
 
 fn test_exp_dd_hard_cases() {

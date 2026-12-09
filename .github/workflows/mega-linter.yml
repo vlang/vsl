@@ -15,25 +15,12 @@ on:
       - main
       - master
 
-# Comment env block if you do not want to apply fixes
+# Lint-only configuration: never auto-commit fixes on PR branches so approvals
+# remain intact under strict review rulesets.
 env:
-  # Apply linter fixes configuration
-  #
-  # When active, APPLY_FIXES must also be defined as environment variable
-  # (in github/workflows/mega-linter.yml or other CI tool)
-  APPLY_FIXES: all
+  APPLY_FIXES: none
 
-  # Decide which event triggers application of fixes in a commit or a PR
-  # (pull_request, push, all)
-  APPLY_FIXES_EVENT: pull_request
-
-  # Fixes are committed back to the PR branch by the `apply-fixes` job. The lint job
-  # itself never pushes.
-  APPLY_FIXES_MODE: commit
-
-# Least privilege by default: the lint job only reads the repository. Write scopes are
-# granted to the dedicated `apply-fixes` job below, which runs only for same-repository
-# `pull_request` events (never forks, never `pull_request_target`).
+# Least privilege: MegaLinter only reads the repository and uploads reports.
 permissions:
   contents: read
 
@@ -51,9 +38,6 @@ jobs:
     # never pushes. Fixes are handed to `apply-fixes` through an artifact.
     permissions:
       contents: read
-
-    outputs:
-      has_updated_sources: ${{ steps.ml.outputs.has_updated_sources }}
 
     steps:
       # Git Checkout
@@ -121,67 +105,3 @@ jobs:
           path: |
             megalinter-reports
             mega-linter.log
-
-      # Hand fixes to the privileged job, only when it is allowed to apply them.
-      - name: Upload linter fixes
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: >-
-          steps.ml.outputs.has_updated_sources == 1 &&
-          env.APPLY_FIXES_MODE == 'commit' &&
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          (
-            env.APPLY_FIXES_EVENT == 'all' ||
-            env.APPLY_FIXES_EVENT == github.event_name
-          )
-        with:
-          name: megalinter-fixes
-          path: megalinter-reports/updated_sources
-          include-hidden-files: "true"
-          if-no-files-found: error
-
-  # Commits MegaLinter auto-fixes back to the PR branch. Runs only for `pull_request`
-  # events from branches of this repository: never for forks, never for
-  # `pull_request_target`, never for pushes.
-  apply-fixes:
-    name: Apply linter fixes
-    needs: megalinter
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: >-
-      always() &&
-      needs.megalinter.outputs.has_updated_sources == '1' &&
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout PR branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          # git-auto-commit pushes with the checkout credentials.
-          persist-credentials: true
-
-      - name: Download linter fixes
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: megalinter-fixes
-          path: ${{ runner.temp }}/megalinter-fixes
-
-      - name: Copy fixes into the working tree
-        env:
-          FIXES_DIR: ${{ runner.temp }}/megalinter-fixes
-        run: |
-          set -euo pipefail
-          rsync -a --exclude='.git/' "$FIXES_DIR"/ ./
-
-      - name: Commit and push applied linter fixes
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
-        with:
-          branch: ${{ github.event.pull_request.head.ref }}
-          commit_message: "[MegaLinter] Apply linters fixes"
-          commit_user_name: megalinter-bot
-          commit_user_email: 129584137+megalinter-bot@users.noreply.github.com

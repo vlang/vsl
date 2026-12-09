@@ -32,7 +32,7 @@ This installs VSL to your V modules directory (`~/.vmodules/vsl` by default).
 For development or to use the latest version:
 
 ```sh
-git clone https://github.com/vlang/vsl.git
+git clone https://github.com/vlang-science/vsl.git
 ```
 
 ### Method 3: Docker (Recommended for Development)

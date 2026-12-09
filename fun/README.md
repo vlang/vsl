@@ -14,7 +14,7 @@ analysis.
   `x < 15`, a downward recurrence for moderate arguments and larger orders, and
   Hankel's asymptotic expansion only when `x` exceeds both 25 and `v² + 10`; I
   uses the all-positive series. Fractional Y and K orders remain tracked in
-  [issue #541](https://github.com/vlang/vsl/issues/541).
+  [issue #541](https://github.com/vlang-science/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
 
 ### Airy Functions
@@ -183,9 +183,9 @@ See these examples for practical applications:
   support real non-negative orders through `bessel_jv` / `bessel_iv`. Spherical
   `j_n` and `y_n` are available for non-negative integer orders. Fractional
   Y and K orders remain tracked in
-  [issue #541](https://github.com/vlang/vsl/issues/541).
+  [issue #541](https://github.com/vlang-science/vsl/issues/541).
 - Bessel functions do not expose error estimates; see
-  [issue #543](https://github.com/vlang/vsl/issues/543).
+  [issue #543](https://github.com/vlang-science/vsl/issues/543).
 - Extended-precision variants are not available.
 
 ## 📚 API Reference
@@ -239,4 +239,4 @@ accurate period reduction instead of returning a silently wrong value. See the
 
 ---
 
-For more special functions, see the [VSL documentation](https://vlang.github.io/vsl) and [examples directory](../examples/).
+For more special functions, see the [VSL documentation](https://vlang-science.github.io/vsl) and [examples directory](../examples/).

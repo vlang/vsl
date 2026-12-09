@@ -9,7 +9,7 @@ import vsl.float.float64 as f64m
 // error-free transformations keeps roughly 106 bits of precision:
 // the results stay accurate on inputs where naive f32 evaluation
 // cancels catastrophically, and the compensated variants are
-// correctly rounded in practice (see vlang/vsl#65).
+// correctly rounded in practice (see vlang-science/vsl#65).
 
 // dd_add_f64 returns the double-double sum of two double-double
 // values held in f64 pairs.

@@ -10,7 +10,7 @@
 
 ## Context
 
-VSL (V Scientific Library) is the low-level math foundation for VTL (V Tensor Library). VSL provides linear algebra (`la`), compute dispatch, and GPU data transport. The goal of issue [#236](https://github.com/vlang/vsl/issues/236) is to provide a unified compute abstraction that enables GPU acceleration across Vulkan, CUDA, and OpenCL backends, so that VTL can consume GPU compute without caring which backend is active.
+VSL (V Scientific Library) is the low-level math foundation for VTL (V Tensor Library). VSL provides linear algebra (`la`), compute dispatch, and GPU data transport. The goal of issue [#236](https://github.com/vlang-science/vsl/issues/236) is to provide a unified compute abstraction that enables GPU acceleration across Vulkan, CUDA, and OpenCL backends, so that VTL can consume GPU compute without caring which backend is active.
 
 ### Current State
 
@@ -32,7 +32,7 @@ VSL already has a partial compute infrastructure:
 - `vsl.vulkan` is backed by `antono2/vulkan` raw bindings (~1.3 MB auto-generated from Khronos XML).
 - CUDA bindings now exist in `vsl/cuda`; this ADR keeps the original decision
   context, while current implementation details live in backend READMEs.
-- VTL (VTL issue [#57](https://github.com/vlang/vtl/issues/57)) blocks on VSL having CUDA and Vulkan compute ready.
+- VTL (VTL issue [#57](https://github.com/vlang-science/vtl/issues/57)) blocks on VSL having CUDA and Vulkan compute ready.
 
 ## Options Considered
 
@@ -194,18 +194,18 @@ pub struct ComputeContext {
   (relu, sigmoid, tanh, add_vec, mul_vec, softmax, layernorm)
 - Implement `to_internal_layout` / `from_internal_layout` for Vulkan (row→column-major)
 - Add tests using `vulkan_test.v` as reference
-- VTL issue [#57](https://github.com/vlang/vtl/issues/57) unblocks
+- VTL issue [#57](https://github.com/vlang-science/vtl/issues/57) unblocks
 
 ### Phase B — CUDA Backend (Weeks 9–16)
 - Evaluate `vlang/cuvm` or CUDA driver API bindings
 - Create `vsl/cuda/` module with `ComputeBackend` implementation
 - Target cuBLAS for GEMM/GEMV for optimal NVIDIA performance
-- VTL issue [#60](https://github.com/vlang/vtl/issues/60) unblocks
+- VTL issue [#60](https://github.com/vlang-science/vtl/issues/60) unblocks
 
 ### Phase C — VCL Compute Extension (Weeks 17–20)
 - Extend `vsl.vcl/compute/` to cover all trait operations
 - VCL already has most ops implemented; just expose via trait
-- VTL issue [#62](https://github.com/vlang/vtl/issues/62) unblocks
+- VTL issue [#62](https://github.com/vlang-science/vtl/issues/62) unblocks
 
 ### Architecture Changes
 - `vsl/compute/dispatch.v` becomes thin wrapper: `ctx.gemm(...)` → `ctx.backend.gemm(...)`
@@ -219,12 +219,12 @@ pub struct ComputeContext {
 
 ## References
 
-- [Issue #236: GPU Architecture — Multi-Backend GPU Acceleration (VSL)](https://github.com/vlang/vsl/issues/236)
-- [Issue #237: Phase A — Vulkan Compute Backend](https://github.com/vlang/vsl/issues/237)
-- [Issue #238: Phase B — CUDA Backend for VSL Matrix/Vector](https://github.com/vlang/vsl/issues/238)
-- [Issue #239: Phase C — OpenCL Compute (VCL Extended)](https://github.com/vlang/vsl/issues/239)
-- [VTL Issue #57: GPU Architecture: Multi-Backend GPU Acceleration](https://github.com/vlang/vtl/issues/57)
-- [PR #260: feat(compute): standardize backend architecture with unified dispatch API](https://github.com/vlang/vsl/pull/260) (already merged)
+- [Issue #236: GPU Architecture — Multi-Backend GPU Acceleration (VSL)](https://github.com/vlang-science/vsl/issues/236)
+- [Issue #237: Phase A — Vulkan Compute Backend](https://github.com/vlang-science/vsl/issues/237)
+- [Issue #238: Phase B — CUDA Backend for VSL Matrix/Vector](https://github.com/vlang-science/vsl/issues/238)
+- [Issue #239: Phase C — OpenCL Compute (VCL Extended)](https://github.com/vlang-science/vsl/issues/239)
+- [VTL Issue #57: GPU Architecture: Multi-Backend GPU Acceleration](https://github.com/vlang-science/vtl/issues/57)
+- [PR #260: feat(compute): standardize backend architecture with unified dispatch API](https://github.com/vlang-science/vsl/pull/260) (already merged)
 - [`antono2/vulkan`](https://github.com/antono2/vulkan) — reference Vulkan bindings
 - [`antono2/vulkan_memory_allocator`](https://github.com/antono2/vulkan_memory_allocator) — GPU memory allocator reference
-- [Issue #226: vcl examples not working — OpenCL device not found](https://github.com/vlang/vsl/issues/226)
+- [Issue #226: vcl examples not working — OpenCL device not found](https://github.com/vlang-science/vsl/issues/226)

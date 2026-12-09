@@ -1,5 +1,5 @@
 export const VSL_DANGER_CONFIG = {
-	repoName: 'vlang/vsl',
+	repoName: 'vlang-science/vsl',
 	knownTopLevelDirs: [
 		'.devcontainer',
 		'.github',
@@ -127,7 +127,7 @@ export function evaluatePr({ pr, git, config = VSL_DANGER_CONFIG }, { fail, warn
 	// Rule 1: Linked GitHub issue required
 	if (!hasLinkedIssue(title, strippedBody)) {
 		fail(
-			`This PR does not link an issue with a closing or reference keyword in its description. Every contribution in \`${repoName}\` must be discussed in an issue first. Add a line like \`Closes #123\` (or \`Fixes\`, \`Resolves\`, \`Refs\`, \`Part of\` followed by \`#123\`, \`owner/repo#123\`, or a full \`https://github.com/<owner>/<repo>/issues/123\` URL) to the PR body. A bare \`#123\`, a PR number in the title, or text inside an HTML comment does not count. See [\`CONTRIBUTING.md\`](CONTRIBUTING.md) (Step 0 - Issue First), [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #8](https://github.com/orgs/vlang/projects/8), or open an issue first, then update this PR description.`
+			`This PR does not link an issue with a closing or reference keyword in its description. Every contribution in \`${repoName}\` must be discussed in an issue first. Add a line like \`Closes #123\` (or \`Fixes\`, \`Resolves\`, \`Refs\`, \`Part of\` followed by \`#123\`, \`owner/repo#123\`, or a full \`https://github.com/<owner>/<repo>/issues/123\` URL) to the PR body. A bare \`#123\`, a PR number in the title, or text inside an HTML comment does not count. See [\`CONTRIBUTING.md\`](CONTRIBUTING.md) (Step 0 - Issue First), [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #1](https://github.com/orgs/vlang-science/projects/1), or open an issue first, then update this PR description.`
 		);
 	}
 

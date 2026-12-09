@@ -298,7 +298,7 @@ Explore VCL capabilities through examples:
 ## 🔗 Resources
 
 - [OpenCL Programming Guide](https://www.khronos.org/opencl/)
-- [VSL Documentation](https://vlang.github.io/vsl)
+- [VSL Documentation](https://vlang-science.github.io/vsl)
 - [V Language Documentation](https://vlang.io)
 - [GPU Architecture Guides](https://developer.nvidia.com/cuda-zone)
 

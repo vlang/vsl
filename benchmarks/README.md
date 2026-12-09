@@ -167,7 +167,7 @@ systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 -- env VJOBS=2 \
 systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 /tmp/vsl-conv2d
 ```
 
-See [vs_numpy/README.md](vs_numpy/README.md). Tracked in [#282](https://github.com/vlang/vsl/issues/282).
+See [vs_numpy/README.md](vs_numpy/README.md). Tracked in [#282](https://github.com/vlang-science/vsl/issues/282).
 
 ### FFT vs NumPy
 

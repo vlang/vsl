@@ -274,7 +274,7 @@ mut a := la.Matrix.new[f64](4, 4)
 
 ---
 
-For more information, see the [VSL documentation](https://vlang.github.io/vsl) and [examples directory](../examples/).
+For more information, see the [VSL documentation](https://vlang-science.github.io/vsl) and [examples directory](../examples/).
 # Accurate vector accumulation
 
 The usual `vector_accum` and `vector_dot` favor throughput. For f64 workflows

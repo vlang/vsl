@@ -14,7 +14,7 @@ import math
 // correctly rounded result. The closest approach to a midpoint was
 // ~1.3e-07 f32 ulps (log/log2), still dozens of f64 ulps away, while the
 // f64 evaluation error is ~1 f64 ulp. This is strong evidence, not a
-// proof for all inputs; the proof remains the open part of vlang/vsl#65.
+// proof for all inputs; the proof remains the open part of vlang-science/vsl#65.
 // The ten hardest inputs per function are pinned below as bit-exact
 // regression tests.
 

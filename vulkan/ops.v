@@ -145,7 +145,19 @@ pub fn scale(dev &Device, dst &GpuBuffer, src &GpuBuffer, alpha f32) ! {
 
 // gemv computes y = A * x (row-major: A[i*n + j])
 pub fn gemv(dev &Device, y &GpuBuffer, a &GpuBuffer, x &GpuBuffer, m int, n int) ! {
+	mut params_buf := dev.buffer(DeviceSize(8))!
+	defer {
+		params_buf.release()
+	}
+	mut params_bytes := []u8{len: 8}
+	unsafe {
+		*(&u32(&params_bytes[0])) = u32(m)
+		*(&u32(&params_bytes[4])) = u32(n)
+	}
+	params_buf.load(params_bytes)!
+
 	pl := pipeline_get(dev, .gemv)!
+	pl.update_buffer(0, params_buf)!
 	pl.update_buffer(1, a)!
 	pl.update_buffer(2, x)!
 	pl.update_buffer(3, y)!
@@ -292,7 +304,7 @@ pub fn softmax(dev &Device, dst &GpuBuffer, src &GpuBuffer, n u32) ! {
 	pl.update_buffer(1, dst)!
 	pl.update_buffer(2, params_buf)!
 	pl.update_buffer(3, scratch_buf)!
-	dispatch_sync(dev, pl, n, 1, 1)!
+	dispatch_sync(dev, pl, 1, 1, 1)!
 }
 
 // layernorm computes layer normalisation: out[i] = (x[i] - mean) * inv_std.
@@ -321,7 +333,7 @@ pub fn layernorm(dev &Device, dst &GpuBuffer, src &GpuBuffer, n u32, eps f32) ! 
 	pl.update_buffer(1, dst)!
 	pl.update_buffer(2, params_buf)!
 	pl.update_buffer(3, scratch_buf)!
-	dispatch_sync(dev, pl, n, 1, 1)!
+	dispatch_sync(dev, pl, 1, 1, 1)!
 }
 
 // ReductionOp selects the operation performed by the reduction kernel.

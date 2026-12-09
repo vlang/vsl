@@ -70,7 +70,7 @@
     <text x="101" y="541" class="label">Scientific inputs</text>
     <text x="101" y="566" class="body">matrices · signals · samples</text>
     <text x="101" y="590" class="body">files · device buffers</text>
-    <text x="84" y="649" class="muted">vlang/vsl</text>
+    <text x="84" y="649" class="muted">vlang-science/vsl</text>
   </g>
 
   <!-- VSL public module surface -->

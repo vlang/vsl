@@ -1,6 +1,6 @@
 # Plot JSON Export Example 📊🔌
 
-This example demonstrates the new JSON export functionality that addresses [GitHub Issue #179](https://github.com/vlang/vsl/issues/179).
+This example demonstrates the new JSON export functionality that addresses [GitHub Issue #179](https://github.com/vlang-science/vsl/issues/179).
 
 ## 🎯 Purpose
 
@@ -80,7 +80,7 @@ The example includes a `generate_custom_html()` function showing how to:
 
 ## 🔗 Related
 
-- [Issue #179](https://github.com/vlang/vsl/issues/179) - Original feature request
+- [Issue #179](https://github.com/vlang-science/vsl/issues/179) - Original feature request
 - `plot_scatter` - Basic plotting example
 - VSL Plot Documentation
 

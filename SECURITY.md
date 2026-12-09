@@ -9,7 +9,7 @@ may not receive security updates.
 ## Reporting a Vulnerability
 
 Please report suspected vulnerabilities through GitHub's private vulnerability
-reporting feature on the [VSL Security page](https://github.com/vlang/vsl/security).
+reporting feature on the [VSL Security page](https://github.com/vlang-science/vsl/security).
 Do not report security issues in public issues, discussions, or pull requests.
 
 Include the affected version or commit, the steps needed to reproduce the

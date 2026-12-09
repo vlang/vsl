@@ -1,7 +1,7 @@
 # VSL Documentation
 
 Welcome to VSL, the scientific computing foundation for V and the low-level
-compute layer used by [VTL](https://github.com/vlang/vtl) for ML workloads.
+compute layer used by [VTL](https://github.com/vlang-science/vtl) for ML workloads.
 
 Use this page as the stable navigation hub for tutorials, examples, GPU backend
 docs, benchmarks, and release status.
@@ -17,7 +17,7 @@ docs, benchmarks, and release status.
 | Install VSL and run the first example | [Installation and Setup](getting-started/01-installation.md) |
 | Learn the core scientific APIs | [Basic Linear Algebra](getting-started/03-basic-linear-algebra.md), [BLAS Basics](linear-algebra/01-blas-basics.md) |
 | Build ML pipelines | [Data prep](machine-learning/01-data-preparation.md), [Classification](machine-learning/04-classification.md) |
-| Train tensor/autograd neural networks | [VTL](https://github.com/vlang/vtl) |
+| Train tensor/autograd neural networks | [VTL](https://github.com/vlang-science/vtl) |
 | Use GPU backends | [OpenCL](advanced/02-opencl-gpu.md), [CUDA](advanced/02a-cuda-gpu.md), [Vulkan](../vulkan/README.md) |
 | Compare performance | [Overview](../benchmarks/README.md), [NumPy](../benchmarks/vs_numpy/README.md), [SciPy LAPACK](../benchmarks/vs_scipy/README.md) |
 | Compare scientific-library capabilities | [SciPy and GSL parity tracker](SCIPY_GSL_PARITY.md) |
@@ -129,7 +129,7 @@ High-performance and specialized topics:
 
 VSL owns compute kernels and backend dispatch. For tensors, autograd, datasets,
 layers, losses, optimizers, and training examples, use
-[VTL](https://github.com/vlang/vtl).
+[VTL](https://github.com/vlang-science/vtl).
 
 ## Quick Reference
 
@@ -175,8 +175,8 @@ Found an error or want to improve a tutorial? See our [Contributing Guide](../CO
 
 ## Related Resources
 
-- [VSL API Documentation](https://vlang.github.io/vsl)
+- [VSL API Documentation](https://vlang-science.github.io/vsl)
 - [Examples Directory](../examples/)
 - [Benchmarks](../benchmarks/README.md)
-- [VTL Tensor Library](https://github.com/vlang/vtl)
+- [VTL Tensor Library](https://github.com/vlang-science/vtl)
 - [V Language Documentation](https://docs.vlang.io/introduction.html)

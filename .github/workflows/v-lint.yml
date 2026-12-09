@@ -12,26 +12,66 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**.md'
-      - '**.v'
-      - 'tools/audit_public_docs.py'
-      - '.github/workflows/v-lint.yml'
 
   pull_request:
     branches:
       - main
-    paths:
-      - '**.md'
-      - '**.v'
-      - 'tools/audit_public_docs.py'
-      - '.github/workflows/v-lint.yml'
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect lint-relevant changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_lint: ${{ steps.filter.outputs.run_lint }}
+    steps:
+      - name: Checkout VSL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "run_lint=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE_SHA"
+            head="$PR_HEAD_SHA"
+          else
+            base="$PUSH_BEFORE_SHA"
+            head="HEAD"
+          fi
+          if [[ -z "$base" || "$base" =~ ^0{40}$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "run_lint=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t changed < <(git diff --name-only "$base" "$head")
+          run_lint=false
+          for f in "${changed[@]}"; do
+            case "$f" in
+              *.md|*.v|tools/audit_public_docs.py|.github/workflows/v-lint.yml)
+                run_lint=true
+                break
+                ;;
+            esac
+          done
+          echo "run_lint=$run_lint" >> "$GITHUB_OUTPUT"
+
   docs:
+    needs: changes
+    if: needs.changes.outputs.run_lint == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -123,6 +163,8 @@ jobs:
         run: echo "No Markdown files or V source files changed."
 
   fmt:
+    needs: changes
+    if: needs.changes.outputs.run_lint == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -163,3 +205,29 @@ jobs:
           cd ~/.vmodules
           env HOME="$HOME" PATH="$PATH" VJOBS=2 \
             v fmt -verify "${v_files[@]}"
+
+  v-lint-gate:
+    name: V Lint Gate
+    needs:
+      - changes
+      - docs
+      - fmt
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify V Lint Gate status
+        env:
+          CHANGES_RES: ${{ needs.changes.result }}
+          DOCS_RES: ${{ needs.docs.result }}
+          FMT_RES: ${{ needs.fmt.result }}
+        run: |
+          echo "changes=$CHANGES_RES"
+          echo "docs=$DOCS_RES"
+          echo "fmt=$FMT_RES"
+          for r in "$CHANGES_RES" "$DOCS_RES" "$FMT_RES"; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "Upstream job failed or was cancelled: $r"; exit 1 ;;
+            esac
+          done

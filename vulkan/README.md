@@ -60,4 +60,4 @@ VTL calls this through `vsl.vulkan.compute.adam_step_vulkan_f32` when
 ## VTL
 
 Opt-in Vulkan f32 training: `v -prod -d vulkan` and
-`examples/nn_cifar10_vulkan` in [vlang/vtl](https://github.com/vlang/vtl).
+`examples/nn_cifar10_vulkan` in [vlang-science/vtl](https://github.com/vlang-science/vtl).

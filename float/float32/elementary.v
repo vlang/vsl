@@ -21,7 +21,7 @@ import vsl.float.float64 as f64m
 // against 200-bit references on millions of sampled and directed
 // hard cases and, for f32, by the committed exhaustive suites
 // (hundreds of millions of inputs, zero mismatches after this fix).
-// An all-inputs RLIBM-style proof remains the goal of vlang/vsl#65.
+// An all-inputs RLIBM-style proof remains the goal of vlang-science/vsl#65.
 //
 // Non-finite inputs keep the exact host-libm behavior of the old
 // implementation; finite inputs always take the double-double path

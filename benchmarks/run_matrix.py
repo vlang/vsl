@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VSL benchmark matrix aggregator (vlang/vsl#528, #529).
+"""VSL benchmark matrix aggregator (vlang-science/vsl#528, #529).
 
 Builds the existing CPU benchmark suites and the CUDA, scikit-learn, GSL and SciPy
 comparison programs with ``v -prod`` *before* any timing, runs the compiled binaries and the

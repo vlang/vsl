@@ -133,7 +133,7 @@ fn generate_standalone_plot(traces_json string, layout_json string) string {
         <div class="info">
             <strong>🎯 Generated with VSL Plot JSON Export</strong><br>
             This plot was created using V Scientific Library (VSL) and exported using the new JSON export methods
-            that address <a href="https://github.com/vlang/vsl/issues/179" target="_blank">GitHub Issue #179</a>.
+            that address <a href="https://github.com/vlang-science/vsl/issues/179" target="_blank">GitHub Issue #179</a>.
         </div>
 
         <div id="plot-container"></div>

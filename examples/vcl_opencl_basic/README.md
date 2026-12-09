@@ -14,7 +14,7 @@ module with OpenCL. Learn how to leverage GPU parallel processing for scientific
 ## 📋 Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - **OpenCL development libraries** installed
 - GPU or CPU with OpenCL support
 
@@ -186,7 +186,7 @@ After mastering this example, explore:
 ## 📖 Additional Resources
 
 - [OpenCL Programming Guide](https://www.khronos.org/opencl/)
-- [VSL VCL Documentation](https://github.com/vlang/vsl/tree/main/vcl)
+- [VSL VCL Documentation](https://github.com/vlang-science/vsl/tree/main/vcl)
 - [GPU Architecture Guides](https://developer.nvidia.com/cuda-zone)
 
 ---

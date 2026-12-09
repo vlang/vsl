@@ -1,6 +1,6 @@
 name: Benchmark Matrix (CPU)
 
-# CPU benchmark matrix (vlang/vsl#528, #529). Manual and weekly only: never on
+# CPU benchmark matrix (vlang-science/vsl#528, #529). Manual and weekly only: never on
 # pull_request, so untrusted code cannot influence timing or secrets.
 on:
   workflow_dispatch:

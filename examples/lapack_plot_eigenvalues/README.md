@@ -13,7 +13,7 @@ visualizing the results with plotting.
 ## Prerequisites
 
 - V compiler installed ([download here](https://vlang.io))
-- VSL library installed ([installation guide](https://github.com/vlang/vsl#-installation--quick-start))
+- VSL library installed ([installation guide](https://github.com/vlang-science/vsl#-installation--quick-start))
 - Optional: LAPACK backend for actual computation (`-d vsl_lapack_lapacke`)
 
 ## Running the Example

@@ -2,7 +2,7 @@
 
 This pair compares one scientific kernel — fitting an ordinary least-squares
 line through a deterministic synthetic fixture — between VSL and NumPy. It is a
-first slice of [#529](https://github.com/vlang/vsl/issues/529), not a claim of
+first slice of [#529](https://github.com/vlang-science/vsl/issues/529), not a claim of
 model-level parity with scikit-learn. See [README.md](README.md) for the broader
 NumPy kernel benchmarks.
 

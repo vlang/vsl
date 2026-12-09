@@ -123,13 +123,13 @@ fn main() {
 ## Neural Network Example
 
 For tensor/autograd neural networks, use
-[VTL](https://github.com/vlang/vtl). The VTL CUDA smoke
-[`nn_cifar10_cuda`](https://github.com/vlang/vtl/tree/main/examples/nn_cifar10_cuda)
+[VTL](https://github.com/vlang-science/vtl). The VTL CUDA smoke
+[`nn_cifar10_cuda`](https://github.com/vlang-science/vtl/tree/main/examples/nn_cifar10_cuda)
 uses VSL CUDA kernels for the ML training path.
 
 ## Next Steps
 
 - [CUDA Backend Docs](../../cuda/README.md) — Full CUDA reference
-- [VTL CUDA example](https://github.com/vlang/vtl/tree/main/examples/nn_cifar10_cuda) — Neural network training on top of VSL CUDA
+- [VTL CUDA example](https://github.com/vlang-science/vtl/tree/main/examples/nn_cifar10_cuda) — Neural network training on top of VSL CUDA
 - [OpenCL GPU Docs](./02-opencl-gpu.md) — Alternative GPU backend
 - [Vulkan Compute Docs](../../vulkan/README.md) — Vulkan backend used by VTL f32 training

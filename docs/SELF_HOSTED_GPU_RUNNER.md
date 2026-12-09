@@ -1,7 +1,7 @@
 # Self-hosted GPU runner (RTX 3060)
 
 Owner guide for registering the GPU machine so `.github/workflows/benchmark-gpu.yml` can run
-the CUDA benchmark suite (vlang/vsl#528). Hosted runners have no GPU, so the CPU workflow
+the CUDA benchmark suite (vlang-science/vsl#528). Hosted runners have no GPU, so the CPU workflow
 `benchmark-matrix.yml` records the `cuda` suite as `skipped`.
 
 ## Prerequisites
@@ -20,7 +20,7 @@ the CUDA benchmark suite (vlang/vsl#528). Hosted runners have no GPU, so the CPU
    ```sh
    mkdir -p ~/actions-runner && cd ~/actions-runner
    # download and extract the tarball exactly as shown on the GitHub page, then:
-   ./config.sh --url https://github.com/vlang/vsl --token <TOKEN> \
+   ./config.sh --url https://github.com/vlang-science/vsl --token <TOKEN> \
      --name rtx3060 --labels gpu,cuda --work _work --unattended
    ```
 
@@ -69,9 +69,9 @@ comparable when nothing else uses the GPU, so avoid gaming or rendering during a
 ## Dispatch the job
 
 ```sh
-gh workflow run benchmark-gpu.yml -R vlang/vsl --ref main -f quick=false
-gh run list -R vlang/vsl --workflow benchmark-gpu.yml --limit 1
-gh run download <run-id> -R vlang/vsl -n benchmark-matrix-cuda
+gh workflow run benchmark-gpu.yml -R vlang-science/vsl --ref main -f quick=false
+gh run list -R vlang-science/vsl --workflow benchmark-gpu.yml --limit 1
+gh run download <run-id> -R vlang-science/vsl -n benchmark-matrix-cuda
 ```
 
 The job fails immediately with a clear message when `nvidia-smi` is missing or reports no GPU.
