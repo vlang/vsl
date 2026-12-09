@@ -4,7 +4,7 @@
         width="188"
         height="188"
         src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png"
-        alt="VSL pixel-art scientific computing logo"
+        alt="VSL scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>

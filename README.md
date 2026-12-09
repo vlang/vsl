@@ -3,8 +3,8 @@
     <img
         width="188"
         height="188"
-        src="static/vsl-logo.png"
-        alt="VSL pixel-art scientific computing logo"
+        src="static/vsl-logo.svg"
+        alt="VSL scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>

@@ -41,7 +41,7 @@ header.top {
 }
 .top-in { display: flex; align-items: center; gap: 28px; height: 62px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; color: #fff; text-decoration: none; letter-spacing: -.02em; }
-.brand-logo { width: 30px; height: 30px; border-radius: 7px; image-rendering: pixelated; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); flex-shrink: 0; }
+.brand-logo { width: 30px; height: 30px; flex-shrink: 0; }
 .brand .tag { font-family: "IBM Plex Mono", monospace; font-size: .68rem; font-weight: 500; color: var(--accent-light); border: 1px solid var(--accent); padding: 2px 7px; border-radius: 999px; }
 nav.main { margin-left: auto; display: flex; gap: 22px; font-size: .95rem; }
 nav.main a { color: #d9e8ef; text-decoration: none; font-weight: 500; }

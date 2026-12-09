@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="vsl-title vsl-desc">
+  <title id="vsl-title">VSL — The V Scientific Library</title>
+  <desc id="vsl-desc">Official V emblem interlaced with three precision atomic orbits in mint, teal, and indigo-violet on a transparent background.</desc>
+  <defs>
+    <linearGradient id="vsl-v-left" x1="15%" y1="5%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#6998D4"/>
+      <stop offset="100%" stop-color="#4A79B8"/>
+    </linearGradient>
+    <linearGradient id="vsl-v-right" x1="85%" y1="5%" x2="25%" y2="95%">
+      <stop offset="0%" stop-color="#516E94"/>
+      <stop offset="100%" stop-color="#3B5373"/>
+    </linearGradient>
+    <linearGradient id="vsl-mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7EE29A"/>
+      <stop offset="100%" stop-color="#47C27E"/>
+    </linearGradient>
+    <linearGradient id="vsl-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5CD6C7"/>
+      <stop offset="100%" stop-color="#2AA9A1"/>
+    </linearGradient>
+    <linearGradient id="vsl-violet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B74D6"/>
+      <stop offset="100%" stop-color="#654EB3"/>
+    </linearGradient>
+
+    <!-- Knockout on V where front orbital arcs weave over it -->
+    <mask id="vsl-v-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round">
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 226.95 459.53" transform="rotate(60 256 256)"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 0 1 347.95 211.51" transform="rotate(-60 256 256)"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71"/>
+      </g>
+    </mask>
+
+    <!-- Knockout on Violet back: behind V, under Teal front, under Mint front -->
+    <mask id="vsl-vback-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g transform="translate(116, 124) scale(0.56)" fill="black" stroke="black" stroke-width="20" stroke-linejoin="round">
+        <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z"/>
+        <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z"/>
+      </g>
+      <g fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round">
+        <path d="M 265.83 43.17 A 94.00 214.00 0 0 1 347.95 211.51" transform="rotate(-60 256 256)"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71"/>
+      </g>
+    </mask>
+
+    <!-- Knockout on Teal back: behind V, under Mint back, under Mint front, under Violet front -->
+    <mask id="vsl-tback-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g transform="translate(116, 124) scale(0.56)" fill="black" stroke="black" stroke-width="20" stroke-linejoin="round">
+        <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z"/>
+        <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z"/>
+      </g>
+      <g fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round">
+        <path d="M 236.46 465.32 A 94.00 214.00 0 0 1 195.58 92.07"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 226.95 459.53" transform="rotate(60 256 256)"/>
+      </g>
+    </mask>
+
+    <!-- Knockout on Mint back: behind V, under Violet front, under Teal front -->
+    <mask id="vsl-mback-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <g transform="translate(116, 124) scale(0.56)" fill="black" stroke="black" stroke-width="20" stroke-linejoin="round">
+        <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z"/>
+        <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z"/>
+      </g>
+      <g fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round">
+        <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 226.95 459.53" transform="rotate(60 256 256)"/>
+        <path d="M 265.83 43.17 A 94.00 214.00 0 0 1 347.95 211.51" transform="rotate(-60 256 256)"/>
+      </g>
+    </mask>
+
+    <!-- Knockout on Violet front: under Mint front -->
+    <mask id="vsl-vfront-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71" fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round"/>
+    </mask>
+
+    <!-- Knockout on Teal front: under Mint front -->
+    <mask id="vsl-tfront-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="white"/>
+      <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71" fill="none" stroke="black" stroke-width="32.0" stroke-linecap="round"/>
+    </mask>
+  </defs>
+
+  <!-- 1. Back halves of the three atomic orbits (passing cleanly behind the V) -->
+  <g fill="none" stroke-width="20.0" stroke-linecap="round">
+    <g mask="url(#vsl-vback-knockout)">
+      <path d="M 233.26 463.64 A 94.00 214.00 0 0 1 195.58 92.07" stroke="url(#vsl-violet)" transform="rotate(60 256 256)"/>
+    </g>
+    <g mask="url(#vsl-tback-knockout)">
+      <path d="M 346.36 197.01 A 94.00 214.00 0 1 1 195.58 92.07" stroke="url(#vsl-teal)" transform="rotate(-60 256 256)"/>
+    </g>
+    <g mask="url(#vsl-mback-knockout)">
+      <path d="M 236.46 465.32 A 94.00 214.00 0 0 1 195.58 92.07" stroke="url(#vsl-mint)"/>
+    </g>
+  </g>
+
+  <!-- 2. Official V emblem -->
+  <g mask="url(#vsl-v-knockout)">
+    <g transform="translate(116, 124) scale(0.56)">
+      <path d="M 318.422 453.543 L 463.705 49.541 C 466.168 42.689 462.285 37.693 455.037 38.392 L 340.786 49.398 C 333.539 50.097 325.71 56.246 323.316 63.121 L 188.843 449.216 C 186.447 456.091 190.414 461.673 197.695 461.673 L 308.901 461.673 C 312.541 461.673 316.497 458.893 317.729 455.466 L 318.422 453.543 Z" fill="url(#vsl-v-right)"/>
+      <path d="M 244.0 278.0 L 258.5 268.0 L 323.5 453.0 L 309.0 461.673 L 300.0 456.0 Z" fill="#1E2D40" opacity="0.28"/>
+      <path d="M 44.963 38.392 L 159.214 49.398 C 166.461 50.097 174.298 56.243 176.704 63.115 L 314.022 455.448 C 315.224 458.885 313.245 461.673 309.604 461.673 L 197.695 461.673 C 190.414 461.673 182.502 456.111 180.038 449.259 L 36.295 49.541 C 33.832 42.689 37.715 37.693 44.963 38.392 Z" fill="url(#vsl-v-left)"/>
+    </g>
+  </g>
+
+  <!-- 3. Front halves of the three atomic orbits (weaving cleanly over V and each other) -->
+  <g fill="none" stroke-width="20.0" stroke-linecap="round">
+    <g mask="url(#vsl-vfront-knockout)">
+      <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 226.95 459.53" stroke="url(#vsl-violet)" transform="rotate(60 256 256)"/>
+    </g>
+    <g mask="url(#vsl-tfront-knockout)">
+      <path d="M 265.83 43.17 A 94.00 214.00 0 0 1 347.95 211.51" stroke="url(#vsl-teal)" transform="rotate(-60 256 256)"/>
+    </g>
+    <path d="M 265.83 43.17 A 94.00 214.00 0 1 1 230.09 461.71" stroke="url(#vsl-mint)"/>
+  </g>
+
+  <!-- 4. Electron spheres at the 3 symmetric orbit heads -->
+  <g>
+    <g transform="rotate(60 256 256)">
+      <circle cx="265.83" cy="43.17" r="22" fill="url(#vsl-violet)"/>
+      <circle cx="260.33" cy="37.67" r="5.5" fill="#FFFFFF" opacity="0.34"/>
+    </g>
+    <g transform="rotate(-60 256 256)">
+      <circle cx="265.83" cy="43.17" r="22" fill="url(#vsl-teal)"/>
+      <circle cx="260.33" cy="37.67" r="5.5" fill="#FFFFFF" opacity="0.36"/>
+    </g>
+    <g>
+      <circle cx="265.83" cy="43.17" r="22" fill="url(#vsl-mint)"/>
+      <circle cx="260.33" cy="37.67" r="5.5" fill="#FFFFFF" opacity="0.38"/>
+    </g>
+  </g>
+</svg>
