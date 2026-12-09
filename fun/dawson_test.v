@@ -37,6 +37,9 @@ fn test_dawson_asymptotic_reference_values() {
 fn test_dawson_series_bound_near_boundary() {
 	assert_close(dawson(4.0), 0.12934800123600512, 1e-8)
 	assert_close(dawson(5.0), 0.10213407442427684, 1e-6)
+	// Reference computed at 60 decimal digits; the alternating series was only
+	// accurate to ~2.2e-6 here.
+	assert_close(dawson(4.99413), 0.10225950225238694, 1e-12)
 }
 
 fn test_dawson_oddness_at_branch_boundary() {
