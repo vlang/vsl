@@ -48,35 +48,3 @@ fn zeta_series(s f64) f64 {
 			math.pow(x, -s - 5.0)
 	return sum + tail
 }
-
-// dirichlet_eta computes eta(s) for s > 0 via Euler transformation.
-fn dirichlet_eta(s f64) f64 {
-	// eta(s) = sum_{k=0}^{m} (Delta^k a_0) / 2^(k+1), a_j = 1/(j+1)^s
-	m := 40
-	mut total := 0.0
-	for k := 0; k <= m; k++ {
-		// Delta^k a_0 = sum_{j=0}^k (-1)^j C(k,j) (j+1)^-s
-		mut delta := 0.0
-		for j := 0; j <= k; j++ {
-			binom := binom(k, j)
-			sign := if j % 2 == 0 { 1.0 } else { -1.0 }
-			delta += sign * f64(binom) * math.pow(f64(j + 1), -s)
-		}
-		total += delta / math.pow(2.0, f64(k + 1))
-	}
-	return total
-}
-
-fn binom(n int, k int) int {
-	if k < 0 || k > n {
-		return 0
-	}
-	if k == 0 || k == n {
-		return 1
-	}
-	mut result := 1
-	for i := 1; i <= k; i++ {
-		result = result * (n - i + 1) / i
-	}
-	return result
-}
