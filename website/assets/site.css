@@ -40,7 +40,8 @@ header.top {
   backdrop-filter: blur(6px);
 }
 .top-in { display: flex; align-items: center; gap: 28px; height: 62px; }
-.brand { display: flex; align-items: baseline; gap: 10px; font-weight: 700; font-size: 1.25rem; color: #fff; text-decoration: none; letter-spacing: -.02em; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; color: #fff; text-decoration: none; letter-spacing: -.02em; }
+.brand-logo { width: 30px; height: 30px; border-radius: 7px; image-rendering: pixelated; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); flex-shrink: 0; }
 .brand .tag { font-family: "IBM Plex Mono", monospace; font-size: .68rem; font-weight: 500; color: var(--accent-light); border: 1px solid var(--accent); padding: 2px 7px; border-radius: 999px; }
 nav.main { margin-left: auto; display: flex; gap: 22px; font-size: .95rem; }
 nav.main a { color: #d9e8ef; text-decoration: none; font-weight: 500; }
@@ -53,10 +54,8 @@ nav.main a:hover, nav.main a:focus-visible { color: var(--accent-light); text-de
 .btns { display: flex; gap: 14px; flex-wrap: wrap; }
 .btn { display: inline-block; padding: 12px 22px; border-radius: 9px; border: 1px solid var(--accent-light); color: #fff; text-decoration: none; font-weight: 600; background: transparent; }
 .btn.primary { background: var(--accent-light); border-color: var(--accent-light); color: var(--nav); }
-.btn.primary:hover { background: #c4fff3; }
+.btn.primary:hover { background: #c4fff3; color: var(--nav); }
 .btn:hover { border-color: #fff; color: #fff; }
-.btn.primary:hover { color: #fff; }
-.btn.primary:hover { color: var(--nav); }
 .hero-meta { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; margin-top: 28px; color: #a9c5d0; font-size: .84rem; }
 .hero-meta span { padding-right: 1.2rem; border-right: 1px solid rgba(169, 197, 208, .35); }
 .hero-meta span:last-child { padding-right: 0; border-right: 0; }

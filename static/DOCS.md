@@ -1,13 +1,15 @@
 <div align="center">
   <p>
     <img
-        style="width: 200px"
-        width="200"
-        src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png?sanitize=true"
+        width="188"
+        height="188"
+        src="https://raw.githubusercontent.com/vlang-science/vsl/main/static/vsl-logo.png"
+        alt="VSL pixel-art scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>
 
+[Vlang Science](https://github.com/vlang-science) |
 [vlang.io](https://vlang.io) |
 [Docs](https://vlang-science.github.io/vsl) |
 [Releases](https://github.com/vlang-science/vsl/releases) |

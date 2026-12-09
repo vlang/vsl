@@ -1,15 +1,18 @@
 <div align="center">
   <p>
     <img
-        width="200"
-        src="static/vsl-logo.svg"
-        alt="VSL scientific computing logo"
+        width="188"
+        height="188"
+        src="static/vsl-logo.png"
+        alt="VSL pixel-art scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>
 
+[Vlang Science](https://github.com/vlang-science) |
 [vlang.io](https://vlang.io) |
 [Docs](https://vlang-science.github.io/vsl) |
+[Architecture](./docs/ARCHITECTURE.md) |
 [ML Roadmap](./docs/ML_ROADMAP.md) |
 [Examples](./examples/) |
 [Releases](https://github.com/vlang-science/vsl/releases) |
@@ -107,8 +110,9 @@ Visit [VSL Documentation](https://vlang-science.github.io/vsl) to explore all su
 | Need | Go to |
 |------|-------|
 | Scientific computing overview | [Docs index](docs/README.md) |
+| Repository architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Working examples | [Examples catalog](examples/README.md) |
-| ML/GPU release status | [ML roadmap](docs/ML_ROADMAP.md) |
+| ML/GPU release status | [ML roadmap](docs/ML_ROADMAP.md) · [Org Roadmap](https://github.com/orgs/vlang-science/projects/1) |
 | SciPy/GSL capability coverage | [Parity tracker](docs/SCIPY_GSL_PARITY.md) |
 | CUDA backend | [cuda/README.md](cuda/README.md) |
 | Vulkan backend | [vulkan/README.md](vulkan/README.md) |
