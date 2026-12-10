@@ -19,7 +19,8 @@ an MPI implementation and exposes `SparseConfig.with_comm`. Without the flag,
 - **Sparse Matrices**: Efficient storage and operations for sparse data
 - **CSC Operations**: Matrix-vector and transpose matvec directly on
   column-compressed f64 storage, plus `nnz()` and `size()`
-- **Sparse LU**: Reusable partial-pivoted LU factorization for f64 CSR matrices
+- **Sparse LU**: Reusable partial-pivoted LU factorization for f64 CSR matrices,
+  with single and multiple right-hand sides
 - **Sparse Cholesky**: Reusable Cholesky factorization for symmetric
   positive-definite f64 CSR matrices, with single and multiple right-hand sides
 - **BLAS Integration**: Optional high-performance BLAS backend

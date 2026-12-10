@@ -159,3 +159,20 @@ pub fn (factor &SparseLU) solve(b []f64) ![]f64 {
 	}
 	return solution
 }
+
+// solve_many applies a previously computed sparse LU factorization to several
+// right-hand sides. Each right-hand side is solved independently, and the first
+// failure aborts the batch with its index.
+pub fn (factor &SparseLU) solve_many(rhs [][]f64) ![][]f64 {
+	if rhs.len == 0 {
+		return error('sparse LU solve_many requires at least one right-hand side')
+	}
+	mut solutions := [][]f64{cap: rhs.len}
+	for index, b in rhs {
+		solution := factor.solve(b) or {
+			return error('sparse LU right-hand side ${index}: ${err.msg()}')
+		}
+		solutions << solution
+	}
+	return solutions
+}
