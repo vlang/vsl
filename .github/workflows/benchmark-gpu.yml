@@ -42,9 +42,9 @@ jobs:
           path: vsl
 
       - name: Setup V
-        uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a # v1.7
+        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
         with:
-          version: 7f5b9a3ddedafcfa86a88a4697c12c10e5901168
+          version: 60dc7622e6bc12996707172281b0e2dc8ee8445a
 
       - name: Link VSL into V Modules
         run: |

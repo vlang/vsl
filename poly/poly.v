@@ -10,16 +10,30 @@ const radix2 = (radix * radix)
 // using Horner's method: P(x) = (...((a_n * x + a_{n-1}) * x + a_{n-2}) * x + ... + a_1) * x + a_0
 // Input: c = [a_0, a_1, ..., a_n], x
 // Output: P(x)
+@[direct_array_access]
 pub fn eval(c []f64, x f64) f64 {
 	if c.len == 0 {
 		errors.vsl_panic('coeficients can not be empty', .efailed)
 	}
-	len := c.len
-	mut ans := 0.0
-	mut i := len - 1
-	for i >= 0 {
+	mut ans := c[c.len - 1]
+	for i := c.len - 2; i >= 0; i-- {
 		ans = c[i] + x * ans
-		i--
+	}
+	return ans
+}
+
+// eval_fma evaluates a polynomial P(x) = a_n * x^n + ... + a_1 * x + a_0 using
+// Horner's method with IEEE-754 single-rounding fused multiply-add (`math.fma`).
+// Prefer `eval_fma` over `eval` for ill-conditioned polynomials near roots where
+// catastrophic cancellation in intermediate products matters.
+@[direct_array_access]
+pub fn eval_fma(c []f64, x f64) f64 {
+	if c.len == 0 {
+		errors.vsl_panic('coeficients can not be empty', .efailed)
+	}
+	mut ans := c[c.len - 1]
+	for i := c.len - 2; i >= 0; i-- {
+		ans = math.fma(x, ans, c[i])
 	}
 	return ans
 }
@@ -27,22 +41,22 @@ pub fn eval(c []f64, x f64) f64 {
 // eval_derivs evaluates a polynomial P(x) and its derivatives P'(x), P''(x), ..., P^(k)(x)
 // Input: c = [a_0, a_1, ..., a_n] representing P(x), x, and lenres (k+1)
 // Output: [P(x), P'(x), P''(x), ..., P^(k)(x)]
+@[direct_array_access]
 pub fn eval_derivs(c []f64, x f64, lenres int) []f64 {
-	mut res := []f64{}
-	lenc := c.len
-	mut i := 0
-	mut n := 0
-	mut nmax := 0
-	for ; i < lenres; i++ {
-		if n < lenc {
-			res << c[lenc - 1]
-			nmax = n
-			n++
-		} else {
-			res << 0.0
-		}
+	if lenres <= 0 {
+		return []f64{}
 	}
-	for i = 0; i < lenc - 1; i++ {
+	mut res := []f64{len: lenres}
+	lenc := c.len
+	if lenc == 0 {
+		return res
+	}
+	nmax := if lenres < lenc { lenres - 1 } else { lenc - 1 }
+	lead := c[lenc - 1]
+	for i := 0; i <= nmax; i++ {
+		res[i] = lead
+	}
+	for i := 0; i < lenc - 1; i++ {
 		k := (lenc - 1) - i
 		res[0] = (x * res[0]) + c[k - 1]
 		lmax := if nmax < k { nmax } else { k - 1 }
@@ -51,8 +65,8 @@ pub fn eval_derivs(c []f64, x f64, lenres int) []f64 {
 		}
 	}
 	mut f := 1.0
-	for i = 2; i <= nmax; i++ {
-		f *= i
+	for i := 2; i <= nmax; i++ {
+		f *= f64(i)
 		res[i] *= f
 	}
 	return res
