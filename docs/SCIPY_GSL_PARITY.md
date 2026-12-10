@@ -66,8 +66,8 @@ matrices remain open in [#580](https://github.com/vlang-science/vsl/issues/580).
 and boosting regressors remain open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
-`decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
-and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
+`decision_function`, and `predict_proba`; voting and stacking remain open in
+[#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
 `vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
