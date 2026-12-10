@@ -113,8 +113,9 @@ fn extra_random_split(data [][]f64, target []f64, indices []int, min_leaf int, m
 			continue
 		}
 		fraction := random.fraction()
-		// Difference first so large finite bounds cannot overflow the sum.
-		threshold := smallest + (largest - smallest) * fraction
+		// Convex combination avoids overflowing `largest - smallest` on opposite-sign bounds.
+		raw_threshold := smallest * (1.0 - fraction) + largest * fraction
+		threshold := math.max(smallest, math.min(largest, raw_threshold))
 		mut left_count := 0
 		mut right_count := 0
 		mut left_sum := 0.0
@@ -290,6 +291,9 @@ pub fn (model &ExtraTreesRegressor) predict(x []f64) !f64 {
 
 // predict_many returns one prediction per row.
 pub fn (model &ExtraTreesRegressor) predict_many(data [][]f64) ![]f64 {
+	if !model.fitted || model.trees.len == 0 {
+		return errors.error('extra trees must be fitted before predict', .efailed)
+	}
 	mut predictions := []f64{len: data.len}
 	for index, row in data {
 		predictions[index] = model.predict(row)!

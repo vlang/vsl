@@ -73,3 +73,23 @@ fn test_extra_trees_rejects_invalid_options() {
 		assert false, 'zero estimators should be rejected'
 	}
 }
+
+fn test_extra_trees_handles_opposite_sign_extreme_feature_bounds() {
+	data := [[-1e308], [1e308]]
+	target := [0.0, 10.0]
+	mut model := ExtraTreesRegressor.new(n_estimators: 3, max_depth: 2, seed: 5)!
+	model.fit(data, target)!
+	assert model.predict([-1e308])! == 0.0
+	assert model.predict([1e308])! == 10.0
+}
+
+fn test_extra_trees_predict_many_empty_requires_fitted_model() {
+	mut model := ExtraTreesRegressor.new(n_estimators: 3)!
+	model.predict_many([][]f64{}) or {
+		assert err.msg().contains('fitted')
+		model.fit([[0.0], [1.0]], [0.0, 1.0])!
+		assert model.predict_many([][]f64{})!.len == 0
+		return
+	}
+	assert false, 'predict_many on empty batch before fit should be rejected'
+}
