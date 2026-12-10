@@ -23,6 +23,9 @@ Repo roadmap: [ROADMAP.md](../ROADMAP.md) · CUDA: [cuda/README.md](../cuda/READ
 | [#546](https://github.com/vlang-science/vsl/issues/546)/[#561](https://github.com/vlang-science/vsl/pull/561) | SciPy/GSL capability parity tracker |
 | [#562](https://github.com/vlang-science/vsl/issues/562)/[#563](https://github.com/vlang-science/vsl/pull/563) | Public Brent root solver with bounded diagnostics |
 | [#559](https://github.com/vlang-science/vsl/issues/559)/[#582](https://github.com/vlang-science/vsl/pull/582) | Descriptive sample statistics and runnable example |
+| [#807](https://github.com/vlang-science/vsl/pull/807) | Paired `v0.2.0-beta.4` release aligned with VTL `v0.2.0-beta.4` |
+| [#808](https://github.com/vlang-science/vsl/pull/808)–[#811](https://github.com/vlang-science/vsl/pull/811) | 63 SciPy/GSL parity PRs across `dist/`, `stats/`, `integrate/`, `roots/`, and `fun/` |
+| [#805](https://github.com/vlang-science/vsl/pull/805)/[#813](https://github.com/vlang-science/vsl/pull/813) | Unified portal (`vlang-science.github.io/vsl/`) & auto-close unlinked PR policy |
 
 **VTL (downstream):** CUDA Phases 1–4, f32 autograd/training, Vulkan Linear,
 Conv2D, ReLU/Sigmoid, and Adam are wired into the `nn_cifar10_vulkan` smoke.
@@ -52,42 +55,32 @@ it does not establish NumPy performance parity, so per-kernel comparisons
 remain part of the benchmark suite. Issue #34's closure records operator
 support for the arithmetic struct types present at that time.
 
-**Current open issue inventory (checked 2026-10-14):**
-[#65](https://github.com/vlang-science/vsl/issues/65) and the following scoped
-follow-ups. The repository issue list is the source for live status.
+**Current open issue inventory (checked 2026-12-09 — 23 open issues):**
+The repository issue list and organization Projects (`#1`, `#2`) are the source of truth for live status.
 
+- [#65](https://github.com/vlang-science/vsl/issues/65) correctly rounded elementary functions for `f32` and `f64`
 - [#514](https://github.com/vlang-science/vsl/issues/514) preprocessing transformers and pipelines
-- [#515](https://github.com/vlang-science/vsl/issues/515) cross-validation and model selection
 - [#516](https://github.com/vlang-science/vsl/issues/516) probabilistic and ensemble estimators
 - [#517](https://github.com/vlang-science/vsl/issues/517) regression estimator coverage
 - [#518](https://github.com/vlang-science/vsl/issues/518) clustering and decomposition
-- [#519](https://github.com/vlang-science/vsl/issues/519) nearest-neighbor APIs
-- [#520](https://github.com/vlang-science/vsl/issues/520) root finding and minimization
-- [#521](https://github.com/vlang-science/vsl/issues/521) quadrature and ODE solvers
 - [#522](https://github.com/vlang-science/vsl/issues/522) interpolation and splines
-- [#523](https://github.com/vlang-science/vsl/issues/523) probability distributions and RNG
 - [#524](https://github.com/vlang-science/vsl/issues/524) sparse formats and iterative solvers
-- [#525](https://github.com/vlang-science/vsl/issues/525) multi-GPU dispatch
-- [#526](https://github.com/vlang-science/vsl/issues/526) GPU memory pools and zero-copy storage
+- [#525](https://github.com/vlang-science/vsl/issues/525) `ComputeContext` device selection and multi-GPU dispatch
 - [#527](https://github.com/vlang-science/vsl/issues/527) cross-backend numerical stress validation
 - [#528](https://github.com/vlang-science/vsl/issues/528) CUDA benchmark variants
 - [#529](https://github.com/vlang-science/vsl/issues/529) scikit-learn and GSL comparisons
 - [#530](https://github.com/vlang-science/vsl/issues/530) migration guides
 - [#541](https://github.com/vlang-science/vsl/issues/541) fractional-order and spherical Bessel families
-- [#543](https://github.com/vlang-science/vsl/issues/543) Bessel numerical error estimates
-- [#545](https://github.com/vlang-science/vsl/issues/545) generic plotting adapters for VSL models
-- [#550](https://github.com/vlang-science/vsl/issues/550) CUDA LayerNorm GPU path and capability reporting
-- [#556](https://github.com/vlang-science/vsl/issues/556) Airy functions
-- [#557](https://github.com/vlang-science/vsl/issues/557) elliptic integrals and Jacobi functions
-- [#558](https://github.com/vlang-science/vsl/issues/558) broader special-function families
-- [#567](https://github.com/vlang-science/vsl/issues/567) sparse direct solvers and reusable factorizations
-- [#572](https://github.com/vlang-science/vsl/issues/572) inferential tests and confidence intervals
-- [#580](https://github.com/vlang-science/vsl/issues/580) model persistence and portable export
-- [#585](https://github.com/vlang-science/vsl/issues/585) multidimensional image filters and morphology (SciPy `ndimage`)
 - [#560](https://github.com/vlang-science/vsl/issues/560) signal processing and wavelet APIs
-- [#564](https://github.com/vlang-science/vsl/issues/564) numerical differentiation
-  coverage: Jacobian estimates are implemented; second derivatives and
-  boundary-aware methods remain open.
+- [#564](https://github.com/vlang-science/vsl/issues/564) numerical differentiation coverage
+- [#567](https://github.com/vlang-science/vsl/issues/567) sparse direct solvers and reusable factorizations
+- [#580](https://github.com/vlang-science/vsl/issues/580) model persistence and portable export
+- [#585](https://github.com/vlang-science/vsl/issues/585) multidimensional image filters and morphology (`vsl.ndimage`)
+- [#588](https://github.com/vlang-science/vsl/issues/588) leakage-safe feature selection APIs
+- [#589](https://github.com/vlang-science/vsl/issues/589) probability calibration and threshold tuning
+- [#605](https://github.com/vlang-science/vsl/issues/605) pluggable number representations (decimal floats)
+- [#718](https://github.com/vlang-science/vsl/issues/718) `lapack64` pure-V SVD/eigen performance follow-ups
+- [#754](https://github.com/vlang-science/vsl/issues/754) explore PantheonSim for CPU-only functional testing of CUDA LayerNorm
 
 Issue #559 closed through PR #582: descriptive summaries, quantiles, weighted
 histograms, and a runnable example are now present. Issue #516 is partially
@@ -112,8 +105,7 @@ v -d cuda test ./vsl/cuda/examples/cuda_ops_test.v
 VSL_TEST_VULKAN=1 VJOBS=1 v -prod -d vulkan test ./vsl/vulkan/compute/adam_step_vulkan_test.v
 ```
 
-## Project board sync
+## Project boards
 
-```bash
-./.github/scripts/sync-ml-project-8.sh
-```
+- **[Project #1 — Vlang ML Roadmap](https://github.com/orgs/vlang-science/projects/1)**
+- **[Project #2 — VSL Scientific Computing & Numerics](https://github.com/orgs/vlang-science/projects/2)**
