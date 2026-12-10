@@ -73,8 +73,10 @@ Newton solver for square systems, with iteration/evaluation diagnostics.
 `vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
 positive-definite CSR matrices with multiple right-hand sides;
 backend-dispatched sparse direct solvers remain in
-[#567](https://github.com/vlang-science/vsl/issues/567). `vsl.fun.bessel_jv` and
-`bessel_iv` add real-order J and I; fractional Y and K remain open in
+[#567](https://github.com/vlang-science/vsl/issues/567). `vsl.fun.bessel_jv`,
+`bessel_iv`, `bessel_yv` and `bessel_kv` add real-order J, I, Y and K;
+real-order Y and K require orders at least 1e-4 away from an integer and
+remaining order/argument coverage stays in
 [#541](https://github.com/vlang-science/vsl/issues/541). `vsl.la.CCMatrix` now supports
 validated matvec and transpose matvec; broader sparse formats and solvers remain
 in [#524](https://github.com/vlang-science/vsl/issues/524). `vsl.preprocessing` now has
@@ -136,7 +138,9 @@ functions, exponentially scaled modified Bessel functions (`fun.bessel_i0e`,
 Gegenbauer in `examples/gegenbauer_polynomials`, Hermite, probabilists' Hermite,
 Laguerre, and Chebyshev) ship as part of
 [#558](https://github.com/vlang-science/vsl/issues/558).
-Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
+Real-order J, I, Y and K and spherical j, y, i and k Bessel functions are
+available; Y and K reject orders within 1e-4 of an integer where the
+reflection formulas cancel. Error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, hypergeometric functions, complex-argument forms, and other
 special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
