@@ -172,3 +172,29 @@ fn test_ridge_predict_checked_rejects_non_finite_input() {
 		assert false, 'expected NaN feature to fail'
 	}
 }
+
+fn test_ridge_alpha_zero_singular_zero_variance_does_not_corrupt() ! {
+	x_data := [[1.0, 5.0], [2.0, 5.0], [3.0, 5.0], [4.0, 5.0]]
+	y_data := [2.0, 4.0, 6.0, 8.0]
+	mut data := Data.from_raw_xy_sep[f64](x_data, y_data)!
+	mut model := Ridge.new_checked(mut data, 'ridge_alpha0_zv', 0.0)!
+	// Either reject singular normal matrix at alpha == 0.0 OR produce accurate fit;
+	// must never silently fit corrupted coefficients (coef_ = [10, 0], intercept_ = -20).
+	model.train_with_sample_weights([]f64{}) or { return }
+	for i in 0 .. x_data.len {
+		pred := model.predict_checked(x_data[i])!
+		assert math.abs(pred - y_data[i]) < 1e-6, 'corrupted prediction ${pred} != ${y_data[i]} (coef_=${model.coef_}, intercept_=${model.intercept_})'
+	}
+}
+
+fn test_ridge_alpha_zero_singular_collinear_does_not_corrupt() ! {
+	x_data := [[1.0, 2.0], [2.0, 4.0], [3.0, 6.0], [4.0, 8.0]]
+	y_data := [2.0, 4.0, 6.0, 8.0]
+	mut data := Data.from_raw_xy_sep[f64](x_data, y_data)!
+	mut model := Ridge.new_checked(mut data, 'ridge_alpha0_col', 0.0)!
+	model.train_with_sample_weights([]f64{}) or { return }
+	for i in 0 .. x_data.len {
+		pred := model.predict_checked(x_data[i])!
+		assert math.abs(pred - y_data[i]) < 1e-6, 'corrupted prediction ${pred} != ${y_data[i]} (coef_=${model.coef_}, intercept_=${model.intercept_})'
+	}
+}
