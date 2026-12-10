@@ -139,11 +139,25 @@ fn gmm_log_sum_exp(values []f64) f64 {
 			largest = value
 		}
 	}
+	if math.is_inf(largest, -1) {
+		return math.inf(-1)
+	}
 	mut sum := 0.0
 	for value in values {
+		if math.is_inf(value, -1) {
+			continue
+		}
 		sum += math.exp(value - largest)
 	}
 	return largest + math.log(sum)
+}
+
+fn gmm_component_log_norm(weight f64, dimension int, lower [][]f64) f64 {
+	if weight <= 0.0 {
+		return math.inf(-1)
+	}
+	return math.log(weight) - 0.5 * f64(dimension) * math.log(2.0 * math.pi) -
+		gmm_half_log_det(lower, dimension)
 }
 
 // fit runs the EM algorithm on data with full-covariance components.
@@ -276,7 +290,7 @@ pub fn (mut model GaussianMixture) fit(data [][]f64) ! {
 				}
 			}
 		} else {
-			covariance = global_covariance.clone()
+			covariance = global_covariance.map(it.clone())
 		}
 		for index in 0 .. dimension {
 			covariance[index][index] += model.reg_covar
@@ -301,9 +315,8 @@ pub fn (mut model GaussianMixture) fit(data [][]f64) ! {
 		for component in 0 .. components {
 			lower := gmm_cholesky(model.covariances[component], dimension) or { return err }
 			lower_triangles[component] = lower
-			log_normalization[component] = math.log(model.weights[component]) -
-				0.5 * f64(dimension) * math.log(2.0 * math.pi) - gmm_half_log_det(lower,
-				dimension)
+			log_normalization[component] = gmm_component_log_norm(model.weights[component],
+				dimension, lower)
 		}
 
 		// E step: normalized responsibilities replace the raw log probabilities.
@@ -319,10 +332,16 @@ pub fn (mut model GaussianMixture) fit(data [][]f64) ! {
 					differences)
 				row[component] = log_normalization[component] - 0.5 * mahalanobis
 			}
-			total += gmm_log_sum_exp(row)
 			normalizer := gmm_log_sum_exp(row)
+			total += normalizer
 			for component in 0 .. components {
-				log_probabilities[sample][component] = math.exp(row[component] - normalizer)
+				if math.is_inf(row[component], -1) {
+					log_probabilities[sample][component] = 0.0
+				} else if math.is_inf(normalizer, -1) {
+					log_probabilities[sample][component] = 1.0 / f64(components)
+				} else {
+					log_probabilities[sample][component] = math.exp(row[component] - normalizer)
+				}
 			}
 		}
 		model.lower_bound = total
@@ -356,8 +375,14 @@ pub fn (mut model GaussianMixture) fit(data [][]f64) ! {
 			model.weights[component] = counts[component] / f64(samples)
 			weight_total += model.weights[component]
 		}
-		for component in 0 .. components {
-			model.weights[component] /= weight_total
+		if weight_total <= 0.0 {
+			for component in 0 .. components {
+				model.weights[component] = 1.0 / f64(components)
+			}
+		} else {
+			for component in 0 .. components {
+				model.weights[component] /= weight_total
+			}
 		}
 		for component in 0 .. components {
 			if counts[component] <= 0.0 {
@@ -404,8 +429,8 @@ pub fn (model &GaussianMixture) predict_proba(data [][]f64) ![][]f64 {
 	for component in 0 .. model.n_components {
 		lower := gmm_cholesky(model.covariances[component], dimension) or { return err }
 		lower_triangles[component] = lower
-		log_normalization[component] = math.log(model.weights[component]) -
-			0.5 * f64(dimension) * math.log(2.0 * math.pi) - gmm_half_log_det(lower, dimension)
+		log_normalization[component] = gmm_component_log_norm(model.weights[component],
+			dimension, lower)
 	}
 	mut result := [][]f64{len: data.len}
 	mut differences := []f64{len: dimension}
@@ -421,7 +446,13 @@ pub fn (model &GaussianMixture) predict_proba(data [][]f64) ![][]f64 {
 		normalizer := gmm_log_sum_exp(scores)
 		mut probabilities := []f64{len: model.n_components}
 		for component in 0 .. model.n_components {
-			probabilities[component] = math.exp(scores[component] - normalizer)
+			if math.is_inf(scores[component], -1) {
+				probabilities[component] = 0.0
+			} else if math.is_inf(normalizer, -1) {
+				probabilities[component] = 1.0 / f64(model.n_components)
+			} else {
+				probabilities[component] = math.exp(scores[component] - normalizer)
+			}
 		}
 		result[sample] = probabilities
 	}
@@ -456,8 +487,8 @@ pub fn (model &GaussianMixture) score(data [][]f64) !f64 {
 	for component in 0 .. model.n_components {
 		lower := gmm_cholesky(model.covariances[component], dimension) or { return err }
 		lower_triangles[component] = lower
-		log_normalization[component] = math.log(model.weights[component]) -
-			0.5 * f64(dimension) * math.log(2.0 * math.pi) - gmm_half_log_det(lower, dimension)
+		log_normalization[component] = gmm_component_log_norm(model.weights[component],
+			dimension, lower)
 	}
 	mut total := 0.0
 	mut differences := []f64{len: dimension}

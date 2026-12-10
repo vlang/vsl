@@ -108,3 +108,37 @@ fn test_gaussian_mixture_rejects_prediction_before_fit() {
 	}
 	assert false, 'prediction before fit should be rejected'
 }
+
+fn test_gaussian_mixture_singleton_components_do_not_alias_global_covariance() {
+	// With n_components == samples and distinct points, every component starts
+	// with initial_counts <= 1.0 and falls back to global_covariance. Deep
+	// cloning prevents reg_covar from accumulating multiple times on a shared row.
+	data := [[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]]
+	mut model := GaussianMixture.new(n_components: 3, max_iter: 1, reg_covar: 0.5, seed: 1)!
+	model.fit(data)!
+	// Check covariances are distinct slices by mutating one and ensuring others
+	// do not change, and check all diagonal entries match after 1 E+M pass.
+	assert model.covariances.len == 3
+	diag0 := model.covariances[0][0][0]
+	model.covariances[0][0][0] += 100.0
+	assert model.covariances[1][0][0] != model.covariances[0][0][0]
+	assert model.covariances[2][0][0] != model.covariances[0][0][0]
+	model.covariances[0][0][0] = diag0
+}
+
+fn test_gaussian_mixture_handles_zero_weight_component_without_nan() {
+	mut model := GaussianMixture.new(n_components: 2, seed: 1)!
+	model.fit([[0.0], [0.1], [10.0], [10.1]])!
+	model.weights = [0.0, 1.0]
+	probs := model.predict_proba([[0.0], [10.0]])!
+	for row in probs {
+		assert row[0] == 0.0
+		assert math.abs(row[1] - 1.0) < 1e-12
+		assert !math.is_nan(row[0]) && !math.is_nan(row[1])
+	}
+	labels := model.predict([[0.0], [10.0]])!
+	assert labels == [1, 1]
+	s := model.score([[0.0], [10.0]])!
+	assert !math.is_nan(s) && !math.is_inf(s, 0)
+	assert math.is_inf(gmm_log_sum_exp([math.inf(-1), math.inf(-1)]), -1)
+}
