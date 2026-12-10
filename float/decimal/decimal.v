@@ -61,11 +61,15 @@ pub fn Decimal.from_int(value int) Decimal {
 	return normalize(big.integer_from_int(value), 0)
 }
 
-fn ten_power(exponent int) big.Integer {
-	if exponent < 0 || exponent > max_exponent {
-		panic('decimal: power of ten exponent ${exponent} is out of range')
+fn ten_power_checked(exponent i64) !big.Integer {
+	if exponent < 0 || exponent > i64(max_exponent) {
+		return error('decimal: power of ten exponent ${exponent} is out of range')
 	}
 	return big.integer_from_int(10).pow(u32(exponent))
+}
+
+fn ten_power(exponent int) big.Integer {
+	return ten_power_checked(i64(exponent)) or { panic(err.msg()) }
 }
 
 fn digit_count(value big.Integer) int {
@@ -82,14 +86,14 @@ fn checked_exponent(value i64) int {
 	return int(value)
 }
 
-fn normalize(coefficient big.Integer, exponent int) Decimal {
+fn normalize_checked(coefficient big.Integer, exponent i64) !Decimal {
 	if coefficient == big.zero_int {
 		return Decimal.zero()
 	}
 	sign := coefficient.signum
 	mut magnitude := coefficient.abs()
 	ten := big.integer_from_int(10)
-	mut stripped := 0
+	mut stripped := i64(0)
 	for {
 		quotient, remainder := magnitude.div_mod(ten)
 		if remainder != big.zero_int {
@@ -98,13 +102,21 @@ fn normalize(coefficient big.Integer, exponent int) Decimal {
 		magnitude = quotient
 		stripped++
 	}
+	new_exponent := exponent + stripped
+	if new_exponent > i64(max_exponent) || new_exponent < -i64(max_exponent) {
+		return error('decimal: exponent ${new_exponent} is out of range')
+	}
 	if sign < 0 {
 		magnitude = magnitude.neg()
 	}
 	return Decimal{
 		coefficient: magnitude
-		exponent:    checked_exponent(i64(exponent) + i64(stripped))
+		exponent:    int(new_exponent)
 	}
+}
+
+fn normalize(coefficient big.Integer, exponent int) Decimal {
+	return normalize_checked(coefficient, i64(exponent)) or { panic(err.msg()) }
 }
 
 // from_parts builds a value from a coefficient and a base-10 exponent.
@@ -112,7 +124,7 @@ pub fn Decimal.from_parts(coefficient big.Integer, exponent int) !Decimal {
 	if exponent > max_exponent || exponent < -max_exponent {
 		return error('decimal: exponent ${exponent} is out of range')
 	}
-	return normalize(coefficient, exponent)
+	return normalize_checked(coefficient, i64(exponent))
 }
 
 // from_string parses an optionally signed decimal literal with an optional
@@ -154,11 +166,34 @@ pub fn Decimal.from_string(text string) !Decimal {
 	if digits.len > max_digits {
 		return error('decimal: coefficient exceeds ${max_digits} digits')
 	}
-	mut explicit_exponent := 0
+	mut explicit_exponent := i64(0)
 	if index < trimmed.len && (trimmed[index] == `e` || trimmed[index] == `E`) {
-		explicit_exponent = strconv.atoi(trimmed[index + 1..]) or {
+		exp_str := trimmed[index + 1..]
+		if exp_str.len == 0 {
 			return error('decimal: invalid exponent in "${text}"')
 		}
+		mut exp_idx := 0
+		mut exp_neg := false
+		if exp_str[0] == `+` || exp_str[0] == `-` {
+			exp_neg = exp_str[0] == `-`
+			exp_idx = 1
+		}
+		if exp_idx >= exp_str.len {
+			return error('decimal: invalid exponent in "${text}"')
+		}
+		mut exp_mag := i64(0)
+		exp_limit := i64(max_exponent) + i64(fraction_digits) + 1
+		for exp_idx < exp_str.len {
+			ch := exp_str[exp_idx]
+			if ch < `0` || ch > `9` {
+				return error('decimal: invalid exponent in "${text}"')
+			}
+			if exp_mag <= exp_limit {
+				exp_mag = exp_mag * 10 + i64(ch - `0`)
+			}
+			exp_idx++
+		}
+		explicit_exponent = if exp_neg { -exp_mag } else { exp_mag }
 		index = trimmed.len
 	}
 	if index != trimmed.len {
@@ -168,11 +203,11 @@ pub fn Decimal.from_string(text string) !Decimal {
 	if negative {
 		coefficient = coefficient.neg()
 	}
-	exponent := i64(explicit_exponent) - i64(fraction_digits)
+	exponent := explicit_exponent - i64(fraction_digits)
 	if exponent > i64(max_exponent) || exponent < -i64(max_exponent) {
 		return error('decimal: exponent ${exponent} is out of range')
 	}
-	return normalize(coefficient, int(exponent))
+	return normalize_checked(coefficient, exponent)
 }
 
 // is_zero reports whether the value is exactly zero.
@@ -226,23 +261,36 @@ pub fn (a Decimal) multiply(b Decimal) Decimal {
 
 // compare orders two values, returning -1, 0, or 1.
 pub fn (a Decimal) compare(b Decimal) int {
+	sa := a.coefficient.signum
+	sb := b.coefficient.signum
+	if sa != sb {
+		return if sa < sb { -1 } else { 1 }
+	}
+	if sa == 0 {
+		return 0
+	}
 	if a.exponent == b.exponent {
 		if a.coefficient == b.coefficient {
 			return 0
 		}
 		return if a.coefficient < b.coefficient { -1 } else { 1 }
 	}
-	mut left := a.coefficient
-	mut right := b.coefficient
-	if a.exponent > b.exponent {
-		left = left * ten_power(a.exponent - b.exponent)
-	} else {
-		right = right * ten_power(b.exponent - a.exponent)
+	digits_a := a.coefficient.abs().str()
+	digits_b := b.coefficient.abs().str()
+	order_a := i64(digits_a.len) + i64(a.exponent) - 1
+	order_b := i64(digits_b.len) + i64(b.exponent) - 1
+	if order_a != order_b {
+		return if order_a > order_b { sa } else { -sa }
 	}
-	if left == right {
-		return 0
+	max_len := if digits_a.len > digits_b.len { digits_a.len } else { digits_b.len }
+	for idx in 0 .. max_len {
+		da := if idx < digits_a.len { digits_a[idx] } else { `0` }
+		db := if idx < digits_b.len { digits_b[idx] } else { `0` }
+		if da != db {
+			return if da > db { sa } else { -sa }
+		}
 	}
-	return if left < right { -1 } else { 1 }
+	return 0
 }
 
 // equals reports exact numeric equality.
@@ -280,7 +328,7 @@ pub fn (a Decimal) round_to(precision int, mode RoundingMode) !Decimal {
 		return a
 	}
 	drop := digits - precision
-	divisor := ten_power(drop)
+	divisor := ten_power_checked(i64(drop))!
 	quotient, remainder := a.coefficient.abs().div_mod(divisor)
 	mut rounded := quotient
 	if should_round_up(quotient, remainder, divisor, mode, a.coefficient.signum < 0) {
@@ -289,7 +337,7 @@ pub fn (a Decimal) round_to(precision int, mode RoundingMode) !Decimal {
 	if a.coefficient.signum < 0 {
 		rounded = rounded.neg()
 	}
-	return normalize(rounded, checked_exponent(i64(a.exponent) + i64(drop)))
+	return normalize_checked(rounded, i64(a.exponent) + i64(drop))
 }
 
 // divide returns a / b rounded to the context precision.
@@ -309,13 +357,13 @@ pub fn (a Decimal) divide(b Decimal, context Context) !Decimal {
 	mut exponent := i64(a.exponent) - i64(b.exponent)
 	digits_a := digit_count(numerator)
 	digits_b := digit_count(denominator)
-	shift := context.precision + 2 - (digits_a - digits_b)
+	shift := i64(context.precision) + 2 - (i64(digits_a) - i64(digits_b))
 	if shift > 0 {
-		numerator = numerator * ten_power(shift)
-		exponent -= i64(shift)
+		numerator = numerator * ten_power_checked(shift)!
+		exponent -= shift
 	} else if shift < 0 {
-		denominator = denominator * ten_power(-shift)
-		exponent -= i64(shift)
+		denominator = denominator * ten_power_checked(-shift)!
+		exponent -= shift
 	}
 	quotient, remainder := numerator.div_mod(denominator)
 	mut digits_q := digit_count(quotient)
@@ -325,9 +373,9 @@ pub fn (a Decimal) divide(b Decimal, context Context) !Decimal {
 		if sign < 0 {
 			coefficient = coefficient.neg()
 		}
-		return normalize(coefficient, checked_exponent(exponent))
+		return normalize_checked(coefficient, exponent)
 	}
-	divisor := ten_power(drop)
+	divisor := ten_power_checked(i64(drop))!
 	truncated, rounding_remainder := quotient.div_mod(divisor)
 	mut rounded := truncated
 	// The exact discarded fraction is (rounding_remainder + remainder/denominator)
@@ -342,21 +390,73 @@ pub fn (a Decimal) divide(b Decimal, context Context) !Decimal {
 	if sign < 0 {
 		coefficient = coefficient.neg()
 	}
-	return normalize(coefficient, checked_exponent(exponent))
+	return normalize_checked(coefficient, exponent)
 }
 
 // to_f64 returns the nearest f64 approximation; values outside the f64 range
 // become signed infinity.
 pub fn (a Decimal) to_f64() f64 {
-	mut value := strconv.atof64(a.coefficient.str()) or {
-		return if a.coefficient.signum < 0 { -math.inf(1) } else { math.inf(1) }
+	if a.is_zero() {
+		return 0.0
 	}
-	if a.exponent > 0 {
-		value *= math.pow(10.0, f64(a.exponent))
-	} else if a.exponent < 0 {
-		value /= math.pow(10.0, f64(-a.exponent))
+	negative := a.coefficient.signum < 0
+	digits := a.coefficient.abs().str()
+	order := i64(digits.len) + i64(a.exponent) - 1
+	if order > 309 {
+		return if negative { -math.inf(1) } else { math.inf(1) }
 	}
-	return value
+	if order < -325 {
+		return if negative { -0.0 } else { 0.0 }
+	}
+	mut sig_digits := digits
+	mut sig_exp := i64(a.exponent)
+	if digits.len > 18 {
+		mut buf := digits[..18].bytes()
+		sig_exp = i64(a.exponent) + i64(digits.len - 18)
+		mut round_up := false
+		next_digit := digits[18]
+		if next_digit > `5` {
+			round_up = true
+		} else if next_digit == `5` {
+			mut has_nonzero_tail := false
+			for idx in 19 .. digits.len {
+				if digits[idx] != `0` {
+					has_nonzero_tail = true
+					break
+				}
+			}
+			if has_nonzero_tail || ((buf[17] - `0`) & 1) == 1 {
+				round_up = true
+			}
+		}
+		if round_up {
+			mut carry := true
+			for idx := 17; idx >= 0 && carry; idx-- {
+				if buf[idx] < `9` {
+					buf[idx]++
+					carry = false
+				} else {
+					buf[idx] = `0`
+				}
+			}
+			if carry {
+				sig_digits = '1'
+				sig_exp += 18
+			} else {
+				sig_digits = buf.bytestr()
+			}
+		} else {
+			sig_digits = buf.bytestr()
+		}
+	}
+	sign_prefix := if negative { '-' } else { '' }
+	return strconv.atof64('${sign_prefix}${sig_digits}e${sig_exp}', allow_overflow: true) or {
+		if negative {
+			-math.inf(1)
+		} else {
+			math.inf(1)
+		}
+	}
 }
 
 // to_string renders the value in plain decimal notation.
