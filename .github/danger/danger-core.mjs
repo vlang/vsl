@@ -70,6 +70,52 @@ export function stripHtmlComments(text) {
 export function hasLinkedIssue(_title, strippedBody) {
 	return ISSUE_REF_RE.test(String(strippedBody ?? ''));
 }
+const EXEMPT_BOT_LOGINS = new Set([
+	'dependabot[bot]',
+	'dependabot-preview[bot]',
+	'renovate[bot]',
+	'github-actions[bot]',
+	'pre-commit-ci[bot]',
+]);
+
+export function isExemptBot(pr) {
+	const user = pr?.user ?? {};
+	const login = String(user.login ?? '').toLowerCase();
+	const type = String(user.type ?? '').toLowerCase();
+	return type === 'bot' || login.endsWith('[bot]') || EXEMPT_BOT_LOGINS.has(login);
+}
+
+export function shouldAutoCloseMissingIssue({ eventAction, pr }) {
+	if (eventAction !== 'opened') {
+		return false;
+	}
+	if (!pr || pr.state === 'closed') {
+		return false;
+	}
+	if (isExemptBot(pr)) {
+		return false;
+	}
+	const strippedBody = stripHtmlComments(pr.body ?? '');
+	return !hasLinkedIssue(pr.title ?? '', strippedBody);
+}
+
+export function buildAutoCloseComment(repoName) {
+	return [
+		`Thank you for contributing to \`${repoName}\`!`,
+		'',
+		'We are automatically closing this pull request because its description does not link a GitHub issue with a closing or reference keyword.',
+		'',
+		'### Why?',
+		`Every feature, refactor, API addition, or bug fix in \`${repoName}\` must be discussed in an issue first so maintainers can align on scope, API design, and module placement.`,
+		'',
+		'### How to reopen / proceed',
+		`1. Find an existing issue in our [Issues](https://github.com/${repoName}/issues) or [Vlang ML Roadmap (Project #1)](https://github.com/orgs/vlang-science/projects/1), or open a new issue first.`,
+		'2. Add a line such as `Closes #123`, `Fixes #123`, `Resolves #123`, `Refs #123`, or `Part of #123` to your PR description (outside HTML comments; a bare `#123` or a number in the title alone does not count).',
+		'3. Reopen this pull request (or open a new one with the linked issue).',
+		'',
+		`For full guidelines, see [\`CONTRIBUTING.md\`](https://github.com/${repoName}/blob/main/CONTRIBUTING.md) and [\`docs/ARCHITECTURE.md\`](https://github.com/${repoName}/blob/main/docs/ARCHITECTURE.md).`,
+	].join('\n');
+}
 
 export function detectNewTopLevelDirs(createdFiles, knownTopLevelDirs) {
 	const known = new Set(knownTopLevelDirs);
@@ -124,7 +170,7 @@ export function evaluatePr({ pr, git, config = VSL_DANGER_CONFIG }, { fail, warn
 	const strippedBody = stripHtmlComments(safePr.body ?? '');
 
 	// Rule 1: Linked GitHub issue required
-	if (!hasLinkedIssue(title, strippedBody)) {
+	if (!isExemptBot(safePr) && !hasLinkedIssue(title, strippedBody)) {
 		fail(
 			`This PR does not link an issue with a closing or reference keyword in its description. Every contribution in \`${repoName}\` must be discussed in an issue first. Add a line like \`Closes #123\` (or \`Fixes\`, \`Resolves\`, \`Refs\`, \`Part of\` followed by \`#123\`, \`owner/repo#123\`, or a full \`https://github.com/<owner>/<repo>/issues/123\` URL) to the PR body. A bare \`#123\`, a PR number in the title, or text inside an HTML comment does not count. See [\`CONTRIBUTING.md\`](CONTRIBUTING.md) (Step 0 - Issue First), [\`ROADMAP.md\`](ROADMAP.md) and [GitHub Project #1](https://github.com/orgs/vlang-science/projects/1), or open an issue first, then update this PR description.`
 		);
