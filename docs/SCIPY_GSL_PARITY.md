@@ -92,9 +92,10 @@ is available; broader scikit-learn and GSL comparisons remain in
 [#529](https://github.com/vlang-science/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
 partitioning layer; real multi-device execution remains in
 [#525](https://github.com/vlang-science/vsl/issues/525). `vsl.ndimage` now provides N-dimensional arrays with five boundary modes,
-Gaussian and median filters, Sobel gradients, binary morphology, and
-face-connected component labeling; additional filter families and connectivity
-options remain in [#585](https://github.com/vlang-science/vsl/issues/585). Authoritative API
+Gaussian, box, median, extrema, percentile and Laplacian filters, Sobel
+gradients, binary morphology, and face-connected component labeling; additional
+filter families and connectivity options remain in
+[#585](https://github.com/vlang-science/vsl/issues/585). Authoritative API
 references for each domain follow:
 
 ### Dense and sparse linear algebra
