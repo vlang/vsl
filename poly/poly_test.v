@@ -8,6 +8,18 @@ fn test_eval() {
 	cof := [4.0, 5, 2]
 	assert eval(cof, x) == 56
 	assert eval(cof, 0) == 4
+	assert eval_fma(cof, x) == 56
+	assert eval_fma(cof, 0) == 4
+}
+
+fn test_eval_fma_cancellation() {
+	// P(x) = -(1 + 2^-27)^2 + (1 + 2^-27)*x evaluated at x = 1 + 2^-27
+	// Exact value is -2^-54? For c0 = -1 - 2^-26, c1 = 1 + 2^-27, at x = 1 + 2^-27:
+	// (1 + 2^-27)^2 = 1 + 2^-26 + 2^-54, so exact P(x) = 2^-54 while naive double rounding gives 0.0.
+	t := 1.0 + math.ldexp(1.0, -27)
+	c := [-(1.0 + math.ldexp(1.0, -26)), t]
+	expected := math.ldexp(1.0, -54)
+	assert eval_fma(c, t) == expected
 }
 
 fn test_swap() {
