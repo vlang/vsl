@@ -166,3 +166,20 @@ fn test_csr_scale_matches_dense() {
 	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
 	assert a.scale(2.0).to_dense().equals(Matrix.deep2([[2.0, 0, 4], [0, 6, 0]]))
 }
+
+fn test_csr_scale_zero_and_underflow_compacts_nnz() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	zeroed := a.scale(0.0)
+	assert zeroed.nnz() == 0
+	assert zeroed.x.len == 0
+	assert zeroed.j.len == 0
+	assert zeroed.p == [0, 0, 0]
+	assert zeroed.to_cc().nnz() == 0
+	assert zeroed.to_dense().equals(Matrix.deep2([[0.0, 0, 0], [0, 0, 0]]))
+
+	mixed := csr_test_matrix([[1e-300, 1.0], [0.0, 2e-300]])!
+	underflowed := mixed.scale(1e-100)
+	assert underflowed.nnz() == 1
+	assert underflowed.j == [1]
+	assert underflowed.p == [0, 1, 1]
+}

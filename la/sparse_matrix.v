@@ -441,18 +441,27 @@ pub fn (a &CSRMatrix[T]) * (b &CSRMatrix[T]) &CSRMatrix[T] {
 	return csr_from_rows[T](a.m, b.n, by_row)
 }
 
-// scale multiplies every stored value by factor.
+// scale multiplies every stored value by factor and drops resulting zeros.
 pub fn (a &CSRMatrix[T]) scale(factor T) &CSRMatrix[T] {
-	mut values := []T{len: a.x.len}
-	for k in 0 .. a.x.len {
-		values[k] = a.x[k] * factor
+	mut row_ptrs := []int{len: a.m + 1}
+	mut cols := []int{cap: a.j.len}
+	mut values := []T{cap: a.x.len}
+	for row in 0 .. a.m {
+		for k := a.p[row]; k < a.p[row + 1]; k++ {
+			scaled := a.x[k] * factor
+			if scaled != T(0) {
+				cols << a.j[k]
+				values << scaled
+			}
+		}
+		row_ptrs[row + 1] = values.len
 	}
 	return &CSRMatrix[T]{
 		m:   a.m
 		n:   a.n
-		nnz: a.nnz
-		p:   a.p.clone()
-		j:   a.j.clone()
+		nnz: values.len
+		p:   row_ptrs
+		j:   cols
 		x:   values
 	}
 }
