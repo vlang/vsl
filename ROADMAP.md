@@ -101,7 +101,8 @@ Each row names the canonical module that should receive the change (see the plac
 
 ## Project Board Synchronization
 
-All roadmap items across `vlang-science/vsl` and `vlang-science/vtl` are tracked across the organization GitHub Projects:
+All roadmap items across `vlang-science/vsl` and `vlang-science/vtl` are tracked across the
+organization GitHub Projects:
 
 - **[Project #1 — Vlang ML Roadmap](https://github.com/orgs/vlang-science/projects/1)**
 - **[Project #2 — VSL Scientific Computing & Numerics](https://github.com/orgs/vlang-science/projects/2)**

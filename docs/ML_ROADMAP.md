@@ -56,7 +56,8 @@ remain part of the benchmark suite. Issue #34's closure records operator
 support for the arithmetic struct types present at that time.
 
 **Current open issue inventory (checked 2026-12-09 — 23 open issues):**
-The repository issue list and organization Projects (`#1`, `#2`) are the source of truth for live status.
+The repository issue list and organization Projects (`#1`, `#2`) are the source of truth for
+live status.
 
 - [#65](https://github.com/vlang-science/vsl/issues/65) correctly rounded elementary functions for `f32` and `f64`
 - [#514](https://github.com/vlang-science/vsl/issues/514) preprocessing transformers and pipelines
