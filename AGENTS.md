@@ -31,7 +31,9 @@ The map below reflects the real top-level tree of `main`.
 | `blas/`, `blas/blas64/` | BLAS Level 1/2/3 (pure V, optional CBLAS via `-d vsl_blas_cblas`, runtime-dispatched AVX2 kernels), column-major `cm_*` wrappers | Hot path; benchmark evidence required for changes |
 | `lapack/`, `lapack/lapack64/` | LAPACK routines (pure V and optional LAPACKE via `-d vsl_lapack_lapacke`) | Paired `_d_`/`_notd_` files |
 | `la/` | Dense `Matrix[T]` (row-major), sparse matrices, sparse LU/triangular and iterative (BiCGSTAB) solvers, accurate dot/sum helpers | Public linear-algebra entry point |
-| `fft/` | FFT (PocketFFT bindings) and signal transforms | C code; Windows `ucrt_fma.def` |
+| `fft/` | FFT (PocketFFT bindings) | C code; Windows `ucrt_fma.def` |
+| `signal/` | Portable signal processing (windows, convolution/correlation, FIR/IIR filtering, Haar wavelets) | Pure V; complements `fft/` |
+| `ndimage/` | N-dimensional image processing (arrays, boundary modes, filters, Sobel, binary morphology, labeling) | Pure V |
 | `fun/`, `func/`, `consts/`, `float/` | Special functions, function helpers, constants, float32/float64 helpers | `internal/prec/` holds precision helpers |
 | `deriv/`, `diff/`, `integrate/`, `ode/`, `roots/`, `poly/` | Differentiation, integration, ODE solvers, root finding and minimization, polynomials and interpolation | Interpolation and splines go to `poly/` |
 | `dist/`, `stats/`, `fit/`, `noise/`, `prime/`, `quaternion/`, `easings/` | Distributions and RNG, statistics, curve fitting, noise, number theory, quaternions, easing functions | RNG and distributions go to `dist/` |
@@ -68,7 +70,9 @@ module.
 | Quadrature | `integrate/` | `quad/` |
 | ODE and stiff solvers | `ode/` | `solvers/` |
 | Special functions | `fun/` | `special/`, `gamma/` |
-| FFT, filtering, wavelets, signal processing | `fft/` (new filter/wavelet APIs may extend it) | `signal/` |
+| FFT | `fft/` | `dft/` |
+| Signal processing, filtering, windows, wavelets | `signal/` (FFT transforms remain in `fft/`) | `wavelets/`, `filters/` |
+| Multidimensional image processing and morphology | `ndimage/` | `image/`, `morphology/` |
 | Classical ML estimators, calibration, feature selection | `ml/`, `preprocessing/`, `metrics/`, `model_selection/` | `sklearn/`, `learn/` |
 | New GPU kernels | the existing backend (`cuda/compute/`, `vulkan/compute/`, `vcl/compute/`) plus `compute/` dispatch | a fourth parallel backend tree |
 | Tensors, autograd, neural networks | [`vlang-science/vtl`](https://github.com/vlang-science/vtl) | any of these in VSL |

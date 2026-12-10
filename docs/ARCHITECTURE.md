@@ -55,7 +55,8 @@ top-level directory or `v.mod` requires an approved issue and an update to `know
 | Calculus and ODEs | `deriv/`, `diff/`, `integrate/`, `ode/` | |
 | Optimization and approximation | `roots/`, `poly/`, `fit/` | Interpolation and splines extend `poly/` |
 | Statistics and probability | `stats/`, `dist/`, `noise/` | RNG and distributions extend `dist/` |
-| Signal | `fft/` | PocketFFT C sources under `fft/pocket-fft` |
+| Signal processing and FFT | `fft/`, `signal/` | PocketFFT C sources under `fft/pocket-fft`; portable windows, convolution, filtering, and Haar wavelets in `signal/` |
+| Multidimensional image processing | `ndimage/` | Portable N-dimensional arrays, boundary modes, filters, Sobel, morphology, and connected-component labeling |
 | Classical ML | `ml/`, `ml/nlp/`, `preprocessing/`, `metrics/`, `model_selection/` | Estimators implement the `ml` observer/data interfaces |
 | I/O and visualization | `inout/csv`, `inout/h5`, `plot/` | HDF5 needs system libraries |
 | Distributed | `mpi/` | `-d vsl_mpi` |
