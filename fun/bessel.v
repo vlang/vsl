@@ -748,6 +748,117 @@ pub fn spherical_bessel_yn(n int, x f64) f64 {
 	return current
 }
 
+// spherical_bessel_in returns the modified spherical Bessel function i_n(x)
+// for non-negative integer order. Negative arguments follow
+// i_n(-x) = (-1)^n i_n(x). Negative orders return NaN.
+pub fn spherical_bessel_in(n int, x f64) f64 {
+	if n < 0 || math.is_nan(x) {
+		return math.nan()
+	}
+	if math.is_inf(x, 1) {
+		return math.inf(1)
+	}
+	if math.is_inf(x, -1) {
+		return if n & 1 == 1 { math.inf(-1) } else { math.inf(1) }
+	}
+	if x == 0.0 {
+		return if n == 0 { 1.0 } else { 0.0 }
+	}
+	ax := math.abs(x)
+	mut result := 0.0
+	if ax < 1.0 {
+		result = spherical_in_series(n, ax)
+	} else {
+		result = spherical_in_downward(n, ax)
+	}
+	if x < 0.0 && n & 1 == 1 {
+		return -result
+	}
+	return result
+}
+
+// spherical_bessel_kn returns the modified spherical Bessel function k_n(x)
+// for non-negative integer order and x > 0. Negative arguments and orders
+// return NaN; the singular value at zero is positive infinity.
+pub fn spherical_bessel_kn(n int, x f64) f64 {
+	if n < 0 || x < 0.0 || math.is_nan(x) {
+		return math.nan()
+	}
+	if math.is_inf(x, 1) {
+		return 0.0
+	}
+	if x == 0.0 {
+		return math.inf(1)
+	}
+	// Keep the exponential factor separate: e^-x underflows long before the
+	// polynomial part overflows.
+	mut previous := 1.0 / x
+	if n == 0 {
+		return math.exp(-x) * previous
+	}
+	mut current := (1.0 + x) / (x * x)
+	for order in 1 .. n {
+		next := previous + f64(2 * order + 1) / x * current
+		previous = current
+		current = next
+	}
+	return math.exp(-x) * current
+}
+
+fn spherical_i0(x f64) f64 {
+	if x < 1.0 {
+		if x == 0.0 {
+			return 1.0
+		}
+		return math.sinh(x) / x
+	}
+	log_denominator := math.log(2.0 * x)
+	return math.exp(x - log_denominator) - math.exp(-x - log_denominator)
+}
+
+fn spherical_in_series(n int, x f64) f64 {
+	mut leading := 1.0
+	for k in 0 .. n {
+		leading *= x / f64(2 * k + 1)
+	}
+	mut term := 1.0
+	mut sum := 1.0
+	for k in 1 .. 1000 {
+		term *= (x * x) / (2.0 * f64(k) * f64(2 * n + 2 * k + 1))
+		sum += term
+		if math.abs(term) <= 2.220446049250313e-16 * math.abs(sum) {
+			break
+		}
+	}
+	return leading * sum
+}
+
+fn spherical_in_downward(n int, x f64) f64 {
+	extra := math.max(32, int(math.sqrt(40.0 * f64(n))))
+	m := n + extra
+	mut next := 0.0
+	mut current := 1.0
+	mut target := 0.0
+	for order := m; order > 0; order-- {
+		mut previous := (f64(2 * order + 1) / x) * current + next
+		if order - 1 == n {
+			target = previous
+		}
+		if math.abs(previous) > 1e100 {
+			previous /= 1e100
+			current /= 1e100
+			next /= 1e100
+			target /= 1e100
+		}
+		next = current
+		current = previous
+	}
+	if current == 0.0 {
+		return 0.0
+	}
+	return (target / current) * spherical_i0(x)
+}
+
 fn spherical_j1(x f64) f64 {
 	return math.sin(x) / x / x - math.cos(x) / x
 }
