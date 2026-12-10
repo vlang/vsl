@@ -16,6 +16,27 @@ analysis.
   uses the all-positive series. Fractional Y and K orders remain tracked in
   [issue #541](https://github.com/vlang-science/vsl/issues/541).
 - Spherical `j_n` and `y_n` functions support non-negative integer orders.
+- `bessel_i0e`, `bessel_i1e`, `bessel_k0e` and `bessel_k1e` return exponentially
+  scaled I/K forms for orders zero and one. I variants accept finite `x` (NaN
+  and infinity yield NaN); K variants require `x > 0`. Large arguments reuse the
+  asymptotic rational approximations without their exponential factor, so the
+  scaled results stay finite where unscaled I/K overflow or underflow. Reference
+  tests use ~1e-13 absolute tolerance near `x=1` and 2e-6 (I) / 1e-7 (K)
+  absolute tolerance against the large-`x` asymptotes. Complex/vector variants
+  and error estimates are intentionally omitted; see `examples/scaled_bessel`.
+
+### Associated Legendre Functions
+- `associated_legendre(l, m, x)` returns the degree-`l`, order-`m` associated
+  Legendre function `P_l^m(x)` with the Condon-Shortley phase for integer
+  `l >= m >= 0` and `|x| <= 1`; `m = 0` gives the ordinary Legendre polynomial.
+  NaN is returned for negative/invalid parameters, `|x| > 1`, NaN and infinity.
+- Each diagonal factor is combined with `sqrt(1-x*x)` before multiplication, so
+  the double factorial cannot overflow before the small endpoint factor is
+  applied; results whose true magnitude exceeds `f64` still overflow. Reference
+  tests use ~1e-14 absolute tolerance for small orders, 1e-12 relative tolerance
+  for `P_160^160(0.99)` and exact zero at `x = ±1`. Real/complex orders, error
+  estimates and alternative normalizations are intentionally omitted; see
+  `examples/associated_legendre`.
 
 ### Airy Functions
 - `airy(x)` returns `AiryValues{ai, bi, aip, bip, err}`: Ai, Bi and their first
@@ -52,6 +73,38 @@ analysis.
 - The scaled complementary error function `erfcx(x)` uses a positive-tail
   expansion to avoid overflow and underflow. It returns zero at positive
   infinity and may overflow for sufficiently negative finite inputs.
+
+### Exponential Integrals
+- `ei(x)` returns Ei(x) for all finite real x; `ei(0) = -inf`, and NaN or
+  infinite inputs return NaN. Negative arguments use the identity
+  `Ei(-x) = -E1(x)`. `e1(x)` returns E1(x) for `x > 0`; zero, negative, NaN
+  and infinite inputs return NaN.
+- Ei on `0 < x <= 40` uses the all-positive Maclaurin series (about 1e-14
+  relative); above 40 it uses an optimally truncated asymptotic expansion
+  (about 1e-12 relative, approaching machine precision as x grows). Large
+  arguments are evaluated in a scaled form so a representable result such as
+  `Ei(710)` does not overflow, while a genuinely unrepresentable result is
+  still +inf.
+- E1 on `0 < x < 8` uses the convergent alternating series (absolute error
+  about 5e-15 at x = 8), on `8 <= x < 40` a Lentz continued fraction, and on
+  `x >= 40` an optimally truncated asymptotic expansion. Both non-series
+  paths keep full double precision across their branch boundaries.
+- Reference-value tests cover both sides of each switch, including x = 8 and
+  negative Ei inputs, the `E1(x) = -Ei(-x)` identity and the derivative
+  recurrence `Ei'(x) = exp(x)/x`. Complex arguments and the general `En(x)`
+  family are intentionally omitted. See `examples/exponential_integrals`.
+
+### Dawson Integral
+- `dawson(x)` returns F(x) = exp(-x^2) * integral_0^x exp(t^2) dt for finite x.
+  It is odd, and NaN or infinite inputs return NaN.
+- For `|x| <= 5` the positive-term Maclaurin series of the integral is summed
+  and scaled by `exp(-x^2)` once at the end, so there is no cancellation;
+  absolute error is at the rounding level (below 1e-15).
+- For `|x| > 5` the asymptotic expansion `F(x) ~ 1/(2x) * sum_k
+  (2k-1)!!/(2x^2)^k` is summed through its smallest term. Relative error is
+  below 1e-10 immediately above the boundary and approaches machine precision
+  as `|x|` grows. Reference-value tests cover `|x|` in (5, 50], including the
+  boundary, plus the odd-symmetry identity. See `examples/dawson_integral`.
 
 ### Interpolation
 - **Cubic Interpolation**: Smooth curve fitting

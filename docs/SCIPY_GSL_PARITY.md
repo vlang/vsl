@@ -41,9 +41,16 @@ API. Recheck upstream documentation when updating this tracker.
 | Device selection and accelerator backends | Partial | [compute][vsl-compute], [CUDA][vsl-cuda], [VCL][vsl-vcl], [Vulkan][vsl-vulkan] | #525–#528 |
 | Numerical differentiation | Implemented, limited scope | [deriv][vsl-deriv] | #564 |
 
-The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
-gamma and beta; hypergeometric, Lambert W, zeta, and orthogonal families remain
-open in [#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now
+The rows are intentionally coarse. `vsl.fun` now includes regularized
+incomplete gamma and beta, Lambert W (`lambert_w0`, `lambert_wm1`),
+exponential/sine/cosine/hyperbolic/logarithmic integrals (`ei`, `e1`, `li`,
+`si`, `ci`, `shi`, `chi`), Dawson's integral, Fresnel integrals, Gudermannian,
+Riemann/Hurwitz zeta, Dirichlet eta, polygamma, Struve and modified Struve,
+exponentially scaled modified Bessel (`bessel_i0e`/`i1e`/`k0e`/`k1e`), and
+orthogonal polynomials (Legendre, associated Legendre, Hermite, probabilists'
+Hermite, Laguerre, Chebyshev, Gegenbauer); hypergeometric functions and
+complex-argument special functions remain open in
+[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
@@ -116,8 +123,22 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang-science/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
+The real Lambert W branches (`fun.lambert_w0`, `fun.lambert_wm1`; see
+`examples/lambert_w`), exponential integrals (`fun.ei`, `fun.e1`; see
+`examples/exponential_integrals`), logarithmic/sine/cosine/hyperbolic integrals
+(`fun.li`, `fun.si`, `fun.ci`, `fun.shi`, `fun.chi`), Dawson's integral
+(`fun.dawson`; see `examples/dawson_integral`), Fresnel integrals, Gudermannian,
+Riemann/Hurwitz zeta, Dirichlet eta, polygamma, Struve and modified Struve
+functions, exponentially scaled modified Bessel functions (`fun.bessel_i0e`,
+`fun.bessel_i1e`, `fun.bessel_k0e`, `fun.bessel_k1e`; see
+`examples/scaled_bessel`), and real orthogonal polynomials (Legendre in
+`examples/legendre`, associated Legendre in `examples/associated_legendre`,
+Gegenbauer in `examples/gegenbauer_polynomials`, Hermite, probabilists' Hermite,
+Laguerre, and Chebyshev) ship as part of
+[#558](https://github.com/vlang-science/vsl/issues/558).
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
-and `bessel_j1_e`, and other special functions remain tracked in
+and `bessel_j1_e`, hypergeometric functions, complex-argument forms, and other
+special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
 and [#558](https://github.com/vlang-science/vsl/issues/558).
 Compare SciPy [`special`][scipy-special] and GSL [`special functions`][gsl-special].
