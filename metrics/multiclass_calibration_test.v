@@ -121,3 +121,32 @@ fn test_multiclass_brier_score_reference_values() {
 	score := multiclass_brier_score([0, 1], [[0.5, 0.5], [0.5, 0.5]])!
 	assert math.abs(score - 0.5) < 1e-12
 }
+
+fn test_multiclass_calibration_predict_rejects_non_finite_on_constant_class() {
+	labels := [0, 0, 1, 1]
+	scores := [[0.9, 0.1, 0.0], [0.8, 0.2, 0.0], [0.2, 0.8, 0.0], [0.1, 0.9, 0.0]]
+	mut calibrator := MulticlassCalibrator{}
+	calibrator.fit(.sigmoid, labels, scores)!
+	assert calibrator.is_constant[2]
+	_ := calibrator.predict([[0.9, 0.1, math.nan()]]) or {
+		assert err.msg().contains('finite')
+		return
+	}
+	assert false, 'non-finite score on constant class should be rejected'
+}
+
+fn test_multiclass_brier_score_rejects_nan_probability() {
+	_ := multiclass_brier_score([0, 1], [[1.0, 0.0], [math.nan(), 1.0]]) or {
+		assert err.msg().contains('finite')
+		return
+	}
+	assert false, 'NaN probability should be rejected'
+}
+
+fn test_multiclass_brier_score_rejects_inf_probability() {
+	_ := multiclass_brier_score([0, 1], [[1.0, 0.0], [0.0, math.inf(1)]]) or {
+		assert err.msg().contains('finite')
+		return
+	}
+	assert false, 'Inf probability should be rejected'
+}

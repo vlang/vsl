@@ -96,6 +96,9 @@ pub fn (calibrator &MulticlassCalibrator) predict(y_score [][]f64) ![][]f64 {
 		}
 		mut probabilities := []f64{len: calibrator.n_classes}
 		for class in 0 .. calibrator.n_classes {
+			if math.is_nan(row[class]) || math.is_inf(row[class], 0) {
+				return errors.error('multiclass scores must be finite', .einval)
+			}
 			mut probability := 0.0
 			if calibrator.is_constant[class] {
 				probability = calibrator.constant_probability[class]
@@ -150,6 +153,9 @@ pub fn multiclass_brier_score(y_true []int, y_prob [][]f64) !f64 {
 			return errors.error('labels must be class indices', .einval)
 		}
 		for class in 0 .. n_classes {
+			if math.is_nan(row[class]) || math.is_inf(row[class], 0) {
+				return errors.error('probabilities must be finite', .einval)
+			}
 			expected := if y_true[sample] == class { 1.0 } else { 0.0 }
 			delta := row[class] - expected
 			total += delta * delta
