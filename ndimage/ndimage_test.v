@@ -48,6 +48,61 @@ fn test_gaussian_preserves_constant_and_sums_to_one() {
 	assert response.data[4] > response.data[2]
 }
 
+fn test_uniform_filter_averages_window() {
+	array := NDArray.new([5], [0.0, 0.0, 3.0, 0.0, 0.0])!
+	filtered := uniform_filter(array, 3, .nearest)!
+	assert math.abs(filtered.data[2] - 1.0) < 1e-12
+	assert math.abs(filtered.data[1] - 1.0) < 1e-12
+	assert math.abs(filtered.data[3] - 1.0) < 1e-12
+	constant := NDArray.new([2, 2], [4.0, 4.0, 4.0, 4.0])!
+	averaged := uniform_filter(constant, 3, .nearest)!
+	for value in averaged.data {
+		assert math.abs(value - 4.0) < 1e-12
+	}
+}
+
+fn test_maximum_and_minimum_filters() {
+	array := NDArray.new([5], [1.0, 5.0, 2.0, 4.0, 3.0])!
+	maximum := maximum_filter(array, 3, .nearest)!
+	minimum := minimum_filter(array, 3, .nearest)!
+	assert maximum.data == [5.0, 5.0, 5.0, 4.0, 4.0]
+	assert minimum.data == [1.0, 1.0, 2.0, 2.0, 3.0]
+}
+
+fn test_percentile_filter_matches_median_and_extrema() {
+	array := NDArray.new([7], [3.0, 1.0, 4.0, 1.0, 5.0, 9.0, 2.0])!
+	median := median_filter(array, 3, .nearest)!
+	percentile := percentile_filter(array, 3, 50.0, .nearest)!
+	assert median.data == percentile.data
+	minimum := percentile_filter(array, 3, 0.0, .nearest)!
+	maximum := percentile_filter(array, 3, 100.0, .nearest)!
+	assert minimum.data == minimum_filter(array, 3, .nearest)!.data
+	assert maximum.data == maximum_filter(array, 3, .nearest)!.data
+}
+
+fn test_laplace_filter_of_linear_ramp_is_zero_inside() {
+	array := NDArray.new([5], [1.0, 2.0, 3.0, 4.0, 5.0])!
+	laplacian := laplace_filter(array, .nearest)!
+	for i in 1 .. 4 {
+		assert math.abs(laplacian.data[i]) < 1e-12
+	}
+	impulse := NDArray.new([5], [0.0, 0.0, 1.0, 0.0, 0.0])!
+	response := laplace_filter(impulse, .constant)!
+	assert response.data[2] == -2.0
+	assert response.data[1] == 1.0
+	assert response.data[3] == 1.0
+}
+
+fn test_ndimage_filters_reject_invalid_windows() {
+	array := NDArray.new([3], [1.0, 2.0, 3.0])!
+	if _ := uniform_filter(array, 0, .nearest) {
+		assert false, 'zero window should be rejected'
+	}
+	if _ := percentile_filter(array, 3, 101.0, .nearest) {
+		assert false, 'out-of-range percentile should be rejected'
+	}
+}
+
 fn test_median_filter_removes_impulse() {
 	mut data := []f64{len: 5}
 	data[2] = 9.0

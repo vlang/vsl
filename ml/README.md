@@ -257,6 +257,13 @@ println(artifact.predict([2.0])!)
 
 See the [persistence example](../examples/ml_artifact/README.md).
 
+Fitted `PCA` models can be saved with `model.save_json(path)` and reloaded with
+`load_pca_artifact(path)` or `PcaArtifact.from_json(text)`. The artifact stores
+the mean, components, explained variances, and fitted dimensions, and enforces
+the same schema, version, model identity, field allowlist, size bound, and
+finite-value checks as the linear artifacts. `PcaArtifact.transform(samples)`
+reproduces `PCA.transform`.
+
 ## Regression trees
 
 `DecisionTreeRegressor` adds a CART-style regression tree to the linear, Ridge,

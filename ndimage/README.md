@@ -21,7 +21,15 @@ mode)` applies a boundary mode when coordinates fall outside an axis:
 
 - `gaussian_filter(array, sigma, mode)` — separable normalized Gaussian with
   radius `ceil(3 * sigma)` on every axis.
+- `uniform_filter(array, window, mode)` — separable box mean over a hypercube
+  window.
 - `median_filter(array, window, mode)` — median over an odd hypercube window.
+- `maximum_filter` / `minimum_filter(array, window, mode)` — extrema over an odd
+  hypercube window.
+- `percentile_filter(array, window, percentile, mode)` — linearly interpolated
+  percentile (0–100) over an odd hypercube window; 50 equals the median.
+- `laplace_filter(array, mode)` — sum of the `[1,-2,1]` second difference along
+  every axis.
 - `sobel_filter(array, axis, mode)` — `[-1,0,1]/2` derivative on `axis` with
   `[1,2,1]/4` smoothing elsewhere; every axis needs at least three samples.
 

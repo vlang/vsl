@@ -50,9 +50,9 @@ error. See [`bspline_test.v`](./bspline_test.v) for reference values.
 
 ## Interpolation of tabulated data
 
-`vsl.poly` also provides `LinearInterpolator`, `CubicSpline`, and
-`PchipInterpolator` for tabulated data. All three share the `Interpolator`
-interface:
+`vsl.poly` also provides `LinearInterpolator`, `CubicSpline`,
+`PchipInterpolator`, and `PolynomialInterpolator` for tabulated data. All four
+share the `Interpolator` interface:
 
 ```v ignore
 pub interface Interpolator {
@@ -75,7 +75,11 @@ fits take explicit endpoint slopes, and periodic fits require
 `y[0] == y[last]`. Its tridiagonal system is solved in O(n) time with a
 scale-relative singularity check (periodic systems use Sherman-Morrison).
 `PchipInterpolator` uses Fritsch-Carlson slopes to preserve monotonicity and
-avoid overshoot around local extrema.
+avoid overshoot around local extrema. `PolynomialInterpolator` fits the single
+Lagrange polynomial through every knot and evaluates it in barycentric form
+(weights are computed in log space), with the exact derivative and integral of
+that polynomial; high knot counts or wide ranges can make the expanded
+monomial integral ill-conditioned even though evaluation stays stable.
 
 ```v
 import vsl.poly

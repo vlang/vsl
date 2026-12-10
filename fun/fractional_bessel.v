@@ -21,9 +21,13 @@ fn fractional_bessel_series(order f64, x f64, sign_flips bool) f64 {
 	half_log := math.log(x / 2.0)
 	mut result := 0.0
 	for k in 0 .. 500 {
+		log_gamma_value, gamma_sign := log_gamma_sign(order + f64(k) + 1.0)
 		log_term := f64(2 * k) * half_log + order * half_log -
-			log_gamma(f64(k + 1)) - log_gamma(order + f64(k + 1))
-		term := math.exp(log_term)
+			log_gamma(f64(k + 1)) - log_gamma_value
+		mut term := math.exp(log_term)
+		if gamma_sign < 0 {
+			term = -term
+		}
 		if sign_flips && k % 2 == 1 {
 			result -= term
 		} else {
@@ -41,6 +45,11 @@ fn fractional_bessel_series(order f64, x f64, sign_flips bool) f64 {
 
 fn asymptotic_jv(order f64, x f64) f64 {
 	chi := x - order * math.pi / 2.0 - math.pi / 4.0
+	even, odd := hankel_series(order, x)
+	return math.sqrt(2.0 / (math.pi * x)) * (math.cos(chi) * even - math.sin(chi) * odd)
+}
+
+fn hankel_series(order f64, x f64) (f64, f64) {
 	mut coefficient := 1.0
 	mut even := 1.0
 	mut odd := 0.0
@@ -59,7 +68,13 @@ fn asymptotic_jv(order f64, x f64) f64 {
 			break
 		}
 	}
-	return math.sqrt(2.0 / (math.pi * x)) * (math.cos(chi) * even - math.sin(chi) * odd)
+	return even, odd
+}
+
+fn asymptotic_yv(order f64, x f64) f64 {
+	chi := x - order * math.pi / 2.0 - math.pi / 4.0
+	even, odd := hankel_series(order, x)
+	return math.sqrt(2.0 / (math.pi * x)) * (math.sin(chi) * even + math.cos(chi) * odd)
 }
 
 fn finite_bessel(value f64) bool {
@@ -70,7 +85,7 @@ fn finite_bessel(value f64) bool {
 // is used only to seed two high-order values, where its terms are monotone and
 // free of cancellation; the recurrence then descends in the stable direction.
 fn jv_downward(order f64, x f64) !f64 {
-	mut start := int(order) + int(x) + 30
+	mut start := int(math.abs(order)) + int(x) + 30
 	if start < 30 {
 		start = 30
 	}
@@ -95,8 +110,7 @@ fn jv_downward(order f64, x f64) !f64 {
 // series is used for small x, a downward recurrence for moderate x or large
 // orders, and Hankel's asymptotic expansion only when x exceeds both 25 and
 // order² + 10, where that expansion actually converges. Non-finite results are
-// reported as errors. Negative orders and arguments are rejected; Y_v and K_v
-// remain out of scope.
+// reported as errors. Negative orders and arguments are rejected.
 pub fn bessel_jv(order f64, x f64) !f64 {
 	fractional_bessel_check(order, x, 'fun.bessel_jv') or {
 		return err
@@ -129,6 +143,109 @@ pub fn bessel_iv(order f64, x f64) !f64 {
 	value := fractional_bessel_series(order, x, false)
 	if !finite_bessel(value) {
 		return error('fun.bessel_iv: result is not finite')
+	}
+	return value
+}
+
+// jv_negative_order evaluates J_{-order}(x) for order >= 0. The power series
+// handles small arguments, while the downward recurrence is stable for J in
+// the moderate-argument range.
+fn jv_negative_order(order f64, x f64) !f64 {
+	mut value := 0.0
+	if x < 15.0 {
+		value = fractional_bessel_series(-order, x, true)
+	} else {
+		value = jv_downward(-order, x)!
+	}
+	if !finite_bessel(value) {
+		return error('fun.bessel_yv: companion J is not finite')
+	}
+	return value
+}
+
+// near_integer_order reports whether order is within 1e-4 of an integer, where
+// the reflection formulas lose too many digits to cancellation.
+fn near_integer_order(order f64) bool {
+	return math.abs(math.sin(math.pi * order)) < 1e-4
+}
+
+// bessel_yv returns the cylindrical Bessel function of the second kind with
+// real non-negative order at positive argument `x`. It uses the reflection
+// formula Y_order = (cos(order*pi) J_order - J_-order) / sin(order*pi) for
+// small and moderate arguments and Hankel's asymptotic expansion for large x.
+//
+// Orders within 1e-4 of an integer are rejected because the reflection formula
+// loses too many digits there; use bessel_yn for integer orders. The argument
+// must be positive and finite, and non-finite results are reported as errors.
+pub fn bessel_yv(order f64, x f64) !f64 {
+	fractional_bessel_check(order, x, 'fun.bessel_yv') or {
+		return err
+	}
+	if x == 0.0 {
+		return error('fun.bessel_yv: argument must be positive')
+	}
+	if near_integer_order(order) {
+		return error('fun.bessel_yv: order is too close to an integer; use fun.bessel_yn')
+	}
+	mut value := 0.0
+	if x > math.max(25.0, order * order + 10.0) {
+		value = asymptotic_yv(order, x)
+	} else {
+		jv := bessel_jv(order, x)!
+		j_neg := jv_negative_order(order, x)!
+		value = (math.cos(math.pi * order) * jv - j_neg) / math.sin(math.pi * order)
+	}
+	if !finite_bessel(value) {
+		return error('fun.bessel_yv: result is not finite')
+	}
+	return value
+}
+
+// asymptotic_kv evaluates K_order(x) for large x from its descending
+// asymptotic series in inverse powers of x.
+fn asymptotic_kv(order f64, x f64) f64 {
+	mut sum := 1.0
+	mut term := 1.0
+	for k in 1 .. 100 {
+		previous := math.abs(term)
+		term *= (4.0 * order * order - f64(2 * k - 1) * f64(2 * k - 1)) / (8.0 * f64(k) * x)
+		sum += term
+		if math.abs(term) < 1e-18 || math.abs(term) > previous {
+			break
+		}
+	}
+	return math.sqrt(math.pi / (2.0 * x)) * math.exp(-x) * sum
+}
+
+// bessel_kv returns the modified cylindrical Bessel function of the second
+// kind with real non-negative order at positive argument `x`. Moderate
+// arguments use the reflection formula
+// K_order = pi/2 (I_-order - I_order) / sin(order*pi); large arguments use the
+// descending asymptotic series, where the reflection formula would cancel.
+//
+// Orders within 1e-4 of an integer are rejected; use bessel_kn for integer
+// orders. The argument must be positive and finite, and non-finite results are
+// reported as errors.
+pub fn bessel_kv(order f64, x f64) !f64 {
+	fractional_bessel_check(order, x, 'fun.bessel_kv') or {
+		return err
+	}
+	if x == 0.0 {
+		return error('fun.bessel_kv: argument must be positive')
+	}
+	if near_integer_order(order) {
+		return error('fun.bessel_kv: order is too close to an integer; use fun.bessel_kn')
+	}
+	mut value := 0.0
+	if x >= 20.0 {
+		value = asymptotic_kv(order, x)
+	} else {
+		iv := bessel_iv(order, x)!
+		i_neg := fractional_bessel_series(-order, x, false)
+		value = (math.pi / 2.0) * (i_neg - iv) / math.sin(math.pi * order)
+	}
+	if !finite_bessel(value) {
+		return error('fun.bessel_kv: result is not finite')
 	}
 	return value
 }

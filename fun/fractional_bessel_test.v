@@ -109,3 +109,92 @@ fn test_fractional_bessel_asymptotic_branch_accuracy() {
 	assert math.abs(bessel_jv(1.0, 30.0)! - (-0.118751062616622937)) < 1e-12
 	assert math.abs(bessel_jv(0.0, 50.0)! - 0.055812327669251815) < 1e-12
 }
+
+fn test_bessel_yv_half_integer_matches_spherical() {
+	for x in [f64(0.5), 1.0, 4.0, 9.0] {
+		for n in 0 .. 3 {
+			expected := math.sqrt(2.0 * x / math.pi) * spherical_bessel_yn(n, x)
+			assert math.abs(bessel_yv(f64(n) + 0.5, x)! - expected) < 1e-11
+		}
+	}
+}
+
+fn test_bessel_yv_large_argument_asymptotic() {
+	for n in 0 .. 3 {
+		x := 30.0
+		expected := math.sqrt(2.0 * x / math.pi) * spherical_bessel_yn(n, x)
+		assert math.abs(bessel_yv(f64(n) + 0.5, x)! - expected) < 1e-12
+	}
+}
+
+fn test_bessel_yv_recurrence() {
+	for order in [f64(1.3), 2.6, 3.7] {
+		x := 3.0
+		left := bessel_yv(order - 1.0, x)! + bessel_yv(order + 1.0, x)!
+		right := 2.0 * order / x * bessel_yv(order, x)!
+		assert math.abs(left - right) < 1e-9
+	}
+}
+
+fn test_bessel_yv_wronskian() {
+	for order in [f64(0.5), 1.3, 2.6] {
+		x := 5.0
+		left := bessel_jv(order, x)! * bessel_yv(order + 1.0, x)! -
+			bessel_jv(order + 1.0, x)! * bessel_yv(order, x)!
+		assert math.abs(left + 2.0 / (math.pi * x)) < 1e-9
+	}
+}
+
+fn test_bessel_kv_half_integer_matches_spherical() {
+	for x in [f64(0.5), 1.0, 4.0, 10.0] {
+		for n in 0 .. 3 {
+			expected := math.sqrt(math.pi * x / 2.0) * spherical_bessel_kn(n, x)
+			assert math.abs(bessel_kv(f64(n) + 0.5, x)! - expected) < 1e-11
+		}
+	}
+}
+
+fn test_bessel_kv_large_argument_asymptotic() {
+	x := 30.0
+	for n in 0 .. 3 {
+		expected := math.sqrt(math.pi * x / 2.0) * spherical_bessel_kn(n, x)
+		assert math.abs(bessel_kv(f64(n) + 0.5, x)! - expected) < 1e-12
+	}
+}
+
+fn test_bessel_kv_recurrence() {
+	for order in [f64(1.3), 2.6, 3.7] {
+		x := 3.0
+		left := bessel_kv(order - 1.0, x)! - bessel_kv(order + 1.0, x)!
+		right := -(2.0 * order / x) * bessel_kv(order, x)!
+		assert math.abs(left - right) < 1e-9
+	}
+}
+
+fn test_bessel_yv_kv_reject_integer_orders() {
+	bessel_yv(2.0, 1.0) or {
+		return
+	}
+	assert false, 'expected an integer order to be rejected'
+}
+
+fn test_bessel_kv_rejects_integer_orders() {
+	bessel_kv(1.0, 1.0) or {
+		return
+	}
+	assert false, 'expected an integer order to be rejected'
+}
+
+fn test_bessel_yv_rejects_zero_argument() {
+	bessel_yv(0.5, 0.0) or {
+		return
+	}
+	assert false, 'expected a zero argument to be rejected'
+}
+
+fn test_bessel_kv_rejects_negative_argument() {
+	bessel_kv(0.5, -1.0) or {
+		return
+	}
+	assert false, 'expected a negative argument to be rejected'
+}
