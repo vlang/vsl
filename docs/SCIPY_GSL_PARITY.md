@@ -238,9 +238,11 @@ follow-ups [#514](https://github.com/vlang-science/vsl/issues/514)–[#519](http
 
 VSL provides numerical differentiation; this status does not claim parity for
 all methods, error estimates, or edge cases. Compare SciPy [`differentiate`][scipy-differentiate]
-and GSL [`numerical differentiation`][gsl-diff]. VSL exposes multivariable
-Jacobian estimates and symmetric Hessian estimates, both with per-entry error
-estimates; continued coverage, including boundary-aware methods, is tracked in
+and GSL [`numerical differentiation`][gsl-diff]. VSL exposes adaptive first
+derivatives (`central`, `forward`, `backward`), partial derivatives, a
+univariate second derivative, multivariable gradients, Jacobian estimates and
+symmetric Hessian estimates, each multivariable entry with an error estimate;
+continued coverage, including boundary-aware methods, is tracked in
 [#564](https://github.com/vlang-science/vsl/issues/564).
 
 [scipy-linalg]: https://docs.scipy.org/doc/scipy-1.18.0/reference/linalg.html
