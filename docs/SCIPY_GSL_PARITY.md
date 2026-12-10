@@ -175,8 +175,10 @@ and [#572](https://github.com/vlang-science/vsl/issues/572).
 
 VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
 together with linear, natural/clamped/periodic cubic-spline, and
-shape-preserving PCHIP interpolators (each with value, derivative, and exact
-integral APIs), Newton, bisection, a
+shape-preserving PCHIP 1D interpolators (each with value, derivative, and exact
+integral APIs) plus `RegularGridInterpolator2D` for 2D bilinear and bicubic
+regular-grid interpolation (`eval`, `eval_many`, `gradient`, explicit
+out-of-bounds vs clamp modes), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
