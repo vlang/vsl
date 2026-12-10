@@ -198,3 +198,19 @@ fn test_ridge_alpha_zero_singular_collinear_does_not_corrupt() ! {
 		assert math.abs(pred - y_data[i]) < 1e-6, 'corrupted prediction ${pred} != ${y_data[i]} (coef_=${model.coef_}, intercept_=${model.intercept_})'
 	}
 }
+
+fn test_ridge_alpha_zero_underdetermined_min_norm() ! {
+	x_data := [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+	y_data := [1.0, 2.0]
+	mut data := Data.from_raw_xy_sep[f64](x_data, y_data)!
+	mut model := Ridge.new_checked(mut data, 'ridge_alpha0_underdetermined', 0.0)!
+	model.train_with_sample_weights([]f64{})!
+	for j in 0 .. 3 {
+		assert math.abs(model.coef_[j] - 1.0 / 9.0) < 1e-12
+	}
+	assert math.abs(model.intercept_ - 1.0 / 3.0) < 1e-12
+	for i in 0 .. x_data.len {
+		pred := model.predict_checked(x_data[i])!
+		assert math.abs(pred - y_data[i]) < 1e-12
+	}
+}
