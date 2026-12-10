@@ -299,6 +299,29 @@ deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
 
+## Gradient boosting
+
+`GradientBoostingRegressor` fits shallow regression trees to the residuals of
+the current ensemble, starting from the target mean and scaling each tree by
+the learning rate. `new` validates the estimator count, learning rate, and tree
+limits; `fit` rejects empty, ragged, or non-finite samples and targets;
+`predict`, `predict_many`, and `score` (R²) require a fitted model.
+
+```v
+import vsl.ml
+
+mut model := ml.GradientBoostingRegressor.new(ml.GradientBoostingOptions{
+	n_estimators:  50
+	learning_rate: 0.2
+	max_depth:     3
+})!
+x := [[f64(0.0)], [1.0], [2.0], [3.0]]
+y := [f64(0.0), 1.0, 4.0, 9.0]
+model.fit(x, y)!
+println(model.predict([1.5])!)
+println(model.score(x, y)!)
+```
+
 ## AdaBoost classifier
 
 `AdaBoostClassifier` combines weighted decision stumps with the discrete

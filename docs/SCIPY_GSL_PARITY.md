@@ -62,11 +62,12 @@ selectors; caller-supplied subset scoring keeps cross-validation inside the
 scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
 and `LinReg`; other estimators, ONNX export, and cross-version compatibility
 matrices remain open in [#580](https://github.com/vlang-science/vsl/issues/580).
-`vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
-and boosting regressors remain open in
+`vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree and
+`vsl.ml.GradientBoostingRegressor` adds least-squares boosted regression trees;
+SVR remains open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
-`decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
+`decision_function`, and `predict_proba`; ExtraTrees, voting,
 and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
