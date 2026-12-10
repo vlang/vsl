@@ -1572,3 +1572,17 @@ fn test_cos_exhaustive_over_binade_8192_16384() {
 		assert mismatches == 0, 'cos exhaustive [8192, 16384): ${mismatches} mismatches over 8388608 inputs'
 	}
 }
+
+fn test_exp_exhaustive_over_binade_eighth_quarter() {
+	$if exhaustive ? {
+		mut mismatches := 0
+		for b := u32(0x3E000000); b < 0x3E800000; b++ {
+			x := math.f32_from_bits(b)
+			rh, rl := f64m.exp_dd(f64(x))
+			if math.f32_bits(exp(x)) != math.f32_bits(ref_f32(rh, rl)) {
+				mismatches++
+			}
+		}
+		assert mismatches == 0, 'exp exhaustive [0.125, 0.25): ${mismatches} mismatches over 8388608 inputs'
+	}
+}
