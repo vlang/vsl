@@ -8,7 +8,7 @@ on `vlang-science/vsl`. Read it together with [`docs/ARCHITECTURE.md`](docs/ARCH
 
 ## 1. Purpose and Ecosystem Boundary (VSL vs VTL)
 
-`vsl` (`v.mod`: `name: 'vsl'`, `version: '0.2.0-beta.3'`, `dependencies: []`) is the **numerical foundation** of the V scientific stack. It has no dependency on [`vlang-science/vtl`](https://github.com/vlang-science/vtl); `vtl` depends on `vsl@v<version>`.
+`vsl` (`v.mod`: `name: 'vsl'`, `version: '0.2.0-beta.6'`, `dependencies: []`) is the **numerical foundation** of the V scientific stack. It has no dependency on [`vlang-science/vtl`](https://github.com/vlang-science/vtl); `vtl` depends on `vsl@v<version>`.
 
 | Layer | Owns | Does NOT own |
 |---|---|---|
