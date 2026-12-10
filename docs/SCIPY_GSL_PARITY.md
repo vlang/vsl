@@ -180,9 +180,9 @@ and [#572](https://github.com/vlang-science/vsl/issues/572).
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
 VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
-together with linear, natural/clamped/periodic cubic-spline, and
-shape-preserving PCHIP interpolators (each with value, derivative, and exact
-integral APIs), Newton, bisection, a
+together with linear, natural/clamped/periodic cubic-spline,
+shape-preserving PCHIP, and barycentric Lagrange polynomial interpolators
+(each with value, derivative, and exact integral APIs), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
