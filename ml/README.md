@@ -205,8 +205,10 @@ complete program.
 ### Ridge and ElasticNet Regression
 
 `Ridge` (`ml/ridge.v`) fits L2-regularized linear regression on top of `LinReg`
-and `ParamsReg[f64]`, solving the centered normal equations
-`(X_c^T W X_c + alpha I) coef_ = X_c^T W y_c` with an unpenalized intercept.
+and `ParamsReg[f64]`, solving the weighted, centered least-squares objective
+`0.5 * sum_i w_i (y_i - intercept_ - x_i^T coef_)^2 + 0.5 * alpha * ||coef_||_2^2`
+via thin SVD (returning the minimum-norm solution when `alpha == 0.0`) with an
+unpenalized intercept.
 `ElasticNet` (`ml/elastic_net.v`) solves combined L1 + L2 coordinate descent
 on weighted, centered features and targets, minimizing:
 
@@ -279,6 +281,13 @@ println(artifact.predict([2.0])!)
 ```
 
 See the [persistence example](../examples/ml_artifact/README.md).
+
+Fitted `PCA` models can be saved with `model.save_json(path)` and reloaded with
+`load_pca_artifact(path)` or `PcaArtifact.from_json(text)`. The artifact stores
+the mean, components, explained variances, and fitted dimensions, and enforces
+the same schema, version, model identity, field allowlist, size bound, and
+finite-value checks as the linear artifacts. `PcaArtifact.transform(samples)`
+reproduces `PCA.transform`.
 
 ## Regression trees
 

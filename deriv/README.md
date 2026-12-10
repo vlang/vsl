@@ -145,6 +145,45 @@ println('Error estimates: ${result.error_estimate}')
 See the [Hessian example](../examples/deriv_hessian/README.md) for a complete
 program.
 
+### `second_derivative`
+
+```v ignore
+pub fn second_derivative(f func.Fn, x f64, h f64) !(f64, f64)
+```
+
+This function estimates the second derivative of a univariate function at `x`
+using the centered second difference at `h` and `h/2`, refined with Richardson
+extrapolation. It returns the value and an absolute error estimate. Every
+stencil value must be finite: a NaN or infinite function value, an
+unrepresentable perturbation, or a non-finite estimate returns an error.
+
+### `gradient`
+
+```v ignore
+pub fn gradient(f fn ([]f64) f64, x []f64, h f64) !GradientResult
+```
+
+This function estimates the gradient of a scalar-valued multivariable function
+at `x`. `GradientResult.values` and `error_estimate` hold one entry per input
+coordinate, and `evaluations` counts the perturbation calls. Each coordinate
+uses the fourth-order five-point central stencil at `s` and `s/2`, refined with
+Richardson extrapolation, where `s = h * max(1, abs(x[i]))`. Non-finite input,
+output, step, or an unrepresentable perturbation returns an error.
+
+```v
+import vsl.deriv
+
+fn energy(x []f64) f64 {
+	return x[0] * x[0] * x[1] + x[1] * x[1]
+}
+
+result := deriv.gradient(energy, [2.0, 0.5], 1e-3)!
+println('Gradient: ${result.values}')
+println('Error estimates: ${result.error_estimate}')
+```
+
+See the [second-order derivatives example](../examples/deriv_second_order/README.md).
+
 ## References and Further Reading
 
 This work is a spiritual descendent of the Differentiation module in [GSL](https://github.com/ampl/gsl). 📖

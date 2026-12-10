@@ -138,6 +138,51 @@ fn test_spherical_bessel_reference_values() {
 	assert_close(spherical_bessel_jn(8, 0.5), 1.9144447323606192e-9, 1e-23)
 }
 
+fn test_spherical_modified_bessel_reference_values() {
+	assert_close(spherical_bessel_in(0, 1.0), math.sinh(1.0), 1e-15)
+	assert_close(spherical_bessel_in(1, 1.0), math.cosh(1.0) - math.sinh(1.0), 1e-15)
+	assert_close(spherical_bessel_in(0, 2.0), math.sinh(2.0) / 2.0, 1e-15)
+	assert_close(spherical_bessel_in(2, 1.0), math.sinh(1.0) - 3.0 * (math.cosh(1.0) -
+		math.sinh(1.0)), 1e-15)
+	assert_close(spherical_bessel_kn(0, 1.0), math.exp(-1.0), 1e-15)
+	assert_close(spherical_bessel_kn(1, 1.0), 2.0 * math.exp(-1.0), 1e-15)
+	assert_close(spherical_bessel_kn(2, 1.0), 7.0 * math.exp(-1.0), 1e-15)
+	assert_close(spherical_bessel_kn(3, 2.0), math.exp(-2.0) * (15.0 / 16.0 + 15.0 / 8.0 +
+		6.0 / 4.0 + 1.0 / 2.0), 1e-15)
+}
+
+fn test_spherical_modified_bessel_recurrence_and_wronskian() {
+	x := 3.0
+	for n in 1 .. 8 {
+		i_previous := spherical_bessel_in(n - 1, x)
+		i_current := spherical_bessel_in(n, x)
+		i_next := spherical_bessel_in(n + 1, x)
+		assert_close(i_next, i_previous - f64(2 * n + 1) / x * i_current, 2e-14)
+
+		k_previous := spherical_bessel_kn(n - 1, x)
+		k_current := spherical_bessel_kn(n, x)
+		k_next := spherical_bessel_kn(n + 1, x)
+		assert_close(k_next, k_previous + f64(2 * n + 1) / x * k_current, 2e-14)
+
+		assert_close(i_current * k_previous + i_previous * k_current, 1.0 / (x * x), 1e-13)
+	}
+}
+
+fn test_spherical_modified_bessel_domains() {
+	assert_close(spherical_bessel_in(3, -2.0), -spherical_bessel_in(3, 2.0), 1e-15)
+	assert_close(spherical_bessel_in(4, -2.0), spherical_bessel_in(4, 2.0), 1e-15)
+	assert spherical_bessel_in(0, 0.0) == 1.0
+	assert spherical_bessel_in(4, 0.0) == 0.0
+	assert math.is_inf(spherical_bessel_in(0, math.inf(1)), 1)
+	assert math.is_inf(spherical_bessel_kn(2, 0.0), 1)
+	assert spherical_bessel_kn(2, math.inf(1)) == 0.0
+	assert math.is_nan(spherical_bessel_kn(1, -1.0))
+	assert math.is_nan(spherical_bessel_in(-1, 1.0))
+	assert math.is_nan(spherical_bessel_kn(-1, 1.0))
+	assert math.is_nan(spherical_bessel_in(1, math.nan()))
+	assert math.is_nan(spherical_bessel_kn(1, math.nan()))
+}
+
 fn test_spherical_bessel_recurrence_and_domains() {
 	x := 3.0
 	for n in 1 .. 8 {
