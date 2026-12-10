@@ -34,7 +34,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
-| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 FIR/IIR design and further wavelets |
+| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 IIR design and further wavelets |
 | Multidimensional image processing and morphology | Partial | [ndimage][vsl-ndimage] | #585 additional filters and connectivity options |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
