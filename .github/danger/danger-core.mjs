@@ -48,7 +48,6 @@ export const VSL_DANGER_CONFIG = {
 		'util',
 		'vcl',
 		'vulkan',
-		'website',
 	],
 };
 

@@ -1,15 +1,19 @@
 <div align="center">
   <p>
     <img
-        width="200"
+        width="188"
+        height="188"
         src="static/vsl-logo.svg"
         alt="VSL scientific computing logo"
     >
   </p>
   <h1>The V Scientific Library</h1>
 
+[Vlang Science](https://github.com/vlang-science) |
 [vlang.io](https://vlang.io) |
-[Docs](https://vlang-science.github.io/vsl) |
+[Docs](https://vlang-science.github.io/vsl/) |
+[API](https://vlang-science.github.io/vsl/api/) |
+[Architecture](./docs/ARCHITECTURE.md) |
 [ML Roadmap](./docs/ML_ROADMAP.md) |
 [Examples](./examples/) |
 [Releases](https://github.com/vlang-science/vsl/releases) |
@@ -17,7 +21,7 @@
 
 [![Mentioned in Awesome V][awesomevbadge]][awesomevurl]
 [![VSL Continuous Integration][workflowbadge]][workflowurl]
-[![Deploy Documentation][deploydocsbadge]][deploydocsurl]
+[![Documentation Portal][deploydocsbadge]][deploydocsurl]
 [![MegaLinter][megalinterbadge]][megalinterurl]
 [![License: MIT][licensebadge]][licenseurl]
 [![Modules][ModulesBadge]][ModulesUrl]
@@ -92,7 +96,7 @@ file](./LICENSE).
 
 ## 📖 Documentation
 
-Visit [VSL Documentation](https://vlang-science.github.io/vsl) to explore all supported features and APIs.
+Visit the [VSL Portal](https://vlang-science.github.io/vsl/) and [VSL API Reference](https://vlang-science.github.io/vsl/api/) to explore all supported features and APIs.
 
 <details>
   <summary>VSL architecture</summary>
@@ -107,8 +111,9 @@ Visit [VSL Documentation](https://vlang-science.github.io/vsl) to explore all su
 | Need | Go to |
 |------|-------|
 | Scientific computing overview | [Docs index](docs/README.md) |
+| Repository architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Working examples | [Examples catalog](examples/README.md) |
-| ML/GPU release status | [ML roadmap](docs/ML_ROADMAP.md) |
+| ML/GPU release status | [ML roadmap](docs/ML_ROADMAP.md) · [Org Roadmap](https://github.com/orgs/vlang-science/projects/1) |
 | SciPy/GSL capability coverage | [Parity tracker](docs/SCIPY_GSL_PARITY.md) |
 | CUDA backend | [cuda/README.md](cuda/README.md) |
 | Vulkan backend | [vulkan/README.md](vulkan/README.md) |
@@ -293,7 +298,7 @@ Made with [contributors-img](https://contrib.rocks).
 
 [awesomevbadge]: https://awesome.re/mentioned-badge.svg
 [workflowbadge]: https://github.com/vlang-science/vsl/actions/workflows/ci.yml/badge.svg
-[deploydocsbadge]: https://github.com/vlang-science/vsl/actions/workflows/deploy-docs.yml/badge.svg
+[deploydocsbadge]: https://github.com/vlang-science/vlang-science.github.io/actions/workflows/deploy.yml/badge.svg
 [benchmarksbadge]: https://github.com/vlang-science/vsl/actions/workflows/benchmarks.yml/badge.svg
 [megalinterbadge]: https://github.com/vlang-science/vsl/actions/workflows/mega-linter.yml/badge.svg
 [licensebadge]: https://img.shields.io/badge/License-MIT-blue.svg
@@ -304,9 +309,9 @@ Made with [contributors-img](https://contrib.rocks).
 [VtlPoweredBadge]: https://img.shields.io/badge/VTL-powered-027d9c?logo=v
 [awesomevurl]: https://github.com/vlang/awesome-v/blob/master/README.md#scientific-computing
 [workflowurl]: https://github.com/vlang-science/vsl/actions/workflows/ci.yml
-[deploydocsurl]: https://github.com/vlang-science/vsl/actions/workflows/deploy-docs.yml
+[deploydocsurl]: https://vlang-science.github.io/vsl/
 [benchmarksurl]: https://github.com/vlang-science/vsl/actions/workflows/benchmarks.yml
 [megalinterurl]: https://github.com/vlang-science/vsl/actions/workflows/mega-linter.yml
 [licenseurl]: https://github.com/vlang-science/vsl/blob/main/LICENSE
-[ModulesUrl]: https://vlang-science.github.io/vsl/
+[ModulesUrl]: https://vlang-science.github.io/vsl/api/
 [VtlPoweredUrl]: https://github.com/vlang-science/vtl

@@ -175,7 +175,8 @@ Found an error or want to improve a tutorial? See our [Contributing Guide](../CO
 
 ## Related Resources
 
-- [VSL API Documentation](https://vlang-science.github.io/vsl)
+- [VSL Documentation Portal](https://vlang-science.github.io/vsl/)
+- [VSL API Documentation](https://vlang-science.github.io/vsl/api/)
 - [Examples Directory](../examples/)
 - [Benchmarks](../benchmarks/README.md)
 - [VTL Tensor Library](https://github.com/vlang-science/vtl)
