@@ -24,7 +24,7 @@ import vsl.float.float64 as f64m
 // plus edge regimes: near-zero cancellation for expm1/log1p/sinh/tanh,
 // underflow-to-subnormal outputs for exp/exp2, every positive
 // subnormal input for log, and trig reduction at [1024, 2048).
-// Several ranges are contiguous with no gaps: log [0.25, 1024),
+// Several ranges are contiguous with no gaps: log [0.25, 8192),
 // exp [0.25, 64) and (-64, -0.125], and sin/cos [0.5, 8192).
 // There is no input
 // in those ranges whose f32 result could round the wrong way.
@@ -111,6 +111,34 @@ fn test_exp_exhaustive_over_binade_half_1() {
 			}
 		}
 		assert mismatches == 0, 'exp exhaustive [0.5, 1): ${mismatches} mismatches over 8388608 inputs'
+	}
+}
+
+fn test_log_exhaustive_over_binade_2048_4096() {
+	$if exhaustive ? {
+		mut mismatches := 0
+		for b := u32(0x45000000); b < 0x45800000; b++ {
+			x := math.f32_from_bits(b)
+			rh, rl := f64m.log_dd(f64(x))
+			if math.f32_bits(log(x)) != math.f32_bits(ref_f32(rh, rl)) {
+				mismatches++
+			}
+		}
+		assert mismatches == 0, 'log exhaustive [2048, 4096): ${mismatches} mismatches over 8388608 inputs'
+	}
+}
+
+fn test_log_exhaustive_over_binade_4096_8192() {
+	$if exhaustive ? {
+		mut mismatches := 0
+		for b := u32(0x45800000); b < 0x46000000; b++ {
+			x := math.f32_from_bits(b)
+			rh, rl := f64m.log_dd(f64(x))
+			if math.f32_bits(log(x)) != math.f32_bits(ref_f32(rh, rl)) {
+				mismatches++
+			}
+		}
+		assert mismatches == 0, 'log exhaustive [4096, 8192): ${mismatches} mismatches over 8388608 inputs'
 	}
 }
 
