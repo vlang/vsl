@@ -131,3 +131,38 @@ fn test_triplet_to_dense_ignores_entries_after_start() {
 	triplet.start()
 	assert triplet.to_dense().get(1, 1) == 0.0
 }
+
+fn csr_test_matrix(values [][]f64) !&CSRMatrix[f64] {
+	rows := values.len
+	columns := values[0].len
+	mut triplet := Triplet.new[f64](rows, columns, rows * columns)
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			if values[row][column] != 0.0 {
+				triplet.put(row, column, values[row][column])!
+			}
+		}
+	}
+	return triplet.to_csr()
+}
+
+fn test_csr_addition_and_subtraction_match_dense() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	b := csr_test_matrix([[0.0, 4.0, 1.0], [5.0, 0.0, 0.0]])!
+	sum := (*a) + (*b)
+	assert sum.to_dense().equals(Matrix.deep2([[1.0, 4, 3], [5, 3, 0]]))
+	difference := (*a) - (*b)
+	assert difference.to_dense().equals(Matrix.deep2([[1.0, -4, 1], [-5, 3, 0]]))
+}
+
+fn test_csr_multiplication_matches_dense_product() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	b := csr_test_matrix([[0.0, 1.0], [2.0, 0.0], [0.0, 4.0]])!
+	product := (*a) * (*b)
+	assert product.to_dense().equals(Matrix.deep2([[0.0, 9.0], [6.0, 0.0]]))
+}
+
+fn test_csr_scale_matches_dense() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	assert a.scale(2.0).to_dense().equals(Matrix.deep2([[2.0, 0, 4], [0, 6, 0]]))
+}

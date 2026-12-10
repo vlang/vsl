@@ -17,6 +17,8 @@ an MPI implementation and exposes `SparseConfig.with_comm`. Without the flag,
   remainder, matrix multiplication, and transposition
 - **Advanced Operations**: Decompositions (LU, QR, SVD), eigenvalue analysis
 - **Sparse Matrices**: Efficient storage and operations for sparse data
+- **Sparse Arithmetic**: Element-wise add/subtract, sparse matrix products, and
+  scalar scaling on CSR storage
 - **CSC Operations**: Matrix-vector and transpose matvec directly on
   column-compressed f64 storage, plus `nnz()` and `size()`
 - **Sparse LU**: Reusable partial-pivoted LU factorization for f64 CSR matrices
