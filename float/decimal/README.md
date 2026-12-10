@@ -41,5 +41,5 @@ ten. Out-of-range exponent arithmetic panics; parsing and division report
 errors instead. NaN and infinity are not representable; operations that would
 produce them return an error or saturate in `to_f64`.
 
-The design rationale and staged plan are recorded in
-[ADR-003](../../docs/adr/ADR-003-pluggable-number-representations.md).
+The design rationale and staged plan are recorded in ADR-003
+(`docs/adr/ADR-003-pluggable-number-representations.md`).
