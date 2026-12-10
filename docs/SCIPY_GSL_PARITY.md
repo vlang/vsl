@@ -59,9 +59,10 @@ cross-fitted calibration are available; multiclass calibration remains open in
 [#589](https://github.com/vlang-science/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
-scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
-and `LinReg`; other estimators, ONNX export, and cross-version compatibility
-matrices remain open in [#580](https://github.com/vlang-science/vsl/issues/580).
+scorer for leakage-safe use. Versioned JSON artifacts are available for
+`LogReg`, `LinReg`, and `PCA`; other estimators, ONNX export, and cross-version
+compatibility matrices remain open in
+[#580](https://github.com/vlang-science/vsl/issues/580).
 `vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
 and boosting regressors remain open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
