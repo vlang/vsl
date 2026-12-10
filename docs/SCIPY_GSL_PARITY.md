@@ -55,7 +55,9 @@ provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
 `vsl.metrics`, sigmoid and isotonic calibration plus caller-partitioned
-cross-fitted calibration are available; multiclass calibration remains open in
+cross-fitted calibration are available, as are one-vs-rest multiclass
+calibration and the multiclass Brier score; cost-sensitive threshold selection
+remains open in
 [#589](https://github.com/vlang-science/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
