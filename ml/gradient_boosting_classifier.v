@@ -92,9 +92,10 @@ pub fn (mut model GradientBoostingClassifier) fit(data [][]f64, target []f64) ! 
 	mut seen := map[f64]bool{}
 	mut classes := []f64{}
 	for value in target {
-		if !seen[value] {
-			seen[value] = true
-			classes << value
+		canonical := if value == 0.0 { 0.0 } else { value }
+		if !seen[canonical] {
+			seen[canonical] = true
+			classes << canonical
 		}
 	}
 	classes.sort()
@@ -154,6 +155,9 @@ pub fn (model &GradientBoostingClassifier) predict(x []f64) !f64 {
 
 // predict_many returns one label per sample.
 pub fn (model &GradientBoostingClassifier) predict_many(data [][]f64) ![]f64 {
+	if !model.fitted {
+		return error('ml.GradientBoostingClassifier: model is not fitted')
+	}
 	mut result := []f64{len: data.len}
 	for index, row in data {
 		result[index] = model.predict(row)!

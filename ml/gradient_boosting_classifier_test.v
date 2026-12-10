@@ -75,3 +75,24 @@ fn test_gradient_boosting_classifier_rejects_prediction_before_fit() {
 	}
 	assert false, 'prediction before fit should be rejected'
 }
+
+fn test_gradient_boosting_classifier_predict_many_empty_requires_fitted() {
+	mut model := GradientBoostingClassifier.new(n_estimators: 5)!
+	model.predict_many([][]f64{}) or {
+		assert err.msg().contains('not fitted')
+		model.fit([[0.0], [1.0]], [0.0, 1.0])!
+		assert model.predict_many([][]f64{})!.len == 0
+		return
+	}
+	assert false, 'predict_many on empty batch before fit should be rejected'
+}
+
+fn test_gradient_boosting_classifier_treats_signed_zeros_as_one_class() {
+	data := [[0.0], [1.0], [2.0], [3.0]]
+	target := [-0.0, 0.0, 1.0, 1.0]
+	mut model := GradientBoostingClassifier.new(n_estimators: 5)!
+	model.fit(data, target)!
+	assert model.classes == [f64(0.0), 1.0]
+	assert model.predict([0.0])! == 0.0
+	assert model.predict([3.0])! == 1.0
+}
