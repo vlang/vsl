@@ -93,6 +93,7 @@ analysis.
   negative Ei inputs, the `E1(x) = -Ei(-x)` identity and the derivative
   recurrence `Ei'(x) = exp(x)/x`. Complex arguments and the general `En(x)`
   family are intentionally omitted. See `examples/exponential_integrals`.
+
 ### Dawson Integral
 - `dawson(x)` returns F(x) = exp(-x^2) * integral_0^x exp(t^2) dt for finite x.
   It is odd, and NaN or infinite inputs return NaN.

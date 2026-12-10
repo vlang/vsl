@@ -70,10 +70,10 @@ fn e1_cf(x f64) f64 {
 	mut d := 1.0 / b
 	mut h := d
 	for i := 1; i < 300; i++ {
-		a := -f64(i * i)
+		num := -f64(i * i)
 		b += 2.0
-		d = 1.0 / (a * d + b)
-		c = b + a / c
+		d = 1.0 / (num * d + b)
+		c = b + num / c
 		delta := c * d
 		h *= delta
 		if math.abs(delta - 1.0) < 1e-16 {

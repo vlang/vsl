@@ -41,18 +41,16 @@ API. Recheck upstream documentation when updating this tracker.
 | Device selection and accelerator backends | Partial | [compute][vsl-compute], [CUDA][vsl-cuda], [VCL][vsl-vcl], [Vulkan][vsl-vulkan] | #525–#528 |
 | Numerical differentiation | Implemented, limited scope | [deriv][vsl-deriv] | #564 |
 
-The rows are intentionally coarse. `vsl.fun` now has regularized incomplete
-gamma and beta, plus the two real Lambert W branches
-([#719](https://github.com/vlang-science/vsl/pull/719)); hypergeometric, zeta, and
-orthogonal families remain open in
-[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): overflow-safe Halley step in lambert_w0; correct lower-branch seed)
-gamma and beta, plus real Legendre polynomials
-([#720](https://github.com/vlang-science/vsl/pull/720)); hypergeometric, Lambert W,
-zeta, associated Legendre, and other orthogonal families remain open in
-[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): avoid intermediate overflow in legendre recurrence)
-gamma and beta and the associated Legendre subfamily; hypergeometric, Lambert
-W, zeta, Hermite and Laguerre families remain open in
-[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now (fix(fun): scale associated Legendre diagonal factors before multiplication)
+The rows are intentionally coarse. `vsl.fun` now includes regularized
+incomplete gamma and beta, Lambert W (`lambert_w0`, `lambert_wm1`),
+exponential/sine/cosine/hyperbolic/logarithmic integrals (`ei`, `e1`, `li`,
+`si`, `ci`, `shi`, `chi`), Dawson's integral, Fresnel integrals, Gudermannian,
+Riemann/Hurwitz zeta, Dirichlet eta, polygamma, Struve and modified Struve,
+exponentially scaled modified Bessel (`bessel_i0e`/`i1e`/`k0e`/`k1e`), and
+orthogonal polynomials (Legendre, associated Legendre, Hermite, probabilists'
+Hermite, Laguerre, Chebyshev, Gegenbauer); hypergeometric functions and
+complex-argument special functions remain open in
+[#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now
 provides a portable fit/transform/inverse-transform implementation using the
 symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
 mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
@@ -125,48 +123,22 @@ Complete and incomplete elliptic integrals and Jacobi `sn`/`cn`/`dn` ship in
 [#557](https://github.com/vlang-science/vsl/issues/557) (`fun/elliptic.v`, using the
 parameter convention `m = k^2`, validated against independent numerical
 references and the Jacobi identities; see `examples/elliptic_pendulum`).
-The two real Lambert W branches, `fun.lambert_w0` and `fun.lambert_wm1`, ship in
-[#719](https://github.com/vlang/vsl/pull/719) as part of
-[#558](https://github.com/vlang/vsl/issues/558), with reference-value,
-round-trip, and domain tests, plus `examples/lambert_w`; complex arguments and
-vectorized forms remain open in
-Real Legendre polynomials `fun.legendre(n, x)` for non-negative integer orders
-ship in [#720](https://github.com/vlang/vsl/pull/720) as part of
-endpoint, large-input, and derivative-identity tests plus
-`examples/legendre`; associated Legendre functions, Hermite, Laguerre, and
-complex arguments remain open in
-[#558](https://github.com/vlang/vsl/issues/558).
-Only the exponential-integral subfamily (`ei`, `e1` in `fun/ei.v`) is marked
-implemented here, as part of [#558](https://github.com/vlang/vsl/issues/558);
-see `examples/exponential_integrals`. The hypergeometric, Lambert W, zeta and
-orthogonal families in #558 are not started, and the general `En(x)` family is
-out of scope for this subfamily.
-Dawson's integral F(x) ships in `fun/dawson.v` as part of the exponential/Dawson
-subfamily tracked in [#558](https://github.com/vlang/vsl/issues/558); see
-`examples/dawson_integral`. Only that subfamily is implemented; the remaining
-families in #558 are still open.
-Exponentially scaled modified Bessel functions `bessel_i0e`, `bessel_i1e`,
-`bessel_k0e` and `bessel_k1e` ship in
-[PR #752](https://github.com/vlang/vsl/pull/752), tracked under the umbrella
-[#558](https://github.com/vlang/vsl/issues/558). Reference values, large-x
-asymptotes and the scaled Wronskian identity are tested; see
-`examples/scaled_bessel`. This is only the scaled I/K order-zero/one subfamily:
-fractional and spherical Bessel functions in [#541](https://github.com/vlang/vsl/issues/541),
-error estimators in [#543](https://github.com/vlang/vsl/issues/543), and the
-other #558 families remain unimplemented.
-Associated Legendre functions `P_l^m(x)` ship in
-[PR #753](https://github.com/vlang/vsl/pull/753), tracked under the umbrella
-[#558](https://github.com/vlang/vsl/issues/558). Reference values, recurrence
-and parity identities, and the large-order diagonal are tested; see
-`examples/associated_legendre`. Hypergeometric, Lambert W, zeta, Hermite and
-Laguerre families in #558 remain unimplemented.
-Gegenbauer (ultraspherical) polynomials C_n^lambda ship in
-[#558](https://github.com/vlang/vsl/issues/558) (`fun/gegenbauer.v`, non-negative
-integer orders with finite lambda/x and f64 overflow; see
-`examples/gegenbauer_polynomials`). Other listed special-function families
-remain unimplemented there.
+The real Lambert W branches (`fun.lambert_w0`, `fun.lambert_wm1`; see
+`examples/lambert_w`), exponential integrals (`fun.ei`, `fun.e1`; see
+`examples/exponential_integrals`), logarithmic/sine/cosine/hyperbolic integrals
+(`fun.li`, `fun.si`, `fun.ci`, `fun.shi`, `fun.chi`), Dawson's integral
+(`fun.dawson`; see `examples/dawson_integral`), Fresnel integrals, Gudermannian,
+Riemann/Hurwitz zeta, Dirichlet eta, polygamma, Struve and modified Struve
+functions, exponentially scaled modified Bessel functions (`fun.bessel_i0e`,
+`fun.bessel_i1e`, `fun.bessel_k0e`, `fun.bessel_k1e`; see
+`examples/scaled_bessel`), and real orthogonal polynomials (Legendre in
+`examples/legendre`, associated Legendre in `examples/associated_legendre`,
+Gegenbauer in `examples/gegenbauer_polynomials`, Hermite, probabilists' Hermite,
+Laguerre, and Chebyshev) ship as part of
+[#558](https://github.com/vlang-science/vsl/issues/558).
 Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
-and `bessel_j1_e`, and other special functions remain tracked in
+and `bessel_j1_e`, hypergeometric functions, complex-argument forms, and other
+special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
 and [#558](https://github.com/vlang-science/vsl/issues/558).
 Compare SciPy [`special`][scipy-special] and GSL [`special functions`][gsl-special].
