@@ -80,7 +80,7 @@ fn detect_linux_cpu_flags() map[string]bool {
 pub fn probe_cpu_simd_capabilities() CpuSimdCapabilities {
 	flags := detect_linux_cpu_flags()
 	arch := cpu_arch_name()
-	cblas := $if vsl_blas_cblas ? || vsl_blas_generic_cblas ? { true } $else { false }
+	cblas := $if vsl_blas_cblas ?|| vsl_blas_generic_cblas ? { true } $else { false }
 	lapacke := $if vsl_lapack_lapacke ? { true } $else { false }
 	return CpuSimdCapabilities{
 		arch:            arch
@@ -103,7 +103,7 @@ pub fn probe_compute_environment(ctx &ComputeContext) ComputeEnvironmentReport {
 
 	cuda_compiled := $if cuda ? { true } $else { false }
 	vulkan_compiled := $if vulkan ? { true } $else { false }
-	vcl_compiled := $if vcl ? || vsl_vcl_dlopencl ? { true } $else { false }
+	vcl_compiled := $if vcl ?|| vsl_vcl_dlopencl ? { true } $else { false }
 
 	cuda_attached := cuda_compiled && !isnil(ctx.cuda_device)
 	vulkan_attached := vulkan_compiled && !isnil(ctx.vulkan_device)
@@ -133,7 +133,11 @@ pub fn probe_compute_environment(ctx &ComputeContext) ComputeEnvironmentReport {
 			maturity:         if cuda_attached { .experimental } else { .hardware_unverified }
 			fallback_target:  fallback
 			detail:           if cuda_compiled {
-				if cuda_attached { 'compiled with -d cuda; device handle attached (unverified kernel execution)' } else { 'compiled with -d cuda; hardware-unverified (no verified CUDA device)' }
+				if cuda_attached {
+					'compiled with -d cuda; device handle attached (unverified kernel execution)'
+				} else {
+					'compiled with -d cuda; hardware-unverified (no verified CUDA device)'
+				}
 			} else {
 				'not compiled (requires -d cuda); hardware-unverified'
 			}
@@ -146,7 +150,11 @@ pub fn probe_compute_environment(ctx &ComputeContext) ComputeEnvironmentReport {
 			maturity:         if vulkan_attached { .experimental } else { .hardware_unverified }
 			fallback_target:  fallback
 			detail:           if vulkan_compiled {
-				if vulkan_attached { 'compiled with -d vulkan; device handle attached (unverified shader execution)' } else { 'compiled with -d vulkan; hardware-unverified (no verified Vulkan device)' }
+				if vulkan_attached {
+					'compiled with -d vulkan; device handle attached (unverified shader execution)'
+				} else {
+					'compiled with -d vulkan; hardware-unverified (no verified Vulkan device)'
+				}
 			} else {
 				'not compiled (requires -d vulkan); hardware-unverified'
 			}
@@ -159,7 +167,11 @@ pub fn probe_compute_environment(ctx &ComputeContext) ComputeEnvironmentReport {
 			maturity:         if vcl_attached { .experimental } else { .hardware_unverified }
 			fallback_target:  fallback
 			detail:           if vcl_compiled {
-				if vcl_attached { 'compiled with OpenCL/VCL; device handle attached (unverified kernel execution)' } else { 'compiled with OpenCL/VCL; hardware-unverified (no verified OpenCL device)' }
+				if vcl_attached {
+					'compiled with OpenCL/VCL; device handle attached (unverified kernel execution)'
+				} else {
+					'compiled with OpenCL/VCL; hardware-unverified (no verified OpenCL device)'
+				}
 			} else {
 				'not compiled (requires -d vcl or -d vsl_vcl_dlopencl); hardware-unverified'
 			}

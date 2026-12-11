@@ -15,8 +15,8 @@ pub enum StftWindow {
 @[params]
 pub struct StftConfig {
 pub:
-	n_fft      int        = 256
-	hop_length int        = 128
+	n_fft      int = 256
+	hop_length int = 128
 	win_length int
 	window     StftWindow = .hann
 	periodic   bool       = true
