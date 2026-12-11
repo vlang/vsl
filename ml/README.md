@@ -386,6 +386,26 @@ deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
 
+## Extra trees
+
+`ExtraTreesRegressor` averages fully randomized regression trees: each split
+draws a feature subset and a uniform threshold between that feature's observed
+minimum and maximum, keeping the best positive-variance gain. Trees use all
+samples (no bootstrap), `max_features: 0` means all features, and the seeded
+generator makes repeated fits deterministic. `new` validates the ensemble
+options; `fit` rejects empty, ragged, or non-finite inputs; `predict` and
+`predict_many` require a fitted model.
+
+```v
+import vsl.ml
+
+mut model := ml.ExtraTreesRegressor.new(n_estimators: 50, max_depth: 6, seed: 3)!
+x := [[f64(0.0)], [1.0], [2.0], [3.0]]
+y := [f64(0.0), 1.0, 4.0, 9.0]
+model.fit(x, y)!
+println(model.predict([1.5])!)
+```
+
 ## AdaBoost classifier
 
 `AdaBoostClassifier` combines weighted decision stumps with the discrete
