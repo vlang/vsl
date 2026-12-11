@@ -1,6 +1,7 @@
 # Cross-Language Benchmark Results (VSL vs NumPy vs GSL)
 
-Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `VJOBS=1`).
+Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`,
+`OMP_NUM_THREADS=1`, `VJOBS=1`).
 
 - **CPU**: `AMD Ryzen 9 5900X 12-Core Processor`
 - **OS**: `Linux-7.3.8-arch1-1-x86_64-with-glibc2.44`
