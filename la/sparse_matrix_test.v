@@ -131,3 +131,78 @@ fn test_triplet_to_dense_ignores_entries_after_start() {
 	triplet.start()
 	assert triplet.to_dense().get(1, 1) == 0.0
 }
+
+fn csr_test_matrix(values [][]f64) !&CSRMatrix[f64] {
+	rows := values.len
+	columns := values[0].len
+	mut triplet := Triplet.new[f64](rows, columns, rows * columns)
+	for row in 0 .. rows {
+		for column in 0 .. columns {
+			if values[row][column] != 0.0 {
+				triplet.put(row, column, values[row][column])!
+			}
+		}
+	}
+	return triplet.to_csr()
+}
+
+fn test_csr_addition_and_subtraction_match_dense() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	b := csr_test_matrix([[0.0, 4.0, 1.0], [5.0, 0.0, 0.0]])!
+	sum := (*a) + (*b)
+	assert sum.to_dense().equals(Matrix.deep2([[1.0, 4, 3], [5, 3, 0]]))
+	difference := (*a) - (*b)
+	assert difference.to_dense().equals(Matrix.deep2([[1.0, -4, 1], [-5, 3, 0]]))
+}
+
+fn test_csr_multiplication_matches_dense_product() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	b := csr_test_matrix([[0.0, 1.0], [2.0, 0.0], [0.0, 4.0]])!
+	product := (*a) * (*b)
+	assert product.to_dense().equals(Matrix.deep2([[0.0, 9.0], [6.0, 0.0]]))
+}
+
+fn test_csr_scale_matches_dense() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	assert a.scale(2.0).to_dense().equals(Matrix.deep2([[2.0, 0, 4], [0, 6, 0]]))
+}
+
+fn test_csr_scale_zero_and_underflow_compacts_nnz() {
+	a := csr_test_matrix([[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]])!
+	zeroed := a.scale(0.0)
+	assert zeroed.nnz() == 0
+	assert zeroed.x.len == 0
+	assert zeroed.j.len == 0
+	assert zeroed.p == [0, 0, 0]
+	assert zeroed.to_cc().nnz() == 0
+	assert zeroed.to_dense().equals(Matrix.deep2([[0.0, 0, 0], [0, 0, 0]]))
+
+	mixed := csr_test_matrix([[1e-300, 1.0], [0.0, 2e-300]])!
+	underflowed := mixed.scale(1e-100)
+	assert underflowed.nnz() == 1
+	assert underflowed.j == [1]
+	assert underflowed.p == [0, 1, 1]
+}
+
+fn test_csr_matvec_into_overwrites_output_and_validates_lengths() {
+	mut triplet := Triplet.new[f64](3, 3, 5)
+	triplet.put(0, 0, 2.0)!
+	triplet.put(0, 2, -1.0)!
+	triplet.put(1, 1, 3.0)!
+	triplet.put(2, 0, 4.0)!
+	triplet.put(2, 2, 5.0)!
+
+	csr := triplet.to_csr()!
+	x := [1.0, 2.0, 3.0]
+	mut out := [99.0, -42.0, 7.0]
+	csr.matvec_into(x, mut out)!
+	assert out == [-1.0, 6.0, 19.0]
+
+	if _ := csr.matvec_into([1.0, 2.0], mut out) {
+		assert false
+	}
+	mut bad_out := [0.0, 0.0]
+	if _ := csr.matvec_into(x, mut bad_out) {
+		assert false
+	}
+}

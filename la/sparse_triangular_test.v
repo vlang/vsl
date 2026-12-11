@@ -97,3 +97,32 @@ fn test_csr_triangular_solve_rejects_non_finite_matrix_and_result() {
 		assert err.msg().contains('non-finite')
 	}
 }
+
+fn test_csr_triangular_solve_many_matches_individual_solves() {
+	mut entries := Triplet.new[f64](3, 3, 6)
+	entries.put(0, 0, 2.0)!
+	entries.put(1, 0, 3.0)!
+	entries.put(1, 1, 1.0)!
+	entries.put(2, 0, 1.0)!
+	entries.put(2, 1, -1.0)!
+	entries.put(2, 2, 4.0)!
+	lower := entries.to_csr()!
+	rhs := [[2.0, 5.0, -5.0], [4.0, 1.0, 8.0]]
+	solutions := lower.solve_lower_triangular_many(rhs)!
+	assert solutions.len == rhs.len
+	for index, b in rhs {
+		assert solutions[index] == lower.solve_lower_triangular(b)!
+	}
+}
+
+fn test_csr_upper_triangular_solve_many_rejects_empty_batch() {
+	mut entries := Triplet.new[f64](2, 2, 2)
+	entries.put(0, 0, 1.0)!
+	entries.put(1, 1, 1.0)!
+	matrix := entries.to_csr()!
+	matrix.solve_upper_triangular_many([][]f64{}) or {
+		assert err.msg().contains('at least one')
+		return
+	}
+	assert false, 'empty batch should be rejected'
+}

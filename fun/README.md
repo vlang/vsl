@@ -13,9 +13,18 @@ analysis.
   non-negative arguments for the J and I families. J uses the power series for
   `x < 15`, a downward recurrence for moderate arguments and larger orders, and
   Hankel's asymptotic expansion only when `x` exceeds both 25 and `v² + 10`; I
-  uses the all-positive series. Fractional Y and K orders remain tracked in
-  [issue #541](https://github.com/vlang-science/vsl/issues/541).
-- Spherical `j_n` and `y_n` functions support non-negative integer orders.
+  uses the all-positive series.
+- `bessel_yv(v, x)` and `bessel_kv(v, x)` support real non-negative orders that
+  are at least 1e-4 away from an integer, and positive arguments, for the Y and
+  K families. Y uses the reflection formula with Hankel's asymptotic expansion
+  for large `x`; K uses the reflection formula for moderate `x` and its
+  descending asymptotic series for large `x`. Orders near an integer are
+  rejected because the reflection formulas cancel there; use `bessel_yn` or
+  `bessel_kn` for integer orders.
+- Spherical `j_n`, `y_n`, `i_n` and `k_n` functions support non-negative integer
+  orders. `i_n` uses a series for small arguments and a normalized downward
+  recurrence otherwise; `k_n` uses the stable upward recurrence with the
+  exponential factor kept separate.
 - `bessel_i0e`, `bessel_i1e`, `bessel_k0e` and `bessel_k1e` return exponentially
   scaled I/K forms for orders zero and one. I variants accept finite `x` (NaN
   and infinity yield NaN); K variants require `x > 0`. Large arguments reuse the

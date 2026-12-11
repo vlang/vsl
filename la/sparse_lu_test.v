@@ -80,7 +80,7 @@ fn test_sparse_lu_handles_fill_in_after_multiple_pivots() {
 	factor := matrix.factorize_lu()!
 
 	assert factor.permutation == [3, 2, 0, 1]
-	assert math.abs(factor.rows[2][3] + 1.25) < 1e-12
+	assert math.abs(factor.entry(2, 3) + 1.25) < 1e-12
 
 	solution := factor.solve(rhs)!
 	for index in 0 .. expected.len {
@@ -153,4 +153,30 @@ fn test_sparse_lu_rejects_non_finite_matrix_and_rhs_values() {
 			assert false
 		}
 	}
+}
+
+fn test_sparse_lu_solve_many_matches_individual_solves() {
+	matrix := sparse_lu_matrix([
+		[f64(4), 1, 0],
+		[2, 5, 1],
+		[0, -1, 3],
+	])!
+	factor := matrix.factorize_lu()!
+	rhs := [[1.0, 2.0, 3.0], [4.0, -1.0, 0.5], [0.0, 0.0, 0.0]]
+	solutions := factor.solve_many(rhs)!
+	assert solutions.len == rhs.len
+	for index, b in rhs {
+		expected := factor.solve(b)!
+		assert solutions[index] == expected
+	}
+}
+
+fn test_sparse_lu_solve_many_rejects_empty_batch() {
+	matrix := sparse_lu_matrix([[f64(2)]])!
+	factor := matrix.factorize_lu()!
+	factor.solve_many([][]f64{}) or {
+		assert err.msg().contains('at least one')
+		return
+	}
+	assert false, 'empty batch should be rejected'
 }

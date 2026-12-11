@@ -50,9 +50,9 @@ error. See [`bspline_test.v`](./bspline_test.v) for reference values.
 
 ## Interpolation of tabulated data
 
-`vsl.poly` also provides `LinearInterpolator`, `CubicSpline`, and
-`PchipInterpolator` for tabulated data. All three share the `Interpolator`
-interface:
+`vsl.poly` also provides `LinearInterpolator`, `CubicSpline`,
+`PchipInterpolator`, and `PolynomialInterpolator` for tabulated data. All four
+share the `Interpolator` interface:
 
 ```v ignore
 pub interface Interpolator {
@@ -75,7 +75,11 @@ fits take explicit endpoint slopes, and periodic fits require
 `y[0] == y[last]`. Its tridiagonal system is solved in O(n) time with a
 scale-relative singularity check (periodic systems use Sherman-Morrison).
 `PchipInterpolator` uses Fritsch-Carlson slopes to preserve monotonicity and
-avoid overshoot around local extrema.
+avoid overshoot around local extrema. `PolynomialInterpolator` fits the single
+Lagrange polynomial through every knot and evaluates it in barycentric form
+(weights are computed in log space), with the exact derivative and integral of
+that polynomial; high knot counts or wide ranges can make the expanded
+monomial integral ill-conditioned even though evaluation stays stable.
 
 ```v
 import vsl.poly
@@ -90,6 +94,41 @@ println('value=${value}, slope=${slope}, area=${area}')
 ```
 
 See the [interpolation methods example](../examples/interpolate_methods/README.md).
+
+## 2D Regular Grid Interpolation
+
+`RegularGridInterpolator2D` (`poly/grid_interpolate.v`) interpolates tabulated
+values `values[i][j]` over strictly increasing finite 1D coordinate axes `x`
+and `y` (each of length at least 2):
+
+- `GridInterpolationMethod2D.bilinear`: piecewise bilinear interpolation and
+  analytic cell partial derivatives.
+- `GridInterpolationMethod2D.bicubic`: precomputed $C^2$ tensor-product natural
+  cubic spline (matching `CubicSpline` with `.natural` boundaries along grid
+  lines) with $O(\log n_x + \log n_y)$ evaluation and continuous partial
+  derivatives via `gradient(x, y)`.
+- `GridBoundsMode`: `.error_out_of_bounds` (default, rejects queries outside
+  `[x[0], x[last]] x [y[0], y[last]]`) or `.clamp` (clamps finite queries to
+  the domain boundary while still rejecting `NaN`/`Inf`).
+
+```v
+import vsl.poly
+
+x := [f64(0.0), 1.0, 2.0]
+y := [f64(0.0), 1.0, 2.0]
+values := [
+	[f64(0.0), 1.0, 4.0],
+	[f64(1.0), 2.0, 5.0],
+	[f64(4.0), 5.0, 8.0],
+]
+interp := poly.RegularGridInterpolator2D.new(x, y, values,
+	method:      .bicubic
+	bounds_mode: .error_out_of_bounds
+)!
+val := interp.eval(0.5, 1.5)!
+gx, gy := interp.gradient(0.5, 1.5)!
+println('val=${val}, grad=(${gx}, ${gy})')
+```
 
 ```v ignore
 fn eval_derivs(c []f64, x f64, lenres u64) []f64
