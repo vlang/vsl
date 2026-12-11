@@ -87,16 +87,18 @@ pub fn stft(signal_data []f64, cfg StftConfig) !StftResult {
 	win := build_stft_window(cfg, n_fft, win_len)!
 
 	pad := if cfg.center { n_fft / 2 } else { 0 }
-	padded_len := signal_data.len + 2 * pad
-	if padded_len < n_fft {
-		return error('signal.stft: padded signal length (${padded_len}) is smaller than n_fft (${n_fft})')
+	base_len := signal_data.len + 2 * pad
+	n_frames := if base_len <= n_fft {
+		1
+	} else {
+		((base_len - n_fft + hop - 1) / hop) + 1
 	}
-	mut work_sig := []f64{len: padded_len, init: 0.0}
+	buf_len := n_fft + (n_frames - 1) * hop
+	mut work_sig := []f64{len: buf_len, init: 0.0}
 	for i in 0 .. signal_data.len {
 		work_sig[pad + i] = signal_data[i]
 	}
 
-	n_frames := (padded_len - n_fft) / hop + 1
 	n_freqs := n_fft / 2 + 1
 
 	mut frame_buf := []f64{len: n_fft}

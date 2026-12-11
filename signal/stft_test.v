@@ -86,6 +86,50 @@ fn test_stft_odd_n_fft_roundtrip() {
 	}
 }
 
+fn test_stft_istft_unaligned_center_false_and_large_hop_roundtrip() {
+	// 1. center: false with unaligned length (95 not aligned to n_fft=64, hop=32)
+	mut x_unaligned := []f64{len: 95}
+	for i in 0 .. x_unaligned.len {
+		x_unaligned[i] = math.sin(0.23 * f64(i)) + 0.3 * math.cos(0.11 * f64(i))
+	}
+	cfg_unaligned := StftConfig{
+		n_fft:      64
+		hop_length: 32
+		window:     .hamming
+		periodic:   true
+		center:     false
+	}
+	spec_unaligned := stft(x_unaligned, cfg_unaligned) or { panic(err) }
+	assert spec_unaligned.n_frames == 2
+	rec_unaligned := istft(spec_unaligned, cfg_unaligned, 0) or { panic(err) }
+	assert rec_unaligned.len == x_unaligned.len
+	for i in 0 .. x_unaligned.len {
+		assert math.abs(rec_unaligned[i] - x_unaligned[i]) < 1e-11
+	}
+
+	// 2. center: true with valid NOLA hop_length > n_fft / 2 (n_fft=64, hop=48, len=40)
+	mut x_short := []f64{len: 40}
+	for i in 0 .. x_short.len {
+		x_short[i] = math.cos(0.31 * f64(i)) - 0.2 * f64(i % 5)
+	}
+	for win in [StftWindow.hamming, .boxcar] {
+		cfg_large_hop := StftConfig{
+			n_fft:      64
+			hop_length: 48
+			window:     win
+			periodic:   true
+			center:     true
+		}
+		spec_lh := stft(x_short, cfg_large_hop) or { panic(err) }
+		assert spec_lh.n_frames == 2
+		rec_lh := istft(spec_lh, cfg_large_hop, 0) or { panic(err) }
+		assert rec_lh.len == x_short.len
+		for i in 0 .. x_short.len {
+			assert math.abs(rec_lh[i] - x_short[i]) < 1e-11
+		}
+	}
+}
+
 fn test_stft_rejects_empty_and_non_finite() {
 	if _ := stft([]f64{}, StftConfig{}) {
 		assert false, 'expected error for empty signal'
