@@ -399,3 +399,90 @@ pub fn (a &CCMatrix[T]) - (b &CCMatrix[T]) &CCMatrix[T] {
 	}
 	return cc_from_columns[T](a.m, a.n, by_column)
 }
+
+fn (a &CSRMatrix[T]) row_maps() []map[int]T {
+	mut by_row := []map[int]T{len: a.m}
+	for row in 0 .. a.m {
+		by_row[row] = map[int]T{}
+		for k := a.p[row]; k < a.p[row + 1]; k++ {
+			by_row[row][a.j[k]] = a.x[k]
+		}
+	}
+	return by_row
+}
+
+// CSRMatrix addition is element-wise and requires equal shapes.
+pub fn (a &CSRMatrix[T]) + (b &CSRMatrix[T]) &CSRMatrix[T] {
+	if a.m != b.m || a.n != b.n {
+		panic('CSRMatrix addition requires equal shapes, got ${a.m}x${a.n} and ${b.m}x${b.n}')
+	}
+	mut by_row := a.row_maps()
+	other := b.row_maps()
+	for row in 0 .. a.m {
+		for column, value in other[row] {
+			by_row[row][column] += value
+		}
+	}
+	return csr_from_rows[T](a.m, a.n, by_row)
+}
+
+// CSRMatrix subtraction is element-wise and requires equal shapes.
+pub fn (a &CSRMatrix[T]) - (b &CSRMatrix[T]) &CSRMatrix[T] {
+	if a.m != b.m || a.n != b.n {
+		panic('CSRMatrix subtraction requires equal shapes, got ${a.m}x${a.n} and ${b.m}x${b.n}')
+	}
+	mut by_row := a.row_maps()
+	other := b.row_maps()
+	for row in 0 .. a.m {
+		for column, value in other[row] {
+			by_row[row][column] -= value
+		}
+	}
+	return csr_from_rows[T](a.m, a.n, by_row)
+}
+
+// CSRMatrix multiplication is the sparse matrix product; the left column count
+// must equal the right row count.
+pub fn (a &CSRMatrix[T]) * (b &CSRMatrix[T]) &CSRMatrix[T] {
+	if a.n != b.m {
+		panic('CSRMatrix multiplication requires a.n == b.m, got ${a.m}x${a.n} and ${b.m}x${b.n}')
+	}
+	mut by_row := []map[int]T{len: a.m}
+	for row in 0 .. a.m {
+		mut accumulator := map[int]T{}
+		for k := a.p[row]; k < a.p[row + 1]; k++ {
+			column := a.j[k]
+			left := a.x[k]
+			for position := b.p[column]; position < b.p[column + 1]; position++ {
+				accumulator[b.j[position]] += left * b.x[position]
+			}
+		}
+		by_row[row] = accumulator
+	}
+	return csr_from_rows[T](a.m, b.n, by_row)
+}
+
+// scale multiplies every stored value by factor and drops resulting zeros.
+pub fn (a &CSRMatrix[T]) scale(factor T) &CSRMatrix[T] {
+	mut row_ptrs := []int{len: a.m + 1}
+	mut cols := []int{cap: a.j.len}
+	mut values := []T{cap: a.x.len}
+	for row in 0 .. a.m {
+		for k := a.p[row]; k < a.p[row + 1]; k++ {
+			scaled := a.x[k] * factor
+			if scaled != T(0) {
+				cols << a.j[k]
+				values << scaled
+			}
+		}
+		row_ptrs[row + 1] = values.len
+	}
+	return &CSRMatrix[T]{
+		m:   a.m
+		n:   a.n
+		nnz: values.len
+		p:   row_ptrs
+		j:   cols
+		x:   values
+	}
+}
