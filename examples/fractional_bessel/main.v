@@ -22,4 +22,16 @@ fn main() {
 		return
 	}
 	println('J(1/2, 2.5) analytic=${exact:.10f}, computed=${half:.10f}')
+	for order in [f64(0.5), 1.5, 2.5] {
+		x := 2.5
+		y := fun.bessel_yv(order, x) or {
+			eprintln('bessel_yv failed: ${err}')
+			return
+		}
+		k := fun.bessel_kv(order, x) or {
+			eprintln('bessel_kv failed: ${err}')
+			return
+		}
+		println('order=${order:.1f}: Y=${y:.10f}, K=${k:.10f}')
+	}
 }

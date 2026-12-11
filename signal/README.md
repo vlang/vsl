@@ -33,8 +33,15 @@ second argument and then convolves.
 direct-form-II delay line. `step(sample)` advances it by one sample; `lfilter(b,
 a, x)` filters a whole buffer from zero state. Coefficients follow the SciPy
 convention `sum(a[k] y[n-k]) = sum(b[k] x[n-k])`. Chunked `step` calls produce
-bit-identical output to one `lfilter` call. No filter-design routines are
-included yet.
+bit-identical output to one `lfilter` call.
+
+`firwin_lowpass(num_taps, cutoff)` and `firwin_highpass(num_taps, cutoff)`
+design symmetric Hamming-windowed FIR filters with `cutoff` in cycles per
+sample (`0 < cutoff < 0.5`). Low-pass taps are normalized to unit DC gain and
+high-pass taps to unit Nyquist gain; the high-pass design requires an odd tap
+count. `filtfilt(b, a, x)` runs a filter forward and backward over odd-reflected
+padding for (approximately) zero-phase output with squared magnitude response;
+the input must be longer than three times the filter order.
 
 ```v
 import vsl.signal

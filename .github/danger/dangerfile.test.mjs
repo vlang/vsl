@@ -131,7 +131,7 @@ test('warns on new top-level directories or new submodule v.mod files', () => {
 
 test('does not warn on existing top-level directories', () => {
 	const detected = detectNewTopLevelDirs(
-		['ml/new_estimator.v', 'blas/new_test.v', '.github/workflows/ci.yml'],
+		['ml/new_estimator.v', 'blas/new_test.v', 'signal/new_filter.v', 'ndimage/new_op.v', '.github/workflows/ci.yml'],
 		VSL_DANGER_CONFIG.knownTopLevelDirs
 	);
 	assert.deepEqual(detected.newTopLevelDirs, []);
