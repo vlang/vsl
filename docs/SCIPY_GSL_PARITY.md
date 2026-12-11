@@ -74,8 +74,9 @@ deterministic CART regression tree and `vsl.ml.GradientBoostingRegressor` adds
 least-squares boosted regression trees; SVR remains open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
-`decision_function`, and `predict_proba`; gradient boosting classifiers, voting,
-and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
+`decision_function`, and `predict_proba`; `vsl.ml.GradientBoostingClassifier`
+adds binary log-loss gradient boosted classification trees; voting and stacking
+remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
 `vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
