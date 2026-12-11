@@ -70,7 +70,8 @@ compatibility matrices remain open in
 `vsl.ml.Ridge` and `vsl.ml.ElasticNet` provide L2 and combined L1/L2 regularized
 linear regression with weighted feature centering, sample-weight support, and
 checked construction/prediction; `vsl.ml.DecisionTreeRegressor` adds a
-deterministic CART regression tree; SVR and boosting regressors remain open in
+deterministic CART regression tree and `vsl.ml.GradientBoostingRegressor` adds
+least-squares boosted regression trees; SVR remains open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
 `decision_function`, and `predict_proba`; `vsl.ml.GradientBoostingClassifier`
