@@ -43,6 +43,34 @@ println(a.get(1, 1))
 // 2.0
 ```
 
+## 30-second quick start
+
+```sh
+v install --git https://github.com/vlang-science/vsl
+```
+
+Save as `quickstart.v`, then run with `v run quickstart.v`:
+
+```v
+module main
+
+import vsl.blas
+
+fn main() {
+	x := [1.0, 2.0, 3.0, 4.0, 5.0]
+	y := [6.0, 7.0, 8.0, 9.0, 10.0]
+	println('dot product x·y = ${blas.ddot(x.len, x, 1, y, 1)}')
+	println('euclidean norm ||x|| = ${blas.dnrm2(x.len, x, 1):.6f}')
+}
+```
+
+Output (verified with V 0.5.3):
+
+```text
+dot product x·y = 130.0
+euclidean norm ||x|| = 7.416198
+```
+
 VSL is a V library for AI and high-performance scientific computing.
 
 VSL's numerical differentiation module was inspired by the GNU Scientific
