@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "VSL: The V Scientific Library"
+message: "If you use VSL in scientific research or engineering work, please cite it using the metadata from this file."
+type: software
+authors:
+  - name: "Ulises Jeremias Cornejo Fandos"
+    alias: "ulises-jeremias"
+  - name: "Vlang Science Contributors"
+repository-code: "https://github.com/vlang-science/vsl"
+url: "https://vlang-science.github.io/vsl/"
+license: MIT
+version: "0.2.0-beta.6"
+date-released: "2026-12-10"
+keywords:
+  - vlang
+  - scientific-computing
+  - blas
+  - lapack
+  - numerical-analysis
+  - vlang-science
