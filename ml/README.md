@@ -406,6 +406,27 @@ model.fit(x, y)!
 println(model.predict([1.5])!)
 ```
 
+## Gradient boosting classifier
+
+`GradientBoostingClassifier` fits regression trees to the negative gradient of
+the binary logistic loss. Labels may be any two finite values: the lower label
+is the negative class and the higher one the positive class, and
+`predict_proba` returns the probability of the higher label. `new` validates
+the boosting options, `fit` requires exactly two classes with finite rectangular
+samples, and `predict`, `predict_many`, and `score` (accuracy) require a fitted
+model.
+
+```v
+import vsl.ml
+
+mut model := ml.GradientBoostingClassifier.new(n_estimators: 30, learning_rate: 0.3)!
+x := [[f64(-1.0)], [-0.5], [0.5], [1.0]]
+y := [f64(0.0), 0.0, 1.0, 1.0]
+model.fit(x, y)!
+println(model.predict_proba([0.75])!)
+println(model.score(x, y)!)
+```
+
 ## AdaBoost classifier
 
 `AdaBoostClassifier` combines weighted decision stumps with the discrete
