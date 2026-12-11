@@ -130,12 +130,18 @@ fn test_spherical_bessel_reference_values() {
 	assert_close(spherical_bessel_jn(2, 1.0), 0.06203505201137386, 2e-15)
 	assert_close(spherical_bessel_jn(2, 2.0), 0.1984479490571466, 2e-15)
 	assert_close(spherical_bessel_jn(2, 3.0), 0.29863749707573356, 2e-15)
+	// Small-argument series branch (|x| < 1) must use the (2n+1)!! normalization.
+	assert_close(spherical_bessel_jn(2, 0.1), 0.00066619060844556871, 1e-15)
+	assert_close(spherical_bessel_jn(2, 0.5), 0.016371106607993413, 1e-15)
+	assert_close(spherical_bessel_jn(2, 0.9), 0.050945154668579682, 1e-15)
+	assert_close(spherical_bessel_jn(3, 0.5), 0.0011740354438675573, 1e-15)
+	assert_close(spherical_bessel_jn(5, 0.5), 2.9774668754574456e-6, 1e-15)
 	assert_close(spherical_bessel_yn(0, 1.0), -0.5403023058681398, 1e-15)
 	assert_close(spherical_bessel_yn(1, 1.0), -1.3817732906760363, 2e-15)
 	assert_close(spherical_bessel_yn(2, 1.0), -3.605017566159969, 3e-15)
 	assert_close(spherical_bessel_yn(2, 2.0), -0.7339914246876541, 2e-15)
 	assert_close(spherical_bessel_yn(2, 3.0), -0.26703833526449916, 2e-15)
-	assert_close(spherical_bessel_jn(8, 0.5), 1.9144447323606192e-9, 1e-23)
+	assert_close(spherical_bessel_jn(8, 0.5), 1.1261439602121288724e-10, 2e-25)
 }
 
 fn test_spherical_modified_bessel_reference_values() {
