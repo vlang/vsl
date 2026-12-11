@@ -14,6 +14,31 @@ pub fn (a &CSRMatrix[f64]) solve_upper_triangular(b []f64) ![]f64 {
 	return solve_csr_triangular(a, b, false)
 }
 
+// solve_lower_triangular_many solves A*X=B for several right-hand sides.
+pub fn (a &CSRMatrix[f64]) solve_lower_triangular_many(rhs [][]f64) ![][]f64 {
+	return solve_csr_triangular_many(a, rhs, true)
+}
+
+// solve_upper_triangular_many solves A*X=B for several right-hand sides.
+pub fn (a &CSRMatrix[f64]) solve_upper_triangular_many(rhs [][]f64) ![][]f64 {
+	return solve_csr_triangular_many(a, rhs, false)
+}
+
+fn solve_csr_triangular_many(a &CSRMatrix[f64], rhs [][]f64, lower bool) ![][]f64 {
+	method := if lower { 'solve_lower_triangular_many' } else { 'solve_upper_triangular_many' }
+	if rhs.len == 0 {
+		return error('${method} requires at least one right-hand side')
+	}
+	mut solutions := [][]f64{cap: rhs.len}
+	for index, b in rhs {
+		solution := solve_csr_triangular(a, b, lower) or {
+			return error('${method} right-hand side ${index}: ${err.msg()}')
+		}
+		solutions << solution
+	}
+	return solutions
+}
+
 fn solve_csr_triangular(a &CSRMatrix[f64], b []f64, lower bool) ![]f64 {
 	method := if lower { 'solve_lower_triangular' } else { 'solve_upper_triangular' }
 	if a.m != a.n {
