@@ -868,6 +868,8 @@ fn spherical_jn_series(n int, x f64) f64 {
 	for k in 0 .. n {
 		leading *= x / f64(2 * k + 1)
 	}
+	// The product above is x^n/(2n-1)!!; the series normalization is x^n/(2n+1)!!.
+	leading /= f64(2 * n + 1)
 	mut term := 1.0
 	mut sum := 1.0
 	for k in 1 .. 1000 {
