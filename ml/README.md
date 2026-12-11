@@ -236,6 +236,61 @@ rather than NaN. `transform` and `inverse_transform` validate shapes against
 the fitted model; retaining all components reconstructs the training data to
 round-off. See the [PCA example](../examples/ml_pca/README.md).
 
+## Density-based clustering
+
+`vsl.ml.Dbscan` clusters samples that are densely connected within `eps` and
+labels every point that is not reachable from a core sample as noise (`-1`).
+A point is a core sample when its `eps`-neighborhood contains at least
+`min_samples` samples, including itself. Border points reachable from a core
+sample join its cluster. The region query scans all samples, so fitting is
+`O(n^2)`.
+
+```v
+import vsl.ml
+
+mut model := ml.Dbscan.new(eps: 0.5, min_samples: 2)!
+model.fit([
+	[0.0, 0.0],
+	[0.1, 0.0],
+	[5.0, 5.0],
+])!
+println('labels: ${model.labels}')
+println('clusters: ${model.n_clusters()}')
+```
+
+`labels` and `core_sample_indices` hold the fitted assignment and the indices
+of core samples. Invalid options, ragged rows, and non-finite values are
+rejected.
+
+## Gaussian mixtures
+
+`vsl.ml.GaussianMixture` fits full-covariance Gaussian components with
+expectation-maximization, using seeded K-means++ initialization so repeated
+fits are deterministic. `fit` stores `weights`, `means`, `covariances`,
+`lower_bound` (the total log-likelihood), `n_iter`, and `converged`;
+`predict`, `predict_proba`, `score`, `bic`, and `aic` operate on the fitted
+model.
+
+```v
+import vsl.ml
+
+mut model := ml.GaussianMixture.new(n_components: 2, seed: 1)!
+model.fit([
+	[-5.0, 0.0],
+	[-4.9, 0.1],
+	[5.0, 0.0],
+	[5.1, -0.1],
+])!
+labels := model.predict([[-5.0, 0.0], [5.0, 0.0]])!
+println('labels: ${labels}')
+println('weights: ${model.weights}')
+```
+
+Covariances receive `reg_covar` on their diagonals, and a component whose
+covariance is not positive definite makes `fit` return an error. Empty data,
+ragged rows, non-finite values, and `n_components` larger than the sample count
+are rejected.
+
 ## Model artifacts
 
 Fitted `LinReg` models can be saved with `model.save_json(path)` and reloaded
