@@ -271,6 +271,12 @@ cannot leak into fitting. `CalibrationMethod.sigmoid` and `.isotonic` are
 supported. Folds must be non-empty and partition the samples exactly once;
 otherwise an error is returned.
 
+`MulticlassCalibrator.fit(method, y_true, y_score)` applies one-vs-rest
+calibration to class-index labels and score rows, and `predict` normalizes the
+per-class probabilities to sum to one. A class absent from the training labels
+keeps its base rate. `multiclass_brier_score(y_true, y_prob)` reports the mean
+squared error against one-hot indicators (lower is better).
+
 ## Notes
 
 - For binary classification, labels should be 0.0 or 1.0 (or values that threshold at 0.5)

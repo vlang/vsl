@@ -202,6 +202,31 @@ intercept from the weighted feature and target means.
 See the [weighted Lasso example](../examples/ml_weighted_lasso/README.md) for a
 complete program.
 
+### Ridge and ElasticNet Regression
+
+`Ridge` (`ml/ridge.v`) fits L2-regularized linear regression on top of `LinReg`
+and `ParamsReg[f64]`, solving the weighted, centered least-squares objective
+`0.5 * sum_i w_i (y_i - intercept_ - x_i^T coef_)^2 + 0.5 * alpha * ||coef_||_2^2`
+via thin SVD (returning the minimum-norm solution when `alpha == 0.0`) with an
+unpenalized intercept.
+`ElasticNet` (`ml/elastic_net.v`) solves combined L1 + L2 coordinate descent
+on weighted, centered features and targets, minimizing:
+
+```text
+(1 / (2 * W)) * sum_i w_i (y_i - intercept_ - x_i^T coef_)^2
+  + 0.5 * alpha * l1_ratio * ||coef_||_1
+  + 0.5 * alpha * (1 - l1_ratio) * ||coef_||_2^2
+```
+
+Here `l1_ratio = 1.0` matches `Lasso` and `l1_ratio = 0.0` matches `Ridge` with
+penalty `alpha * W`.
+
+Both estimators support `new_checked`, `train`, `train_with_sample_weights`,
+`predict`, and `predict_checked`, rejecting invalid hyperparameters, empty or
+mismatched training data, non-finite inputs, and invalid sample weights while
+preserving prior fitted state on failed refits. See the
+[weighted Ridge example](../examples/ml_weighted_ridge/README.md).
+
 `Kmeans`, `KNN`, `LinReg`, and `LogReg` implement `vsl.plot.Plottable` through
 their `to_plot()` methods, which return the same chart as `get_plotter()` without
 rendering it. Use `vsl.plot.render(model)` to work with any of them through one
@@ -235,6 +260,61 @@ fits identical. `fit` requires at least two finite, equal-width samples and
 rather than NaN. `transform` and `inverse_transform` validate shapes against
 the fitted model; retaining all components reconstructs the training data to
 round-off. See the [PCA example](../examples/ml_pca/README.md).
+
+## Density-based clustering
+
+`vsl.ml.Dbscan` clusters samples that are densely connected within `eps` and
+labels every point that is not reachable from a core sample as noise (`-1`).
+A point is a core sample when its `eps`-neighborhood contains at least
+`min_samples` samples, including itself. Border points reachable from a core
+sample join its cluster. The region query scans all samples, so fitting is
+`O(n^2)`.
+
+```v
+import vsl.ml
+
+mut model := ml.Dbscan.new(eps: 0.5, min_samples: 2)!
+model.fit([
+	[0.0, 0.0],
+	[0.1, 0.0],
+	[5.0, 5.0],
+])!
+println('labels: ${model.labels}')
+println('clusters: ${model.n_clusters()}')
+```
+
+`labels` and `core_sample_indices` hold the fitted assignment and the indices
+of core samples. Invalid options, ragged rows, and non-finite values are
+rejected.
+
+## Gaussian mixtures
+
+`vsl.ml.GaussianMixture` fits full-covariance Gaussian components with
+expectation-maximization, using seeded K-means++ initialization so repeated
+fits are deterministic. `fit` stores `weights`, `means`, `covariances`,
+`lower_bound` (the total log-likelihood), `n_iter`, and `converged`;
+`predict`, `predict_proba`, `score`, `bic`, and `aic` operate on the fitted
+model.
+
+```v
+import vsl.ml
+
+mut model := ml.GaussianMixture.new(n_components: 2, seed: 1)!
+model.fit([
+	[-5.0, 0.0],
+	[-4.9, 0.1],
+	[5.0, 0.0],
+	[5.1, -0.1],
+])!
+labels := model.predict([[-5.0, 0.0], [5.0, 0.0]])!
+println('labels: ${labels}')
+println('weights: ${model.weights}')
+```
+
+Covariances receive `reg_covar` on their diagonals, and a component whose
+covariance is not positive definite makes `fit` return an error. Empty data,
+ragged rows, non-finite values, and `n_components` larger than the sample count
+are rejected.
 
 ## Model artifacts
 
@@ -305,6 +385,26 @@ For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
 deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
+
+## Extra trees
+
+`ExtraTreesRegressor` averages fully randomized regression trees: each split
+draws a feature subset and a uniform threshold between that feature's observed
+minimum and maximum, keeping the best positive-variance gain. Trees use all
+samples (no bootstrap), `max_features: 0` means all features, and the seeded
+generator makes repeated fits deterministic. `new` validates the ensemble
+options; `fit` rejects empty, ragged, or non-finite inputs; `predict` and
+`predict_many` require a fitted model.
+
+```v
+import vsl.ml
+
+mut model := ml.ExtraTreesRegressor.new(n_estimators: 50, max_depth: 6, seed: 3)!
+x := [[f64(0.0)], [1.0], [2.0], [3.0]]
+y := [f64(0.0), 1.0, 4.0, 9.0]
+model.fit(x, y)!
+println(model.predict([1.5])!)
+```
 
 ## Gradient boosting
 

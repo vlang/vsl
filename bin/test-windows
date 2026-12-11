@@ -20,6 +20,7 @@ portable_packages=(
 	vsl/fit
 	vsl/float/float32
 	vsl/float/float64
+	vsl/float/decimal
 	vsl/fun
 	vsl/func
 	vsl/gm

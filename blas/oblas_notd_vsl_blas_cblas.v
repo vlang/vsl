@@ -443,7 +443,17 @@ pub fn sgemm(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f3
 	}
 }
 
-// dgemm exposes this operation as part of the public API.
+// dgemm_backend returns the active double-precision GEMM backend name.
+pub fn dgemm_backend() string {
+	$if vsl_blas_generic_cblas ? {
+		return 'generic CBLAS'
+	} $else {
+		if C.vsl_blas_avx2_fma_supported() != 0 {
+			return 'AVX2+FMA packed'
+		}
+		return 'pure-V SIMD'
+	}
+}
 
 // dgemm exposes this operation as part of the public API.
 @[inline]
@@ -466,8 +476,11 @@ pub fn dgemm(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f6
 		C.cblas_dgemm(101, int(trans_a), int(trans_b), m, n, k, alpha, unsafe { &a[0] }, lda,
 			unsafe { &b[0] }, ldb, beta, unsafe { &cc[0] }, ldc)
 	} $else {
-		blas64.dgemm(to_blas64_transpose(trans_a), to_blas64_transpose(trans_b), m, n, k,
-			alpha, a, lda, b, ldb, beta, mut cc, ldc)
+		if !dgemm_avx2_dispatch(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut cc,
+			ldc) {
+			blas64.dgemm(to_blas64_transpose(trans_a), to_blas64_transpose(trans_b), m, n, k,
+				alpha, a, lda, b, ldb, beta, mut cc, ldc)
+		}
 	}
 }
 

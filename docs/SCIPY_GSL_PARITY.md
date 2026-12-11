@@ -52,10 +52,14 @@ Hermite, Laguerre, Chebyshev, Gegenbauer); hypergeometric functions and
 complex-argument special functions remain open in
 [#558](https://github.com/vlang-science/vsl/issues/558). In ML, `vsl.ml.PCA` now
 provides a portable fit/transform/inverse-transform implementation using the
-symmetric Jacobi eigensolver; DBSCAN, agglomerative clustering, and Gaussian
-mixtures remain open in [#518](https://github.com/vlang-science/vsl/issues/518). In
+symmetric Jacobi eigensolver; `vsl.ml.Dbscan` adds density-based clustering
+with noise labels and `vsl.ml.GaussianMixture` adds seeded full-covariance EM;
+agglomerative clustering remains open in
+[#518](https://github.com/vlang-science/vsl/issues/518). In
 `vsl.metrics`, sigmoid and isotonic calibration plus caller-partitioned
-cross-fitted calibration are available; multiclass calibration remains open in
+cross-fitted calibration are available, as are one-vs-rest multiclass
+calibration and the multiclass Brier score; cost-sensitive threshold selection
+remains open in
 [#589](https://github.com/vlang-science/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
@@ -63,12 +67,14 @@ scorer for leakage-safe use. Versioned JSON artifacts are available for
 `LogReg`, `LinReg`, and `PCA`; other estimators, ONNX export, and cross-version
 compatibility matrices remain open in
 [#580](https://github.com/vlang-science/vsl/issues/580).
-`vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree and
-`vsl.ml.GradientBoostingRegressor` adds least-squares boosted regression trees;
-SVR remains open in
+`vsl.ml.Ridge` and `vsl.ml.ElasticNet` provide L2 and combined L1/L2 regularized
+linear regression with weighted feature centering, sample-weight support, and
+checked construction/prediction; `vsl.ml.DecisionTreeRegressor` adds a
+deterministic CART regression tree and `vsl.ml.GradientBoostingRegressor` adds
+least-squares boosted regression trees; SVR remains open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
-`decision_function`, and `predict_proba`; ExtraTrees, voting,
+`decision_function`, and `predict_proba`; gradient boosting classifiers, voting,
 and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
@@ -181,9 +187,12 @@ and [#572](https://github.com/vlang-science/vsl/issues/572).
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
 VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
-together with linear, natural/clamped/periodic cubic-spline, and
-shape-preserving PCHIP interpolators (each with value, derivative, and exact
-integral APIs), Newton, bisection, a
+together with linear, natural/clamped/periodic cubic-spline,
+shape-preserving PCHIP, and barycentric Lagrange polynomial interpolators
+(each with value, derivative, and exact integral APIs) plus
+`RegularGridInterpolator2D` for 2D bilinear and bicubic regular-grid
+interpolation (`eval`, `eval_many`, `gradient`, explicit out-of-bounds vs clamp
+modes), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
