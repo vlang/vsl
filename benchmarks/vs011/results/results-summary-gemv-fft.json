@@ -1,0 +1,297 @@
+{
+ "method": "3 warmups + 30 timed reps; median/IQR/min/max of ns; checksum per rep; VSL -prod taskset -c 0 scope 2GiB; NumPy wheel 2.5.5 (OpenBLAS 0.3.34); GEMV gflops=2*N^2/ns, gbs=8*(N^2+2N)/ns; FFT gflops=5*N*log2(N)/ns (same convention for real rfft on both sides); FFT input clone outside timer both sides",
+ "results": {
+  "gemv": {
+   "256": {
+    "numpy-wheel-1t": {
+     "reps": 30,
+     "median_ms": 0.0069335,
+     "iqr_ms": 0.00021,
+     "min_ms": 0.006693,
+     "max_ms": 0.070743,
+     "checksum": "10066.799800",
+     "gflops_median": 18.904160957669287,
+     "gbs_median": 76.20739886060431
+    },
+    "numpy-wheel-default": {
+     "reps": 30,
+     "median_ms": 0.008596,
+     "iqr_ms": 0.00017,
+     "min_ms": 0.008426,
+     "max_ms": 0.01076,
+     "checksum": "10066.799800",
+     "gflops_median": 15.24802233597022,
+     "gbs_median": 61.46859004187994
+    },
+    "vsl-blas": {
+     "reps": 30,
+     "median_ms": 0.006983,
+     "iqr_ms": 6e-05,
+     "min_ms": 0.006903,
+     "max_ms": 0.007073,
+     "checksum": "10066.799800",
+     "gflops_median": 18.77015609336961,
+     "gbs_median": 75.66719175139625
+    },
+    "vsl-la": {
+     "reps": 30,
+     "median_ms": 0.007229,
+     "iqr_ms": 0.001713,
+     "min_ms": 0.007063,
+     "max_ms": 0.038553,
+     "checksum": "10066.799800",
+     "gflops_median": 18.13141513349011,
+     "gbs_median": 73.092267256882
+    }
+   },
+   "512": {
+    "numpy-wheel-1t": {
+     "reps": 30,
+     "median_ms": 0.025593,
+     "iqr_ms": 9.1e-05,
+     "min_ms": 0.025448,
+     "max_ms": 0.040115,
+     "checksum": "80450.816600",
+     "gflops_median": 20.485601531668816,
+     "gbs_median": 82.26249365060758
+    },
+    "numpy-wheel-default": {
+     "reps": 30,
+     "median_ms": 0.028749,
+     "iqr_ms": 8e-05,
+     "min_ms": 0.025158,
+     "max_ms": 0.033704,
+     "checksum": "80450.816600",
+     "gflops_median": 18.236738669171103,
+     "gbs_median": 73.2319037183902
+    },
+    "vsl-blas": {
+     "reps": 30,
+     "median_ms": 0.026369,
+     "iqr_ms": 0.001133,
+     "min_ms": 0.026189,
+     "max_ms": 0.033793,
+     "checksum": "80450.816600",
+     "gflops_median": 19.882741097500855,
+     "gbs_median": 79.84163221965187
+    },
+    "vsl-la": {
+     "reps": 30,
+     "median_ms": 0.0285835,
+     "iqr_ms": 0.001032,
+     "min_ms": 0.027943,
+     "max_ms": 0.036048,
+     "checksum": "80450.816600",
+     "gflops_median": 18.342330365420608,
+     "gbs_median": 73.65592037364213
+    }
+   },
+   "1024": {
+    "numpy-wheel-1t": {
+     "reps": 30,
+     "median_ms": 0.082425,
+     "iqr_ms": 0.008166,
+     "min_ms": 0.07986,
+     "max_ms": 0.160742,
+     "checksum": "644242.025400",
+     "gflops_median": 25.443154382772217,
+     "gbs_median": 101.97139217470428
+    },
+    "numpy-wheel-default": {
+     "reps": 30,
+     "median_ms": 0.054462,
+     "iqr_ms": 0.027232,
+     "min_ms": 0.027481,
+     "max_ms": 0.070552,
+     "checksum": "644242.025400",
+     "gflops_median": 38.506701920605195,
+     "gbs_median": 154.3276412911755
+    },
+    "vsl-blas": {
+     "reps": 30,
+     "median_ms": 0.099266,
+     "iqr_ms": 0.000471,
+     "min_ms": 0.098655,
+     "max_ms": 0.115808,
+     "checksum": "644242.025400",
+     "gflops_median": 21.126589164467187,
+     "gbs_median": 84.67140813571616
+    },
+    "vsl-la": {
+     "reps": 30,
+     "median_ms": 0.10381,
+     "iqr_ms": 0.001353,
+     "min_ms": 0.103003,
+     "max_ms": 0.110908,
+     "checksum": "644242.025400",
+     "gflops_median": 20.20183026683364,
+     "gbs_median": 80.96514786629419
+    }
+   },
+   "4096": {
+    "numpy-wheel-1t": {
+     "reps": 30,
+     "median_ms": 6.4589795,
+     "iqr_ms": 0.278292,
+     "min_ms": 6.245399,
+     "max_ms": 7.55082,
+     "checksum": "41231683.584000",
+     "gflops_median": 5.195005186190791,
+     "gbs_median": 20.79016723926744
+    },
+    "numpy-wheel-default": {
+     "reps": 30,
+     "median_ms": 7.038643,
+     "iqr_ms": 0.253135,
+     "min_ms": 6.594965,
+     "max_ms": 7.957043,
+     "checksum": "41231683.584000",
+     "gflops_median": 4.7671734452223244,
+     "gbs_median": 19.0780046665245
+    },
+    "vsl-blas": {
+     "reps": 30,
+     "median_ms": 5.8530295,
+     "iqr_ms": 0.2025,
+     "min_ms": 5.703689,
+     "max_ms": 6.357166,
+     "checksum": "41231683.584000",
+     "gflops_median": 5.732831519130392,
+     "gbs_median": 22.942523013082372
+    },
+    "vsl-la": {
+     "reps": 30,
+     "median_ms": 6.03695,
+     "iqr_ms": 0.213309,
+     "min_ms": 5.798527,
+     "max_ms": 6.777726,
+     "checksum": "41231683.584000",
+     "gflops_median": 5.558176231375115,
+     "gbs_median": 22.243560738452363
+    }
+   }
+  },
+  "fft": {
+   "1024": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 0.007128,
+     "iqr_ms": 0.000471,
+     "min_ms": 0.006813,
+     "max_ms": 0.013005,
+     "checksum": "-6029.033048",
+     "gflops_median": 7.18294051627385
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 0.0020135,
+     "iqr_ms": 4e-05,
+     "min_ms": 0.001973,
+     "max_ms": 0.002154,
+     "checksum": "-6029.033048",
+     "gflops_median": 25.428358579587783
+    }
+   },
+   "4096": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 0.017468,
+     "iqr_ms": 0.000401,
+     "min_ms": 0.017113,
+     "max_ms": 0.025919,
+     "checksum": "-66698.498381",
+     "gflops_median": 14.069155026333867
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 0.0099585,
+     "iqr_ms": 8.9e-05,
+     "min_ms": 0.009898,
+     "max_ms": 0.010139,
+     "checksum": "-66698.498381",
+     "gflops_median": 24.67841542400964
+    }
+   },
+   "16384": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 0.064581,
+     "iqr_ms": 0.002706,
+     "min_ms": 0.06382,
+     "max_ms": 0.148479,
+     "checksum": "-438741.836877",
+     "gflops_median": 17.758783543147366
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 0.0493025,
+     "iqr_ms": 0.002044,
+     "min_ms": 0.046818,
+     "max_ms": 0.055374,
+     "checksum": "-438741.836877",
+     "gflops_median": 23.262106384057603
+    }
+   },
+   "65536": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 0.59375,
+     "iqr_ms": 0.012143,
+     "min_ms": 0.572405,
+     "max_ms": 0.778833,
+     "checksum": "-12874913.836129",
+     "gflops_median": 8.830113684210525
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 0.2025655,
+     "iqr_ms": 0.009539,
+     "min_ms": 0.196038,
+     "max_ms": 0.254768,
+     "checksum": "-12874913.836129",
+     "gflops_median": 25.882393596145445
+    }
+   },
+   "262144": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 2.625541,
+     "iqr_ms": 0.066585,
+     "min_ms": 2.55583,
+     "max_ms": 3.364618,
+     "checksum": "-232863483.380110",
+     "gflops_median": 8.985942325791141
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 0.9596215,
+     "iqr_ms": 0.046307,
+     "min_ms": 0.944784,
+     "max_ms": 1.071281,
+     "checksum": "-232863483.380108",
+     "gflops_median": 24.585693421833504
+    }
+   },
+   "1048576": {
+    "numpy-fft": {
+     "reps": 30,
+     "median_ms": 10.4228985,
+     "iqr_ms": 1.002363,
+     "min_ms": 9.929477,
+     "max_ms": 12.474306,
+     "checksum": "-6307620571.876465",
+     "gflops_median": 10.060310958607147
+    },
+    "vsl-fft": {
+     "reps": 30,
+     "median_ms": 4.8183215,
+     "iqr_ms": 0.842832,
+     "min_ms": 4.363012,
+     "max_ms": 5.74653,
+     "checksum": "-6307620571.876319",
+     "gflops_median": 21.762267212762783
+    }
+   }
+  }
+ }
+}

@@ -10,11 +10,13 @@ Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`, `OMP_NUM
 `VJOBS=1`) on AMD Ryzen 9 5900X (`Linux-7.3.8-arch1-1-x86_64`), VSL `v -prod` (AVX2+FMA runtime
 dispatch), `NumPy 2.5.5`, and `GSL 2.9`:
 
-| Workload | Size | VSL | NumPy 2.5.5 | GSL 2.9 |
+| Workload | Size | VSL | NumPy 2.5.5 (reference BLAS) | GSL 2.9 |
 |---|---|---|---|---|
 | `dgemm` (`f64`) | `256x256` | `0.493 ms` (68.04 GF) | `4.416 ms` (7.60) | `4.636 ms` (7.24) |
 | `dgemm` (`f64`) | `512x512` | `3.930 ms` (68.30 GF) | `34.575 ms` (7.76) | `36.789 ms` (7.30) |
 | `dgemm` (`f64`) | `1024x1024` | `34.745 ms` (61.8 GF) | `285.97 ms` (7.51) | `295.55 ms` (7.27) |
+> **BLAS provenance (added 2026-12-11, see #862):** the NumPy column above was measured against the distro NumPy linked to the **reference BLAS** (`cblas/lapack 3.12.0`, ~7 GFLOP/s), so it must not be read as a speedup over a tuned BLAS. Against the official wheel (OpenBLAS 0.3.34) at one thread, the same `dgemm` sizes measure 0.501 / 4.024 / 32.464 ms (67.01 / 66.71 / 66.15 GFLOP/s) — single-thread parity with VSL. Reproducible harness and raw per-repetition data: [`benchmarks/vs011/`](vs011/README.md).
+
 | `dgesv` (`f64`) | `128x128` | `0.193 ms` | `0.300 ms` | `0.265 ms` |
 | `dgesv` (`f64`) | `256x256` | `0.926 ms` | `1.754 ms` | `1.757 ms` |
 | `dgesv` (`f64`) | `512x512` | `4.941 ms` | `13.726 ms` | `16.018 ms` |
