@@ -990,6 +990,176 @@ fn test_dgemm() {
 	}
 }
 
+fn dgemm_make_matrix(rows int, cols int, ld int, seed int, sentinel f64) []f64 {
+	if rows <= 0 || cols <= 0 {
+		return []f64{}
+	}
+	mut buf := []f64{len: (rows - 1) * ld + cols + 3, init: sentinel}
+	for i in 0 .. rows {
+		for j in 0 .. cols {
+			val := f64(((i * 31 + j * 17 + seed) % 29) - 14) * 0.125
+			buf[i * ld + j] = val
+		}
+	}
+	return buf
+}
+
+fn dgemm_reference(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f64, a []f64, lda int, b []f64, ldb int, beta f64, c_init []f64, ldc int) []f64 {
+	mut c := c_init.clone()
+	a_trans := trans_a == .trans || trans_a == .conj_trans
+	b_trans := trans_b == .trans || trans_b == .conj_trans
+	for i in 0 .. m {
+		for j in 0 .. n {
+			mut sum := 0.0
+			for p in 0 .. k {
+				av := if a_trans { a[p * lda + i] } else { a[i * lda + p] }
+				bv := if b_trans { b[j * ldb + p] } else { b[p * ldb + j] }
+				sum += av * bv
+			}
+			idx := i * ldc + j
+			c[idx] = if beta == 0.0 { alpha * sum } else { alpha * sum + beta * c[idx] }
+		}
+	}
+	return c
+}
+
+fn assert_dgemm_parity(trans_a Transpose, trans_b Transpose, m int, n int, k int, alpha f64, a []f64, lda int, b []f64, ldb int, beta f64, c_init []f64, ldc int, tol f64) {
+	mut c_actual := c_init.clone()
+	dgemm(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, mut c_actual, ldc)
+	c_expected := dgemm_reference(trans_a, trans_b, m, n, k, alpha, a, lda, b, ldb, beta, c_init,
+		ldc)
+	assert c_actual.len == c_expected.len
+	for idx in 0 .. c_actual.len {
+		actual := c_actual[idx]
+		expected := c_expected[idx]
+		assert !math.is_nan(actual), 'unexpected NaN at index ${idx} (${trans_a}, ${trans_b}, ${m}x${n}x${k})'
+		assert math.abs(actual - expected) <= tol, 'dgemm mismatch at ${idx} (${trans_a}, ${trans_b}, ${m}x${n}x${k}): got ${actual}, expected ${expected}'
+	}
+}
+
+fn test_dgemm_avx2_parity_all_transposes_and_boundaries() {
+	shapes := [
+		[1, 1, 1],
+		[7, 13, 5],
+		[6, 8, 17],
+		[65, 33, 19],
+		[73, 513, 257],
+		[256, 256, 256],
+	]
+	modes := [
+		[Transpose.no_trans, Transpose.no_trans],
+		[Transpose.no_trans, Transpose.trans],
+		[Transpose.trans, Transpose.no_trans],
+		[Transpose.trans, Transpose.trans],
+		[Transpose.conj_no_trans, Transpose.conj_trans],
+	]
+	alphas := [0.0, 1.0, -1.75]
+	betas := [0.0, 1.0, 0.5]
+	for shape in shapes {
+		m := shape[0]
+		n := shape[1]
+		k := shape[2]
+		for pair in modes {
+			ta := pair[0]
+			tb := pair[1]
+			a_trans := ta == .trans || ta == .conj_trans
+			b_trans := tb == .trans || tb == .conj_trans
+			a_rows := if a_trans { k } else { m }
+			a_cols := if a_trans { m } else { k }
+			b_rows := if b_trans { n } else { k }
+			b_cols := if b_trans { k } else { n }
+			lda := a_cols + 5
+			ldb := b_cols + 7
+			ldc := n + 4
+			a := dgemm_make_matrix(a_rows, a_cols, lda, 3, -777.0)
+			b := dgemm_make_matrix(b_rows, b_cols, ldb, 11, -888.0)
+			c_init := dgemm_make_matrix(m, n, ldc, 19, -999.0)
+			// Full alpha/beta matrix sweep on odd/medium sizes, representative pair on 256x256.
+			if m <= 65 {
+				for alpha in alphas {
+					for beta in betas {
+						assert_dgemm_parity(ta, tb, m, n, k, alpha, a, lda, b, ldb, beta,
+							c_init, ldc, 1e-11)
+					}
+				}
+			} else {
+				assert_dgemm_parity(ta, tb, m, n, k, 1.75, a, lda, b, ldb, 0.5, c_init, ldc,
+					1e-11)
+			}
+			mut c_pad := c_init.clone()
+			dgemm(ta, tb, m, n, k, 1.75, a, lda, b, ldb, 0.5, mut c_pad, ldc)
+			for i in 0 .. m {
+				for j in n .. ldc {
+					idx := i * ldc + j
+					if idx < c_pad.len {
+						assert c_pad[idx] == -999.0
+					}
+				}
+			}
+		}
+	}
+}
+
+fn test_dgemm_beta_zero_ignores_nan_inf_and_aliased_inputs() {
+	m := 17
+	n := 33
+	k := 259
+	a := dgemm_make_matrix(m, k, k, 5, 0.0)
+	b := dgemm_make_matrix(k, n, n, 9, 0.0)
+	mut c_dirty := []f64{len: m * n}
+	for i in 0 .. c_dirty.len {
+		c_dirty[i] = match i % 3 {
+			0 { math.nan() }
+			1 { math.inf(1) }
+			else { math.inf(-1) }
+		}
+	}
+	assert_dgemm_parity(.no_trans, .no_trans, m, n, k, 1.25, a, k, b, n, 0.0, c_dirty, n, 1e-11)
+	assert_dgemm_parity(.no_trans, .no_trans, m, n, k, 0.0, a, k, b, n, 0.0, c_dirty, n, 0.0)
+
+	c_alias := dgemm_make_matrix(m, m, m, 13, 0.0)
+	assert_dgemm_parity(.no_trans, .trans, m, m, k, 1.5, a, k, a, k, 0.25, c_alias, m, 1e-11)
+}
+
+fn test_dgemm_vjobs_parity_and_col_split() {
+	prev_vjobs := os.getenv_opt('VJOBS')
+	defer {
+		if val := prev_vjobs {
+			os.setenv('VJOBS', val, true)
+		} else {
+			os.unsetenv('VJOBS')
+		}
+	}
+
+	size := 257
+	a := dgemm_make_matrix(size, size, size, 1, 0.0)
+	b := dgemm_make_matrix(size, size, size, 4, 0.0)
+	c_init := dgemm_make_matrix(size, size, size, 8, 0.0)
+	modes := [
+		[Transpose.no_trans, Transpose.no_trans],
+		[Transpose.no_trans, Transpose.trans],
+		[Transpose.trans, Transpose.no_trans],
+		[Transpose.trans, Transpose.trans],
+	]
+	for jobs in ['1', '2'] {
+		os.setenv('VJOBS', jobs, true)
+		for pair in modes {
+			assert_dgemm_parity(pair[0], pair[1], size, size, size, 1.25, a, size, b, size,
+				0.5, c_init, size, 1e-11)
+		}
+	}
+
+	os.setenv('VJOBS', '2', true)
+	wide_m := 4
+	wide_n := 1025
+	wide_k := 1025
+	wide_a := dgemm_make_matrix(wide_m, wide_k, wide_k, 3, 0.0)
+	wide_b := dgemm_make_matrix(wide_k, wide_n, wide_n, 6, 0.0)
+	wide_c := dgemm_make_matrix(wide_m, wide_n, wide_n, 9, 0.0)
+	assert_dgemm_parity(.no_trans, .no_trans, wide_m, wide_n, wide_k, 1.0, wide_a, wide_k,
+		wide_b, wide_n, 0.25, wide_c, wide_n, 1e-11)
+}
+
 fn test_dtrmm() {
 	// Test: Triangular matrix multiplication B := alpha * op(A) * B
 	// Where A is a 3x3 upper triangular matrix, B is 3x2 matrix

@@ -80,7 +80,7 @@ fn test_sparse_lu_handles_fill_in_after_multiple_pivots() {
 	factor := matrix.factorize_lu()!
 
 	assert factor.permutation == [3, 2, 0, 1]
-	assert math.abs(factor.rows[2][3] + 1.25) < 1e-12
+	assert math.abs(factor.entry(2, 3) + 1.25) < 1e-12
 
 	solution := factor.solve(rhs)!
 	for index in 0 .. expected.len {

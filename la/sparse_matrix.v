@@ -342,12 +342,33 @@ pub fn (a &CSRMatrix[T]) matvec(vector []T) ![]T {
 		return error('CSR matvec vector length ${vector.len} does not match matrix column count ${a.n}')
 	}
 	mut result := []T{len: a.m}
-	for row in 0 .. a.m {
-		for k in a.p[row] .. a.p[row + 1] {
-			result[row] += a.x[k] * vector[a.j[k]]
-		}
-	}
+	a.matvec_into_unchecked(vector, mut result)
 	return result
+}
+
+// matvec_into multiplies this matrix by vector and stores the result in out without allocating.
+@[direct_array_access]
+pub fn (a &CSRMatrix[T]) matvec_into(vector []T, mut out []T) ! {
+	if vector.len != a.n {
+		return error('CSR matvec_into vector length ${vector.len} does not match matrix column count ${a.n}')
+	}
+	if out.len != a.m {
+		return error('CSR matvec_into output length ${out.len} does not match matrix row count ${a.m}')
+	}
+	a.matvec_into_unchecked(vector, mut out)
+}
+
+@[direct_array_access]
+fn (a &CSRMatrix[T]) matvec_into_unchecked(vector []T, mut out []T) {
+	for row in 0 .. a.m {
+		mut sum := T(0)
+		row_start := a.p[row]
+		row_end := a.p[row + 1]
+		for k in row_start .. row_end {
+			sum += a.x[k] * vector[a.j[k]]
+		}
+		out[row] = sum
+	}
 }
 
 // rmatvec multiplies the transpose of this matrix by a dense vector.

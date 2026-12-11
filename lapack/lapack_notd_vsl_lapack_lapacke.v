@@ -68,12 +68,157 @@ pub fn dgesv(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b []f64,
 	return row_major_dgesv(n, nrhs, mut a, lda, mut ipiv, mut b, ldb)
 }
 
-// Simple row-major Gaussian elimination with partial pivoting.
+const dgesv_block_size = 48
+
+// Blocked row-major LU factorization with partial pivoting and trailing dgemm updates.
 // Mutates a (row-major) and b (row-major) in place.
+@[direct_array_access]
 fn row_major_dgesv(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b []f64, ldb int) int {
-	// LU factorization with partial pivoting
+	if n == 0 {
+		return 0
+	}
+	if n <= dgesv_block_size {
+		return row_major_dgesv_unblocked(n, nrhs, mut a, lda, mut ipiv, mut b, ldb)
+	}
+	nb := dgesv_block_size
+	for jb_start := 0; jb_start < n; jb_start += nb {
+		jb := math.min(nb, n - jb_start)
+		jb_end := jb_start + jb
+		// Panel factorization on columns jb_start .. jb_end.
+		for k in jb_start .. jb_end {
+			mut piv := k
+			mut maxv := math.abs(a[k * lda + k])
+			for i in k + 1 .. n {
+				v := math.abs(a[i * lda + k])
+				if v > maxv {
+					maxv = v
+					piv = i
+				}
+			}
+			ipiv[k] = piv + 1 // 1-based to match LAPACK convention
+			if maxv == 0.0 {
+				return k + 1 // singular
+			}
+			if piv != k {
+				row_k := k * lda
+				row_p := piv * lda
+				for j in jb_start .. jb_end {
+					a[row_k + j], a[row_p + j] = a[row_p + j], a[row_k + j]
+				}
+			}
+			diag := a[k * lda + k]
+			row_k := k * lda
+			for i in k + 1 .. n {
+				row_i := i * lda
+				f := a[row_i + k] / diag
+				a[row_i + k] = f
+				for j in k + 1 .. jb_end {
+					a[row_i + j] -= f * a[row_k + j]
+				}
+			}
+		}
+		// Apply panel row interchanges to left columns, right columns, and RHS B.
+		for k in jb_start .. jb_end {
+			piv := ipiv[k] - 1
+			if piv != k {
+				row_k := k * lda
+				row_p := piv * lda
+				for j in 0 .. jb_start {
+					a[row_k + j], a[row_p + j] = a[row_p + j], a[row_k + j]
+				}
+				for j in jb_end .. n {
+					a[row_k + j], a[row_p + j] = a[row_p + j], a[row_k + j]
+				}
+				b_k := k * ldb
+				b_p := piv * ldb
+				for j in 0 .. nrhs {
+					b[b_k + j], b[b_p + j] = b[b_p + j], b[b_k + j]
+				}
+			}
+		}
+		if jb_end < n {
+			// Triangular solve L11 * U12_new = U12_old on the block row.
+			for i in 1 .. jb {
+				row_i := (jb_start + i) * lda
+				for l in 0 .. i {
+					l_il := a[row_i + jb_start + l]
+					if l_il != 0.0 {
+						row_l := (jb_start + l) * lda
+						for j in jb_end .. n {
+							a[row_i + j] -= l_il * a[row_l + j]
+						}
+					}
+				}
+			}
+			// Trailing matrix update A22 -= L21 * U12 via packed AVX2+FMA dgemm.
+			rem := n - jb_end
+			a_l21 := unsafe { a[jb_end * lda + jb_start..] }
+			a_u12 := unsafe { a[jb_start * lda + jb_end..] }
+			mut a_22 := unsafe { a[jb_end * lda + jb_end..] }
+			blas.dgemm(.no_trans, .no_trans, rem, rem, jb, -1.0, a_l21, lda, a_u12, lda, 1.0, mut
+				a_22, lda)
+		}
+	}
+	if nrhs == 0 {
+		return 0
+	}
+	// Forward substitution L * Y = P * B (row interchanges already applied to B).
+	if nrhs == 1 {
+		for i in 1 .. n {
+			mut sum := b[i * ldb]
+			row_off := i * lda
+			for j in 0 .. i {
+				sum -= a[row_off + j] * b[j * ldb]
+			}
+			b[i * ldb] = sum
+		}
+		for i := n - 1; i >= 0; i-- {
+			mut sum := b[i * ldb]
+			row_off := i * lda
+			for j in i + 1 .. n {
+				sum -= a[row_off + j] * b[j * ldb]
+			}
+			b[i * ldb] = sum / a[row_off + i]
+		}
+	} else {
+		for i in 1 .. n {
+			row_off := i * lda
+			b_i := i * ldb
+			for j in 0 .. i {
+				f := a[row_off + j]
+				if f != 0.0 {
+					b_j := j * ldb
+					for col in 0 .. nrhs {
+						b[b_i + col] -= f * b[b_j + col]
+					}
+				}
+			}
+		}
+		for i := n - 1; i >= 0; i-- {
+			row_off := i * lda
+			b_i := i * ldb
+			for j in i + 1 .. n {
+				f := a[row_off + j]
+				if f != 0.0 {
+					b_j := j * ldb
+					for col in 0 .. nrhs {
+						b[b_i + col] -= f * b[b_j + col]
+					}
+				}
+			}
+			diag := a[row_off + i]
+			for col in 0 .. nrhs {
+				b[b_i + col] /= diag
+			}
+		}
+	}
+	return 0
+}
+
+// Simple row-major Gaussian elimination with partial pivoting for small systems.
+@[direct_array_access]
+fn row_major_dgesv_unblocked(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b []f64, ldb int) int {
 	for k in 0 .. n {
-		// pivot search
 		mut piv := k
 		mut maxv := math.abs(a[k * lda + k])
 		for i in k + 1 .. n {
@@ -87,17 +232,14 @@ fn row_major_dgesv(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b 
 		if maxv == 0 {
 			return k + 1 // singular
 		}
-		// swap rows in A if needed
 		if piv != k {
 			for j in k .. n {
 				a[k * lda + j], a[piv * lda + j] = a[piv * lda + j], a[k * lda + j]
 			}
-			// swap rows in B
 			for j in 0 .. nrhs {
 				b[k * ldb + j], b[piv * ldb + j] = b[piv * ldb + j], b[k * ldb + j]
 			}
 		}
-		// elimination
 		for i in k + 1 .. n {
 			f := a[i * lda + k] / a[k * lda + k]
 			a[i * lda + k] = f
@@ -109,10 +251,7 @@ fn row_major_dgesv(n int, nrhs int, mut a []f64, lda int, mut ipiv []int, mut b 
 			}
 		}
 	}
-	// back substitution Ux = y
 	for j in 0 .. nrhs {
-		// forward solve Ly = Pb already done in-place on b
-		// back solve
 		for i := n - 1; i >= 0; i-- {
 			mut sum := b[i * ldb + j]
 			for k in i + 1 .. n {

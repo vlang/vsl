@@ -60,9 +60,12 @@ fn conjugate_gradient_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterat
 
 	mut x := []f64{len: a.n}
 	mut r := b.clone()
-	mut z := apply_cg_preconditioner(r, diagonal)
+	mut z := []f64{len: a.n}
+	apply_cg_preconditioner_into(r, diagonal, mut z)
 	mut p := z.clone()
-	residual_squared := vector_dot(r, r)
+	mut ap := []f64{len: a.n}
+	mut actual_residual := []f64{len: a.n}
+	residual_squared := sparse_dot_fast(r, r)
 	if !math.is_finite(residual_squared) {
 		return error('conjugate_gradient residual norm overflowed')
 	}
@@ -80,14 +83,14 @@ fn conjugate_gradient_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterat
 			converged:     true
 		}
 	}
-	mut rho := vector_dot(r, z)
+	mut rho := sparse_dot_fast(r, z)
 	if !math.is_finite(rho) || rho <= 0.0 {
 		return error('conjugate_gradient preconditioned residual product is non-positive or non-finite')
 	}
 
 	for iteration in 0 .. max_iterations {
-		ap := a.matvec(p)!
-		curvature := vector_dot(p, ap)
+		a.matvec_into(p, mut ap)!
+		curvature := sparse_dot_fast(p, ap)
 		if !math.is_finite(curvature) {
 			return error('conjugate_gradient encountered non-finite curvature')
 		}
@@ -98,22 +101,16 @@ fn conjugate_gradient_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterat
 		if !math.is_finite(alpha) {
 			return error('conjugate_gradient step size is non-finite')
 		}
-		for i in 0 .. a.n {
-			x[i] += alpha * p[i]
-			r[i] -= alpha * ap[i]
-		}
-		next_residual_squared := vector_dot(r, r)
+		cg_update_xr(a.n, alpha, p, ap, mut x, mut r)
+		next_residual_squared := sparse_dot_fast(r, r)
 		if !math.is_finite(next_residual_squared) || next_residual_squared < 0.0 {
 			return error('conjugate_gradient residual norm became non-finite')
 		}
 		residual_norm = math.sqrt(next_residual_squared)
 		if residual_norm <= target {
-			actual_ap := a.matvec(x)!
-			mut actual_residual := []f64{len: a.n}
-			for i in 0 .. a.n {
-				actual_residual[i] = b[i] - actual_ap[i]
-			}
-			actual_residual_squared := vector_dot(actual_residual, actual_residual)
+			a.matvec_into(x, mut ap)!
+			cg_compute_residual(a.n, b, ap, mut actual_residual)
+			actual_residual_squared := sparse_dot_fast(actual_residual, actual_residual)
 			if !math.is_finite(actual_residual_squared) || actual_residual_squared < 0.0 {
 				return error('conjugate_gradient true residual norm became non-finite')
 			}
@@ -126,33 +123,32 @@ fn conjugate_gradient_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterat
 					converged:     true
 				}
 			}
-			r = actual_residual.clone()
-			z = apply_cg_preconditioner(r, diagonal)
-			rho = vector_dot(r, z)
+			for i in 0 .. a.n {
+				r[i] = actual_residual[i]
+			}
+			apply_cg_preconditioner_into(r, diagonal, mut z)
+			rho = sparse_dot_fast(r, z)
 			if !math.is_finite(rho) || rho <= 0.0 {
 				return error('conjugate_gradient preconditioned residual product is non-positive or non-finite')
 			}
-			p = z.clone()
+			for i in 0 .. a.n {
+				p[i] = z[i]
+			}
 			continue
 		}
-		z = apply_cg_preconditioner(r, diagonal)
-		next_rho := vector_dot(r, z)
+		apply_cg_preconditioner_into(r, diagonal, mut z)
+		next_rho := sparse_dot_fast(r, z)
 		if !math.is_finite(next_rho) || next_rho <= 0.0 {
 			return error('conjugate_gradient preconditioned residual product is non-positive or non-finite')
 		}
 		beta := next_rho / rho
-		for i in 0 .. a.n {
-			p[i] = z[i] + beta * p[i]
-		}
+		cg_update_direction(a.n, beta, z, mut p)
 		rho = next_rho
 	}
 
-	actual_ap := a.matvec(x)!
-	mut actual_residual := []f64{len: a.n}
-	for i in 0 .. a.n {
-		actual_residual[i] = b[i] - actual_ap[i]
-	}
-	actual_residual_squared := vector_dot(actual_residual, actual_residual)
+	a.matvec_into(x, mut ap)!
+	cg_compute_residual(a.n, b, ap, mut actual_residual)
+	actual_residual_squared := sparse_dot_fast(actual_residual, actual_residual)
 	if !math.is_finite(actual_residual_squared) || actual_residual_squared < 0.0 {
 		return error('conjugate_gradient true residual norm became non-finite')
 	}
@@ -162,6 +158,37 @@ fn conjugate_gradient_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterat
 		iterations:    max_iterations
 		residual_norm: actual_residual_norm
 		converged:     actual_residual_norm <= target
+	}
+}
+
+@[direct_array_access]
+fn sparse_dot_fast(u []f64, v []f64) f64 {
+	mut sum := 0.0
+	for i in 0 .. u.len {
+		sum += u[i] * v[i]
+	}
+	return sum
+}
+
+@[direct_array_access]
+fn cg_update_xr(n int, alpha f64, p []f64, ap []f64, mut x []f64, mut r []f64) {
+	for i in 0 .. n {
+		x[i] += alpha * p[i]
+		r[i] -= alpha * ap[i]
+	}
+}
+
+@[direct_array_access]
+fn cg_update_direction(n int, beta f64, z []f64, mut p []f64) {
+	for i in 0 .. n {
+		p[i] = z[i] + beta * p[i]
+	}
+}
+
+@[direct_array_access]
+fn cg_compute_residual(n int, b []f64, ax []f64, mut out []f64) {
+	for i in 0 .. n {
+		out[i] = b[i] - ax[i]
 	}
 }
 
@@ -186,15 +213,17 @@ fn jacobi_preconditioner(a &CSRMatrix[f64]) ![]f64 {
 	return diagonal
 }
 
-fn apply_cg_preconditioner(residual []f64, diagonal []f64) []f64 {
+@[direct_array_access]
+fn apply_cg_preconditioner_into(residual []f64, diagonal []f64, mut out []f64) {
 	if diagonal.len == 0 {
-		return residual.clone()
+		for i in 0 .. residual.len {
+			out[i] = residual[i]
+		}
+		return
 	}
-	mut result := []f64{len: residual.len}
-	for index, value in residual {
-		result[index] = value / diagonal[index]
+	for i in 0 .. residual.len {
+		out[i] = residual[i] / diagonal[i]
 	}
-	return result
 }
 
 // gmres solves a square CSR system with restarted, unpreconditioned GMRES.
@@ -253,6 +282,20 @@ fn gmres_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterations int, res
 		}
 	}
 
+	max_cycle := math.min(restart, math.min(max_iterations, a.n))
+	mut basis := [][]f64{len: max_cycle + 1, init: []f64{len: a.n}}
+	mut hessenberg := [][]f64{len: max_cycle + 1, init: []f64{len: max_cycle}}
+	mut precond_dirs := if diagonal.len == 0 {
+		[][]f64{}
+	} else {
+		[][]f64{len: max_cycle, init: []f64{len: a.n}}
+	}
+	mut cosines := []f64{len: max_cycle}
+	mut sines := []f64{len: max_cycle}
+	mut g := []f64{len: max_cycle + 1}
+	mut work := []f64{len: a.n}
+	mut coefficients := []f64{len: max_cycle}
+
 	mut iterations := 0
 	for iterations < max_iterations {
 		mut cycle_length := restart
@@ -263,50 +306,36 @@ fn gmres_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterations int, res
 		if cycle_length > a.n {
 			cycle_length = a.n
 		}
-		mut basis := [][]f64{len: cycle_length + 1}
-		for i in 0 .. basis.len {
-			basis[i] = []f64{len: a.n}
-		}
-		for i, value in residual {
-			basis[0][i] = value / residual_norm
-		}
-		mut hessenberg := [][]f64{len: cycle_length + 1}
-		for i in 0 .. hessenberg.len {
-			hessenberg[i] = []f64{len: cycle_length}
-		}
-		mut search_directions := [][]f64{len: cycle_length}
-		mut cosines := []f64{len: cycle_length}
-		mut sines := []f64{len: cycle_length}
-		mut g := []f64{len: cycle_length + 1}
+		gmres_normalize_into(a.n, residual, residual_norm, mut basis[0])
 		g[0] = residual_norm
 		mut active_columns := 0
 		mut breakdown := false
 
 		for column in 0 .. cycle_length {
-			search_directions[column] = if diagonal.len == 0 {
-				basis[column]
-			} else {
-				apply_right_jacobi_preconditioner(basis[column], diagonal, 'preconditioned_gmres')!
+			for row in 0 .. column + 2 {
+				hessenberg[row][column] = 0.0
 			}
-			mut work := a.matvec(search_directions[column])!
+			if diagonal.len == 0 {
+				a.matvec_into(basis[column], mut work)!
+			} else {
+				apply_right_jacobi_preconditioner_into(basis[column], diagonal, mut
+					precond_dirs[column], 'preconditioned_gmres')!
+				a.matvec_into(precond_dirs[column], mut work)!
+			}
 			for _ in 0 .. 2 {
 				for row in 0 .. column + 1 {
-					correction := vector_dot(basis[row], work)
+					correction := sparse_dot_fast(basis[row], work)
 					if !math.is_finite(correction) {
 						return error('gmres Arnoldi orthogonalization became non-finite')
 					}
 					hessenberg[row][column] += correction
-					for i in 0 .. a.n {
-						work[i] -= correction * basis[row][i]
-					}
+					gmres_sub_scaled(a.n, correction, basis[row], mut work)
 				}
 			}
 			arnoldi_norm := stable_vector_norm(work)!
 			hessenberg[column + 1][column] = arnoldi_norm
 			if arnoldi_norm > 0.0 {
-				for i in 0 .. a.n {
-					basis[column + 1][i] = work[i] / arnoldi_norm
-				}
+				gmres_normalize_into(a.n, work, arnoldi_norm, mut basis[column + 1])
 			}
 
 			for row in 0 .. column {
@@ -351,16 +380,13 @@ fn gmres_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterations int, res
 			}
 		}
 
-		coefficients := gmres_back_substitute(hessenberg, g, active_columns)!
+		gmres_back_substitute_into(hessenberg, g, active_columns, mut coefficients)!
 		for column in 0 .. active_columns {
-			for i in 0 .. a.n {
-				x[i] += coefficients[column] * search_directions[column][i]
-			}
+			dir := if diagonal.len == 0 { basis[column] } else { precond_dirs[column] }
+			gmres_add_scaled(a.n, coefficients[column], dir, mut x)
 		}
-		ax := a.matvec(x)!
-		for i in 0 .. a.n {
-			residual[i] = b[i] - ax[i]
-		}
+		a.matvec_into(x, mut work)!
+		cg_compute_residual(a.n, b, work, mut residual)
 		residual_norm = stable_vector_norm(residual)!
 		if residual_norm <= target {
 			return GMRESResult{
@@ -387,6 +413,27 @@ fn gmres_impl(a &CSRMatrix[f64], b []f64, tolerance f64, max_iterations int, res
 	}
 }
 
+@[direct_array_access]
+fn gmres_normalize_into(n int, src []f64, scale f64, mut dst []f64) {
+	for i in 0 .. n {
+		dst[i] = src[i] / scale
+	}
+}
+
+@[direct_array_access]
+fn gmres_sub_scaled(n int, factor f64, vec []f64, mut target []f64) {
+	for i in 0 .. n {
+		target[i] -= factor * vec[i]
+	}
+}
+
+@[direct_array_access]
+fn gmres_add_scaled(n int, factor f64, vec []f64, mut target []f64) {
+	for i in 0 .. n {
+		target[i] += factor * vec[i]
+	}
+}
+
 fn right_jacobi_preconditioner(a &CSRMatrix[f64], method string) ![]f64 {
 	if a.m != a.n {
 		return error('${method} requires a square matrix')
@@ -410,17 +457,21 @@ fn right_jacobi_preconditioner(a &CSRMatrix[f64], method string) ![]f64 {
 
 fn apply_right_jacobi_preconditioner(vector []f64, diagonal []f64, method string) ![]f64 {
 	mut result := []f64{len: vector.len}
-	for index, value in vector {
-		result[index] = value / diagonal[index]
-		if !math.is_finite(result[index]) {
-			return error('${method} Jacobi preconditioner produced a non-finite value')
-		}
-	}
+	apply_right_jacobi_preconditioner_into(vector, diagonal, mut result, method)!
 	return result
 }
 
-fn gmres_back_substitute(hessenberg [][]f64, g []f64, size int) ![]f64 {
-	mut solution := []f64{len: size}
+@[direct_array_access]
+fn apply_right_jacobi_preconditioner_into(vector []f64, diagonal []f64, mut out []f64, method string) ! {
+	for index in 0 .. vector.len {
+		out[index] = vector[index] / diagonal[index]
+		if !math.is_finite(out[index]) {
+			return error('${method} Jacobi preconditioner produced a non-finite value')
+		}
+	}
+}
+
+fn gmres_back_substitute_into(hessenberg [][]f64, g []f64, size int, mut solution []f64) ! {
 	for row := size - 1; row >= 0; row-- {
 		mut value := g[row]
 		for column in row + 1 .. size {
@@ -435,7 +486,6 @@ fn gmres_back_substitute(hessenberg [][]f64, g []f64, size int) ![]f64 {
 			return error('gmres Hessenberg solution became non-finite')
 		}
 	}
-	return solution
 }
 
 fn stable_vector_norm(vector []f64) !f64 {

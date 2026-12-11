@@ -937,3 +937,55 @@ fn test_geev_larger_matrices_pure_v() {
 	geev([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], .left_ev_none, .right_ev_none) or { return }
 	assert false, 'non-square matrix must be rejected'
 }
+
+fn test_dgesv_blocked_large_and_singular() {
+	for cfg in [[96, 1], [137, 3]] {
+		n := cfg[0]
+		nrhs := cfg[1]
+		lda := n + 5
+		ldb := nrhs + 2
+		mut a0 := []f64{len: n * lda}
+		mut x_exact := []f64{len: n * ldb}
+		for i in 0 .. n {
+			for j in 0 .. n {
+				// Indefinite + diagonally dominant perturbation to trigger partial pivoting across panels.
+				base := math.sin(f64(i * 13 + j * 7 + 1)) * 0.5
+				a0[i * lda + j] = if (i + 3) % n == j { base + f64(n) * 0.5 } else { base }
+			}
+			for col in 0 .. nrhs {
+				x_exact[i * ldb + col] = f64(((i + col * 5) % 19) - 9) * 0.25
+			}
+		}
+		mut b := []f64{len: n * ldb}
+		for i in 0 .. n {
+			for col in 0 .. nrhs {
+				mut sum := 0.0
+				for j in 0 .. n {
+					sum += a0[i * lda + j] * x_exact[j * ldb + col]
+				}
+				b[i * ldb + col] = sum
+			}
+		}
+		mut a := a0.clone()
+		mut ipiv := []int{len: n}
+		info := dgesv(n, nrhs, mut a, lda, mut ipiv, mut b, ldb)
+		assert info == 0
+		for i in 0 .. n {
+			for col in 0 .. nrhs {
+				assert math.abs(b[i * ldb + col] - x_exact[i * ldb + col]) < 1e-10
+			}
+		}
+	}
+
+	// Singular matrix detected in a later block panel (column 60 > dgesv_block_size).
+	n_sing := 70
+	mut a_sing := []f64{len: n_sing * n_sing}
+	for i in 0 .. n_sing {
+		a_sing[i * n_sing + i] = 1.0
+	}
+	a_sing[60 * n_sing + 60] = 0.0
+	mut b_sing := []f64{len: n_sing, init: 1.0}
+	mut ipiv_sing := []int{len: n_sing}
+	info_sing := dgesv(n_sing, 1, mut a_sing, n_sing, mut ipiv_sing, mut b_sing, 1)
+	assert info_sing == 61
+}
