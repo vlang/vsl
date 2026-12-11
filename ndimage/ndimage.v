@@ -240,6 +240,106 @@ pub fn median_filter(input NDArray, window int, mode BoundaryMode) !NDArray {
 	return NDArray{output, input.shape.clone()}
 }
 
+// uniform_filter replaces each sample with the mean of a hypercube window.
+// window must be positive; the box kernel is applied separably per axis.
+pub fn uniform_filter(input NDArray, window int, mode BoundaryMode) !NDArray {
+	if window <= 0 {
+		return error('ndimage.uniform_filter: window must be positive')
+	}
+	require_finite(input, 'ndimage.uniform_filter') or {
+		return err
+	}
+	weights := []f64{len: window, init: 1.0 / f64(window)}
+	mut current := input
+	for axis in 0 .. input.shape.len {
+		current = convolve_axis(current, axis, weights, mode)
+	}
+	return current
+}
+
+fn extrema_filter(input NDArray, window int, mode BoundaryMode, maximum bool) !NDArray {
+	if window <= 0 || window % 2 == 0 {
+		return error('ndimage extrema filter: window must be positive and odd')
+	}
+	require_finite(input, 'ndimage extrema filter') or {
+		return err
+	}
+	mut output := []f64{len: input.data.len}
+	for index in 0 .. input.data.len {
+		coords := coords_from_index(input.shape, index)
+		mut values := []f64{}
+		gather_neighborhood(input, coords, 0, window, mode, mut values)
+		mut result := values[0]
+		for value in values {
+			if maximum && value > result {
+				result = value
+			}
+			if !maximum && value < result {
+				result = value
+			}
+		}
+		output[index] = result
+	}
+	return NDArray{output, input.shape.clone()}
+}
+
+// maximum_filter replaces each sample with the maximum of a hypercube window.
+// window must be positive and odd.
+pub fn maximum_filter(input NDArray, window int, mode BoundaryMode) !NDArray {
+	return extrema_filter(input, window, mode, true)
+}
+
+// minimum_filter replaces each sample with the minimum of a hypercube window.
+// window must be positive and odd.
+pub fn minimum_filter(input NDArray, window int, mode BoundaryMode) !NDArray {
+	return extrema_filter(input, window, mode, false)
+}
+
+// percentile_filter replaces each sample with a linearly interpolated
+// percentile (0 to 100) of a hypercube window. window must be positive and odd.
+pub fn percentile_filter(input NDArray, window int, percentile f64, mode BoundaryMode) !NDArray {
+	if window <= 0 || window % 2 == 0 {
+		return error('ndimage.percentile_filter: window must be positive and odd')
+	}
+	if math.is_nan(percentile) || math.is_inf(percentile, 0) || percentile < 0.0
+		|| percentile > 100.0 {
+		return error('ndimage.percentile_filter: percentile must be between 0 and 100')
+	}
+	require_finite(input, 'ndimage.percentile_filter') or {
+		return err
+	}
+	mut output := []f64{len: input.data.len}
+	for index in 0 .. input.data.len {
+		coords := coords_from_index(input.shape, index)
+		mut values := []f64{}
+		gather_neighborhood(input, coords, 0, window, mode, mut values)
+		values.sort()
+		position := percentile / 100.0 * f64(values.len - 1)
+		lower_index := int(math.floor(position))
+		upper_index := int(math.ceil(position))
+		fraction := position - f64(lower_index)
+		output[index] = values[lower_index] * (1.0 - fraction) + values[upper_index] * fraction
+	}
+	return NDArray{output, input.shape.clone()}
+}
+
+// laplace_filter applies the discrete Laplacian by summing the second
+// difference [1, -2, 1] along every axis.
+pub fn laplace_filter(input NDArray, mode BoundaryMode) !NDArray {
+	require_finite(input, 'ndimage.laplace_filter') or {
+		return err
+	}
+	mut total := []f64{len: input.data.len}
+	stencil := [f64(1.0), -2.0, 1.0]
+	for axis in 0 .. input.shape.len {
+		current := convolve_axis(input, axis, stencil, mode)
+		for index in 0 .. total.len {
+			total[index] += current.data[index]
+		}
+	}
+	return NDArray{total, input.shape.clone()}
+}
+
 // sobel_filter computes the first derivative along axis with a [-1,0,1]/2
 // kernel and [1,2,1]/4 smoothing on the remaining axes.
 pub fn sobel_filter(input NDArray, axis int, mode BoundaryMode) !NDArray {

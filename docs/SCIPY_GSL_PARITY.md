@@ -34,7 +34,7 @@ API. Recheck upstream documentation when updating this tracker.
 | Root finding and minimization | Partial | [roots][vsl-roots] | #520, #562 |
 | Quadrature and ODE solvers | Partial | [integrate][vsl-integrate], [ode][vsl-ode] | #521 general dense output and broader ODE families |
 | Fourier transforms | Partial | [fft][vsl-fft] | #527, #528 |
-| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 FIR/IIR design and further wavelets |
+| Signal processing and wavelets | Partial | [fft][vsl-fft], [signal][vsl-signal] | #560 IIR design and further wavelets |
 | Multidimensional image processing and morphology | Partial | [ndimage][vsl-ndimage] | #585 additional filters and connectivity options |
 | ML | Partial | [ml][vsl-ml], [prep][vsl-preprocessing], [selection][vsl-model-selection], [metrics][vsl-metrics] | #514–#519, #529, #530 |
 | Plotting and visualization | Partial | [plot][vsl-plot] | #545 |
@@ -59,9 +59,10 @@ cross-fitted calibration are available; multiclass calibration remains open in
 [#589](https://github.com/vlang-science/vsl/issues/589). `vsl.preprocessing` offers
 variance, univariate, sequential-forward, and recursive feature-elimination
 selectors; caller-supplied subset scoring keeps cross-validation inside the
-scorer for leakage-safe use. Versioned JSON artifacts are available for `LogReg`
-and `LinReg`; other estimators, ONNX export, and cross-version compatibility
-matrices remain open in [#580](https://github.com/vlang-science/vsl/issues/580).
+scorer for leakage-safe use. Versioned JSON artifacts are available for
+`LogReg`, `LinReg`, and `PCA`; other estimators, ONNX export, and cross-version
+compatibility matrices remain open in
+[#580](https://github.com/vlang-science/vsl/issues/580).
 `vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
 and boosting regressors remain open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
@@ -73,8 +74,10 @@ Newton solver for square systems, with iteration/evaluation diagnostics.
 `vsl.la` now has a reusable pure-V sparse Cholesky factorization for symmetric
 positive-definite CSR matrices with multiple right-hand sides;
 backend-dispatched sparse direct solvers remain in
-[#567](https://github.com/vlang-science/vsl/issues/567). `vsl.fun.bessel_jv` and
-`bessel_iv` add real-order J and I; fractional Y and K remain open in
+[#567](https://github.com/vlang-science/vsl/issues/567). `vsl.fun.bessel_jv`,
+`bessel_iv`, `bessel_yv` and `bessel_kv` add real-order J, I, Y and K;
+real-order Y and K require orders at least 1e-4 away from an integer and
+remaining order/argument coverage stays in
 [#541](https://github.com/vlang-science/vsl/issues/541). `vsl.la.CCMatrix` now supports
 validated matvec and transpose matvec; broader sparse formats and solvers remain
 in [#524](https://github.com/vlang-science/vsl/issues/524). `vsl.preprocessing` now has
@@ -89,9 +92,10 @@ is available; broader scikit-learn and GSL comparisons remain in
 [#529](https://github.com/vlang-science/vsl/issues/529). `vsl.compute` now has an explicit device policy and deterministic
 partitioning layer; real multi-device execution remains in
 [#525](https://github.com/vlang-science/vsl/issues/525). `vsl.ndimage` now provides N-dimensional arrays with five boundary modes,
-Gaussian and median filters, Sobel gradients, binary morphology, and
-face-connected component labeling; additional filter families and connectivity
-options remain in [#585](https://github.com/vlang-science/vsl/issues/585). Authoritative API
+Gaussian, box, median, extrema, percentile and Laplacian filters, Sobel
+gradients, binary morphology, and face-connected component labeling; additional
+filter families and connectivity options remain in
+[#585](https://github.com/vlang-science/vsl/issues/585). Authoritative API
 references for each domain follow:
 
 ### Dense and sparse linear algebra
@@ -136,7 +140,9 @@ functions, exponentially scaled modified Bessel functions (`fun.bessel_i0e`,
 Gegenbauer in `examples/gegenbauer_polynomials`, Hermite, probabilists' Hermite,
 Laguerre, and Chebyshev) ship as part of
 [#558](https://github.com/vlang-science/vsl/issues/558).
-Fractional Bessel functions, error-estimating variants beyond `bessel_j0_e`
+Real-order J, I, Y and K and spherical j, y, i and k Bessel functions are
+available; Y and K reject orders within 1e-4 of an integer where the
+reflection formulas cancel. Error-estimating variants beyond `bessel_j0_e`
 and `bessel_j1_e`, hypergeometric functions, complex-argument forms, and other
 special functions remain tracked in
 [#541](https://github.com/vlang-science/vsl/issues/541), [#543](https://github.com/vlang-science/vsl/issues/543),
@@ -174,9 +180,9 @@ and [#572](https://github.com/vlang-science/vsl/issues/572).
 ### Interpolation, roots, optimization, quadrature, and ODEs
 
 VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
-together with linear, natural/clamped/periodic cubic-spline, and
-shape-preserving PCHIP interpolators (each with value, derivative, and exact
-integral APIs), Newton, bisection, a
+together with linear, natural/clamped/periodic cubic-spline,
+shape-preserving PCHIP, and barycentric Lagrange polynomial interpolators
+(each with value, derivative, and exact integral APIs), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,
@@ -238,9 +244,11 @@ follow-ups [#514](https://github.com/vlang-science/vsl/issues/514)–[#519](http
 
 VSL provides numerical differentiation; this status does not claim parity for
 all methods, error estimates, or edge cases. Compare SciPy [`differentiate`][scipy-differentiate]
-and GSL [`numerical differentiation`][gsl-diff]. VSL exposes multivariable
-Jacobian estimates and symmetric Hessian estimates, both with per-entry error
-estimates; continued coverage, including boundary-aware methods, is tracked in
+and GSL [`numerical differentiation`][gsl-diff]. VSL exposes adaptive first
+derivatives (`central`, `forward`, `backward`), partial derivatives, a
+univariate second derivative, multivariable gradients, Jacobian estimates and
+symmetric Hessian estimates, each multivariable entry with an error estimate;
+continued coverage, including boundary-aware methods, is tracked in
 [#564](https://github.com/vlang-science/vsl/issues/564).
 
 [scipy-linalg]: https://docs.scipy.org/doc/scipy-1.18.0/reference/linalg.html

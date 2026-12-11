@@ -183,3 +183,26 @@ fn test_csr_scale_zero_and_underflow_compacts_nnz() {
 	assert underflowed.j == [1]
 	assert underflowed.p == [0, 1, 1]
 }
+
+fn test_csr_matvec_into_overwrites_output_and_validates_lengths() {
+	mut triplet := Triplet.new[f64](3, 3, 5)
+	triplet.put(0, 0, 2.0)!
+	triplet.put(0, 2, -1.0)!
+	triplet.put(1, 1, 3.0)!
+	triplet.put(2, 0, 4.0)!
+	triplet.put(2, 2, 5.0)!
+
+	csr := triplet.to_csr()!
+	x := [1.0, 2.0, 3.0]
+	mut out := [99.0, -42.0, 7.0]
+	csr.matvec_into(x, mut out)!
+	assert out == [-1.0, 6.0, 19.0]
+
+	if _ := csr.matvec_into([1.0, 2.0], mut out) {
+		assert false
+	}
+	mut bad_out := [0.0, 0.0]
+	if _ := csr.matvec_into(x, mut bad_out) {
+		assert false
+	}
+}
