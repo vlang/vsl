@@ -9,8 +9,15 @@ analysis.
 ### Bessel Functions
 - Cylindrical J, Y, I, and K functions support integer orders, including
   common order-zero and order-one variants.
-- Spherical `j_n` and `y_n` functions support non-negative integer orders.
-- Fractional-order cylindrical functions remain tracked in [issue #541](https://github.com/vlang/vsl/issues/541).
+- Real-order cylindrical functions `bessel_jv`, `bessel_yv`, `bessel_iv`, and
+  `bessel_kv` accept non-integer orders (`nu >= 0`) for [issue #541](https://github.com/vlang/vsl/issues/541).
+  Integer orders delegate to the integer implementations. `bessel_kv` is
+  accurate to about 1e-8 for large `x` with `nu^2 < x/2` and to about 1e-6 for
+  `x <= 12`; for moderate `x` with `nu` comparable to `sqrt(x)` the order
+  relation can lose most significant digits.
+- Spherical `j_n` and `y_n` functions support non-negative integer orders, and
+  `spherical_bessel_in`/`spherical_bessel_kn` add the modified spherical
+  functions `i_n`/`k_n` (DLMF 10.49.13 normalization, `k_0(x) = (pi/2) e^-x / x`).
 
 ### Gamma Functions
 - **Gamma Function**: Γ(x) and related functions
@@ -56,6 +63,15 @@ println('I_1(2.5) = ${result_i}')
 spherical_j := fun.spherical_bessel_jn(2, x)
 spherical_y := fun.spherical_bessel_yn(2, x)
 println('j_2(2.5) = ${spherical_j}; y_2(2.5) = ${spherical_y}')
+
+// Real (non-integer) cylindrical orders.
+real_order := fun.bessel_jv(2.5, x)
+println('J_2.5(2.5) = ${real_order}')
+
+// Modified spherical Bessel functions i_n and k_n.
+spherical_i := fun.spherical_bessel_in(2, x)
+spherical_k := fun.spherical_bessel_kn(2, x)
+println('i_2(2.5) = ${spherical_i}; k_2(2.5) = ${spherical_k}')
 ```
 
 ### Gamma Function Example
