@@ -67,11 +67,13 @@ scorer for leakage-safe use. Versioned JSON artifacts are available for
 `LogReg`, `LinReg`, and `PCA`; other estimators, ONNX export, and cross-version
 compatibility matrices remain open in
 [#580](https://github.com/vlang-science/vsl/issues/580).
-`vsl.ml.DecisionTreeRegressor` adds a deterministic CART regression tree; SVR
-and boosting regressors remain open in
+`vsl.ml.Ridge` and `vsl.ml.ElasticNet` provide L2 and combined L1/L2 regularized
+linear regression with weighted feature centering, sample-weight support, and
+checked construction/prediction; `vsl.ml.DecisionTreeRegressor` adds a
+deterministic CART regression tree; SVR and boosting regressors remain open in
 [#517](https://github.com/vlang-science/vsl/issues/517). `vsl.ml.AdaBoostClassifier`
 adds a deterministic discrete AdaBoost ensemble with weighted stumps,
-`decision_function`, and `predict_proba`; gradient boosting, ExtraTrees, voting,
+`decision_function`, and `predict_proba`; gradient boosting classifiers, voting,
 and stacking remain open in [#516](https://github.com/vlang-science/vsl/issues/516).
 `vsl.roots.solve_multivariate_newton` adds a safeguarded finite-difference
 Newton solver for square systems, with iteration/evaluation diagnostics.
@@ -186,7 +188,10 @@ and [#572](https://github.com/vlang-science/vsl/issues/572).
 VSL has selected interpolation helpers and B-spline curves in `vsl.poly`,
 together with linear, natural/clamped/periodic cubic-spline,
 shape-preserving PCHIP, and barycentric Lagrange polynomial interpolators
-(each with value, derivative, and exact integral APIs), Newton, bisection, a
+(each with value, derivative, and exact integral APIs) plus
+`RegularGridInterpolator2D` for 2D bilinear and bicubic regular-grid
+interpolation (`eval`, `eval_many`, `gradient`, explicit out-of-bounds vs clamp
+modes), Newton, bisection, a
 public Brent root solver with bounded convergence diagnostics, bounded
 derivative-free Golden-section and Brent minimizers for unimodal scalar
 objectives, derivative-free Nelder-Mead for local multivariate minimization,

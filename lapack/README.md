@@ -48,6 +48,8 @@ systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- env VJOBS=2 \
 - `dgeqrf` - QR factorization
 - `dorgqr` - Generate Q matrix from QR
 - `dgeqr2` - Unblocked QR factorization
+- `dgelqf` - LQ factorization
+- `dgelq2` - Unblocked LQ factorization
 
 **Eigenvalue Problems**:
 - `dsyev` - Symmetric eigenvalue decomposition

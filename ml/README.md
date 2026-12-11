@@ -202,6 +202,31 @@ intercept from the weighted feature and target means.
 See the [weighted Lasso example](../examples/ml_weighted_lasso/README.md) for a
 complete program.
 
+### Ridge and ElasticNet Regression
+
+`Ridge` (`ml/ridge.v`) fits L2-regularized linear regression on top of `LinReg`
+and `ParamsReg[f64]`, solving the weighted, centered least-squares objective
+`0.5 * sum_i w_i (y_i - intercept_ - x_i^T coef_)^2 + 0.5 * alpha * ||coef_||_2^2`
+via thin SVD (returning the minimum-norm solution when `alpha == 0.0`) with an
+unpenalized intercept.
+`ElasticNet` (`ml/elastic_net.v`) solves combined L1 + L2 coordinate descent
+on weighted, centered features and targets, minimizing:
+
+```text
+(1 / (2 * W)) * sum_i w_i (y_i - intercept_ - x_i^T coef_)^2
+  + 0.5 * alpha * l1_ratio * ||coef_||_1
+  + 0.5 * alpha * (1 - l1_ratio) * ||coef_||_2^2
+```
+
+Here `l1_ratio = 1.0` matches `Lasso` and `l1_ratio = 0.0` matches `Ridge` with
+penalty `alpha * W`.
+
+Both estimators support `new_checked`, `train`, `train_with_sample_weights`,
+`predict`, and `predict_checked`, rejecting invalid hyperparameters, empty or
+mismatched training data, non-finite inputs, and invalid sample weights while
+preserving prior fitted state on failed refits. See the
+[weighted Ridge example](../examples/ml_weighted_ridge/README.md).
+
 `Kmeans`, `KNN`, `LinReg`, and `LogReg` implement `vsl.plot.Plottable` through
 their `to_plot()` methods, which return the same chart as `get_plotter()` without
 rendering it. Use `vsl.plot.render(model)` to work with any of them through one
@@ -360,6 +385,26 @@ For ensemble regression, use `RandomForest` with `CriterionType.mse`; for a
 deterministic tree on plain matrices, use `DecisionTreeRegressor`.
 
 See the [regression tree example](../examples/ml_regression_tree/README.md).
+
+## Extra trees
+
+`ExtraTreesRegressor` averages fully randomized regression trees: each split
+draws a feature subset and a uniform threshold between that feature's observed
+minimum and maximum, keeping the best positive-variance gain. Trees use all
+samples (no bootstrap), `max_features: 0` means all features, and the seeded
+generator makes repeated fits deterministic. `new` validates the ensemble
+options; `fit` rejects empty, ragged, or non-finite inputs; `predict` and
+`predict_many` require a fitted model.
+
+```v
+import vsl.ml
+
+mut model := ml.ExtraTreesRegressor.new(n_estimators: 50, max_depth: 6, seed: 3)!
+x := [[f64(0.0)], [1.0], [2.0], [3.0]]
+y := [f64(0.0), 1.0, 4.0, 9.0]
+model.fit(x, y)!
+println(model.predict([1.5])!)
+```
 
 ## AdaBoost classifier
 
