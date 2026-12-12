@@ -11,11 +11,19 @@ Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`,
 
 ## 1. Dense Matrix Multiply (`dgemm`, `f64`)
 
-| Size | VSL (ms / GFLOPS) | NumPy (ms / GFLOPS) | GSL CBLAS (ms / GFLOPS) |
+| Size | VSL (ms / GFLOPS) | NumPy, reference BLAS (ms / GFLOPS) | GSL CBLAS (ms / GFLOPS) |
 |------|-------------------|---------------------|-------------------------|
 | `256x256` | `0.493 ms` (68.04) | `4.416 ms` (7.60) | `4.636 ms` (7.24) |
 | `512x512` | `3.930 ms` (68.30) | `34.575 ms` (7.76) | `36.789 ms` (7.30) |
 | `1024x1024` | `34.745 ms` (61.81) | `285.971 ms` (7.51) | `295.550 ms` (7.27) |
+> **BLAS provenance (added 2026-12-11, see #862):** the NumPy column above
+> was measured against the distro NumPy linked to the **reference BLAS**
+> (`cblas/lapack 3.12.0`, ~7 GFLOP/s), so it must not be read as a speedup
+> over a tuned BLAS. Against the official wheel (OpenBLAS 0.3.34) at one
+> thread, the same `dgemm` sizes measure 0.501 / 4.024 / 32.464 ms (67.01 /
+> 66.71 / 66.15 GFLOP/s) — single-thread parity with VSL. Reproducible
+> harness and raw per-repetition data: [`benchmarks/vs011/`](../vs011/README.md).
+
 
 ## 2. Linear System Solve (`dgesv`, `f64`)
 

@@ -1,0 +1,185 @@
+{
+ "numpy-default/256": {
+  "reps": 30,
+  "median_ms": 4.431,
+  "iqr_ms": [
+   4.412,
+   4.444
+  ],
+  "min_ms": 4.393,
+  "max_ms": 4.653,
+  "gflops_median": 7.57,
+  "checksum": "4091046.396000"
+ },
+ "numpy-default/512": {
+  "reps": 30,
+  "median_ms": 36.504,
+  "iqr_ms": [
+   35.976,
+   37.039
+  ],
+  "min_ms": 35.823,
+  "max_ms": 37.261,
+  "gflops_median": 7.35,
+  "checksum": "65793179.085000"
+ },
+ "numpy-default/1024": {
+  "reps": 30,
+  "median_ms": 316.167,
+  "iqr_ms": [
+   303.612,
+   321.429
+  ],
+  "min_ms": 302.955,
+  "max_ms": 322.489,
+  "gflops_median": 6.79,
+  "checksum": "1055397682.073799"
+ },
+ "numpy-wheel-1t/256": {
+  "reps": 30,
+  "median_ms": 0.501,
+  "iqr_ms": [
+   0.498,
+   0.504
+  ],
+  "min_ms": 0.494,
+  "max_ms": 0.661,
+  "gflops_median": 67.01,
+  "checksum": "4091046.396000"
+ },
+ "numpy-wheel-1t/512": {
+  "reps": 30,
+  "median_ms": 4.024,
+  "iqr_ms": [
+   3.999,
+   4.073
+  ],
+  "min_ms": 3.967,
+  "max_ms": 4.706,
+  "gflops_median": 66.71,
+  "checksum": "65793179.085000"
+ },
+ "numpy-wheel-1t/1024": {
+  "reps": 30,
+  "median_ms": 32.464,
+  "iqr_ms": [
+   32.189,
+   32.768
+  ],
+  "min_ms": 32.015,
+  "max_ms": 33.02,
+  "gflops_median": 66.15,
+  "checksum": "1055397682.073801"
+ },
+ "numpy-wheel-default/256": {
+  "reps": 30,
+  "median_ms": 0.204,
+  "iqr_ms": [
+   0.201,
+   0.208
+  ],
+  "min_ms": 0.198,
+  "max_ms": 0.47,
+  "gflops_median": 164.69,
+  "checksum": "4091046.396000"
+ },
+ "numpy-wheel-default/512": {
+  "reps": 30,
+  "median_ms": 0.98,
+  "iqr_ms": [
+   0.941,
+   1.017
+  ],
+  "min_ms": 0.922,
+  "max_ms": 1.726,
+  "gflops_median": 273.99,
+  "checksum": "65793179.085000"
+ },
+ "numpy-wheel-default/1024": {
+  "reps": 30,
+  "median_ms": 6.91,
+  "iqr_ms": [
+   6.857,
+   7.15
+  ],
+  "min_ms": 6.764,
+  "max_ms": 7.458,
+  "gflops_median": 310.78,
+  "checksum": "1055397682.073801"
+ },
+ "numpy1t/256": {
+  "reps": 30,
+  "median_ms": 4.453,
+  "iqr_ms": [
+   4.419,
+   4.466
+  ],
+  "min_ms": 4.381,
+  "max_ms": 4.666,
+  "gflops_median": 7.54,
+  "checksum": "4091046.396000"
+ },
+ "numpy1t/512": {
+  "reps": 30,
+  "median_ms": 37.173,
+  "iqr_ms": [
+   36.375,
+   37.985
+  ],
+  "min_ms": 36.092,
+  "max_ms": 38.131,
+  "gflops_median": 7.22,
+  "checksum": "65793179.085000"
+ },
+ "numpy1t/1024": {
+  "reps": 30,
+  "median_ms": 316.241,
+  "iqr_ms": [
+   311.485,
+   320.869
+  ],
+  "min_ms": 310.829,
+  "max_ms": 321.937,
+  "gflops_median": 6.79,
+  "checksum": "1055397682.073799"
+ },
+ "vsl/256": {
+  "reps": 30,
+  "median_ms": 0.501,
+  "iqr_ms": [
+   0.495,
+   0.521
+  ],
+  "min_ms": 0.49,
+  "max_ms": 0.745,
+  "gflops_median": 66.99,
+  "checksum": "4091046.396000",
+  "note": "Re-run with VJOBS=1 (see SUMMARY correction): nr_jobs ignores taskset affinity, first run oversubscribed one core with 24 workers."
+ },
+ "vsl/512": {
+  "reps": 30,
+  "median_ms": 4.042,
+  "iqr_ms": [
+   4.017,
+   4.056
+  ],
+  "min_ms": 3.955,
+  "max_ms": 4.722,
+  "gflops_median": 66.42,
+  "checksum": "65793179.085000",
+  "note": "Re-run with VJOBS=1 (see SUMMARY correction): nr_jobs ignores taskset affinity, first run oversubscribed one core with 24 workers."
+ },
+ "vsl/1024": {
+  "reps": 30,
+  "median_ms": 32.92,
+  "iqr_ms": [
+   32.663,
+   33.462
+  ],
+  "min_ms": 32.437,
+  "max_ms": 35.424,
+  "gflops_median": 65.23,
+  "checksum": "1055397682.073796",
+  "note": "Re-run with VJOBS=1 (see SUMMARY correction): nr_jobs ignores taskset affinity, first run oversubscribed one core with 24 workers."
+ }
+}
