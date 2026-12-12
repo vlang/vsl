@@ -209,11 +209,12 @@ def main():
     lines = [
         "# Cross-Language Benchmark Results (VSL vs NumPy vs GSL)",
         "",
-        "Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `VJOBS=1`).",
+        "Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`,",
+        "`OMP_NUM_THREADS=1`, `VJOBS=1`).",
         "",
         f"- **CPU**: `{cpu_name()}`",
         f"- **OS**: `{platform.platform()}`",
-        f"- **NumPy**: `{np_ver}`",
+        f"- **NumPy**: `{np_ver}` (official wheel, scipy-openblas 0.3.34 = OpenBLAS 0.3.34)",
         f"- **GSL**: `{gsl_ver}`",
         "- **VSL build**: `v -prod` (AVX2+FMA runtime dispatch)",
         "",
@@ -232,6 +233,14 @@ def main():
         )
 
     lines += [
+        "> **BLAS provenance (#862, #864):** every section of this file was",
+        "> re-measured with the official NumPy wheel (OpenBLAS 0.3.34, one",
+        "> thread) in the run that generated this file. The earlier published",
+        "> table used the distro NumPy on reference BLAS (~7 GFLOP/s); those",
+        "> numbers were a strawman and are retired. GSL uses the system",
+        "> CBLAS (reference speed, ~7 GFLOP/s on `dgemm`). The GEMM-only",
+        "> harness with raw per-repetition data lives in",
+        "> [`benchmarks/vs011/`](../vs011/README.md).",
         "",
         "## 2. Linear System Solve (`dgesv`, `f64`)",
         "",
