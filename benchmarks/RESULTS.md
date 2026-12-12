@@ -10,29 +10,28 @@ Pinned single-core execution (`taskset -c 0`, `OPENBLAS_NUM_THREADS=1`, `OMP_NUM
 `VJOBS=1`) on AMD Ryzen 9 5900X (`Linux-7.3.8-arch1-1-x86_64`), VSL `v -prod` (AVX2+FMA runtime
 dispatch), `NumPy 2.5.5`, and `GSL 2.9`:
 
-| Workload | Size | VSL | NumPy 2.5.5 (reference BLAS) | GSL 2.9 |
+| Workload | Size | VSL | NumPy 2.5.5 (OpenBLAS wheel) | GSL 2.9 |
 |---|---|---|---|---|
-| `dgemm` (`f64`) | `256x256` | `0.493 ms` (68.04 GF) | `4.416 ms` (7.60) | `4.636 ms` (7.24) |
-| `dgemm` (`f64`) | `512x512` | `3.930 ms` (68.30 GF) | `34.575 ms` (7.76) | `36.789 ms` (7.30) |
-| `dgemm` (`f64`) | `1024x1024` | `34.745 ms` (61.8 GF) | `285.97 ms` (7.51) | `295.55 ms` (7.27) |
-> **BLAS provenance (added 2026-12-11, see #862):** the NumPy column above
-> was measured against the distro NumPy linked to the **reference BLAS**
-> (`cblas/lapack 3.12.0`, ~7 GFLOP/s), so it must not be read as a speedup
-> over a tuned BLAS. Against the official wheel (OpenBLAS 0.3.34) at one
-> thread, the same `dgemm` sizes measure 0.501 / 4.024 / 32.464 ms (67.01 /
-> 66.71 / 66.15 GFLOP/s) — single-thread parity with VSL. Reproducible
-> harness and raw per-repetition data: [`benchmarks/vs011/`](vs011/README.md).
+| `dgemm` (`f64`) | `256x256` | `0.542 ms` (61.96 GF) | `0.495 ms` (67.80) | `4.418 ms` (7.59) |
+| `dgemm` (`f64`) | `512x512` | `3.991 ms` (67.26 GF) | `4.035 ms` (66.53) | `36.014 ms` (7.45) |
+| `dgemm` (`f64`) | `1024x1024` | `31.852 ms` (67.42 GF) | `33.243 ms` (64.60) | `293.288 ms` (7.32) |
+> **BLAS provenance (#862, #864):** this table was re-measured end-to-end
+> with the official NumPy wheel (OpenBLAS 0.3.34, one thread). The
+> previously published NumPy column used the distro reference BLAS
+> (~7 GFLOP/s) and is retired. With a tuned BLAS, NumPy **beats** VSL
+> `dgesv` below (0.076 vs 0.190 ms at 128) — the old table hid that.
+> GEMM harness with raw data: [`benchmarks/vs011/`](vs011/README.md).
 
-| `dgesv` (`f64`) | `128x128` | `0.193 ms` | `0.300 ms` | `0.265 ms` |
-| `dgesv` (`f64`) | `256x256` | `0.926 ms` | `1.754 ms` | `1.757 ms` |
-| `dgesv` (`f64`) | `512x512` | `4.941 ms` | `13.726 ms` | `16.018 ms` |
-| `CSR SpMV` | `10,000` | `0.0221 ms` | — | `0.0287 ms` |
-| `CSR SpMV` | `100,000` | `0.2202 ms` | — | `0.2778 ms` |
-| `CG (tol=1e-8)` | `10,000` | `9.698 ms` (187 iters) | — | `8.685 ms` (187 iters) |
-| `CG (tol=1e-8)` | `100,000` | `410.976 ms` (752 iters) | — | `368.231 ms` (752 iters) |
-| `solve_rk45` | Lotka-Volterra | `0.1244 ms` (2186 calls) | — | `0.0424 ms` (`rkf45`) |
-| `exp` (`f64`) | `1,048,576` | `1.469 ms` (1.40 ns) | `3.499 ms` (3.34) | `6.012 ms` (5.73) |
-| `log` (`f64`) | `1,048,576` | `1.624 ms` (1.55 ns) | `2.991 ms` (2.85) | `5.724 ms` (5.46) |
+| `dgesv` (`f64`) | `128x128` | `0.190 ms` | `0.076 ms` | `0.214 ms` |
+| `dgesv` (`f64`) | `256x256` | `0.900 ms` | `0.409 ms` | `1.766 ms` |
+| `dgesv` (`f64`) | `512x512` | `4.850 ms` | `2.802 ms` | `15.004 ms` |
+| `CSR SpMV` | `10,000` | `0.0219 ms` | — | `0.0306 ms` |
+| `CSR SpMV` | `100,000` | `0.2165 ms` | — | `0.2879 ms` |
+| `CG (tol=1e-8)` | `10,000` | `9.630 ms` (187 iters) | — | `8.910 ms` (187 iters) |
+| `CG (tol=1e-8)` | `100,000` | `401.012 ms` (752 iters) | — | `360.854 ms` (752 iters) |
+| `solve_rk45` | Lotka-Volterra | `0.0841 ms` (2186 calls) | — | `0.0336 ms` (`rkf45`) |
+| `exp` (`f64`) | `1,048,576` | `1.397 ms` (1.33 ns) | `3.391 ms` (3.23) | `5.986 ms` (5.71) |
+| `log` (`f64`) | `1,048,576` | `1.565 ms` (1.49 ns) | `2.819 ms` (2.69) | `5.718 ms` (5.45) |
 
 ## 2. Portable AVX2+FMA `sgemm_f32` (`512x512`, `benchmarks/vs_scipy/README.md`)
 
